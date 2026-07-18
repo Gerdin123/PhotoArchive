@@ -42,6 +42,7 @@ public sealed class SetupPageViewModelTests
         var viewModel = new SetupPageViewModel(
             Path.Combine(root, "photoarchive.db"),
             new DirectorySetupSettingsStore(Path.Combine(root, "settings.json")));
+        var startedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-5);
 
         ReportProgress(viewModel, DirectorySetupProgress.Create(
             "Scanning",
@@ -49,7 +50,7 @@ public sealed class SetupPageViewModelTests
             filesFound: 4,
             filesProcessed: 4,
             totalFiles: 4,
-            DateTimeOffset.UtcNow,
+            startedAtUtc,
             totalBytes: 2048));
         ReportProgress(viewModel, DirectorySetupProgress.Create(
             "Analyzing",
@@ -57,17 +58,24 @@ public sealed class SetupPageViewModelTests
             filesFound: 4,
             filesProcessed: 2,
             totalFiles: 4,
-            DateTimeOffset.UtcNow,
+            startedAtUtc,
             totalBytes: 2048));
 
         Assert.Equal("Analyzing", viewModel.CurrentPhase);
         Assert.Equal("Analyzed 2 of 4: IMG_0002.jpg", viewModel.CurrentDetail);
-        Assert.Equal("50%", viewModel.CurrentPercentText);
-        Assert.Equal(50, viewModel.CurrentPercentage);
+        Assert.Equal("14%", viewModel.CurrentPercentText);
+        Assert.InRange(viewModel.CurrentPercentage, 13, 15);
         Assert.Equal("4", viewModel.TotalFilesText);
         Assert.Equal("2 KB", viewModel.TotalBytesText);
+        Assert.NotEqual("Unknown", viewModel.EtaText);
+        Assert.StartsWith("Analyzed 2 of 4: IMG_0002.jpg", viewModel.CurrentProgressText);
+        Assert.DoesNotContain("Analyzing:", viewModel.CurrentProgressText);
+        Assert.Contains("Files found 4 | Processed: 2/4 | Elapsed:", viewModel.CurrentProgressText);
         Assert.True(viewModel.ProgressItems.Single(item => item.Phase == "Scanning").IsDone);
-        Assert.True(viewModel.ProgressItems.Single(item => item.Phase == "Analyzing").IsCurrent);
+        var analyzingItem = viewModel.ProgressItems.Single(item => item.Phase == "Analyzing");
+        Assert.True(analyzingItem.IsCurrent);
+        Assert.DoesNotContain("Elapsed:", analyzingItem.Detail);
+        Assert.DoesNotContain("ETA:", analyzingItem.Detail);
         Assert.True(viewModel.ProgressItems.Single(item => item.Phase == "Planning").IsPending);
 
         viewModel.ShowErrorStage(new InvalidOperationException("Synthetic failure."));
@@ -76,6 +84,39 @@ public sealed class SetupPageViewModelTests
         Assert.Equal("Synthetic failure.", viewModel.ErrorMessage);
         Assert.Equal("Analyzing", viewModel.FailurePhase);
         Assert.True(viewModel.ProgressItems.Single(item => item.Phase == "Analyzing").IsFailed);
+    }
+
+    [Fact]
+    public void SetupPageViewModel_eta_reserves_more_time_for_copying_when_average_file_size_is_large()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-eta-vm-{Guid.NewGuid():N}");
+        var smallFiles = new SetupPageViewModel(
+            Path.Combine(root, "small.db"),
+            new DirectorySetupSettingsStore(Path.Combine(root, "small-settings.json")));
+        var largeFiles = new SetupPageViewModel(
+            Path.Combine(root, "large.db"),
+            new DirectorySetupSettingsStore(Path.Combine(root, "large-settings.json")));
+        var startedAtUtc = DateTimeOffset.UtcNow.AddMinutes(-2);
+
+        ReportProgress(smallFiles, DirectorySetupProgress.Create(
+            "Copying",
+            "Copying and verifying files...",
+            filesFound: 1000,
+            filesProcessed: 500,
+            totalFiles: 1000,
+            startedAtUtc,
+            totalBytes: 512L * 1024L * 1024L));
+        ReportProgress(largeFiles, DirectorySetupProgress.Create(
+            "Copying",
+            "Copying and verifying files...",
+            filesFound: 1000,
+            filesProcessed: 500,
+            totalFiles: 1000,
+            startedAtUtc,
+            totalBytes: 9L * 1024L * 1024L * 1024L));
+
+        Assert.True(largeFiles.CurrentPercentage > smallFiles.CurrentPercentage);
+        Assert.NotEqual(smallFiles.EtaText, largeFiles.EtaText);
     }
 
     [Fact]

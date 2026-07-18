@@ -189,9 +189,6 @@
             </Grid>
             <TextBlock Text="{Binding CurrentProgressText}"
                        TextWrapping="Wrap" />
-            <TextBlock Text="{Binding CurrentDetail}"
-                       Classes="secondary"
-                       TextWrapping="Wrap" />
           </StackPanel>
         </Border>
       </StackPanel>

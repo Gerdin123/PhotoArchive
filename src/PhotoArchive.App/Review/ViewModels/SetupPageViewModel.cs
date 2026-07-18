@@ -7,6 +7,10 @@ namespace PhotoArchive.App.Review;
 public sealed class SetupPageViewModel : ObservableViewModel
 {
     private const string UnknownMetric = "-";
+    private const double AnalyzeWeight = 0.25;
+    private const double MinimumCopyWeight = 0.08;
+    private const double MaximumCopyWeight = 0.30;
+    private const double CopyWeightPerAverageMegabyte = 0.04;
 
     public static readonly string[] ProgressPhases =
     [
@@ -515,19 +519,20 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private void ReportProgress(DirectorySetupProgress progress)
     {
         var totalText = progress.TotalFiles?.ToString() ?? "?";
-        var etaText = progress.EstimatedRemaining is null ? "unknown" : FormatDuration(progress.EstimatedRemaining.Value);
         var totalFiles = progress.TotalFiles ?? progress.FilesFound;
+        var overallPercentage = CalculateOverallPercentage(progress);
+        var overallEta = EstimateOverallRemaining(progress.Elapsed, overallPercentage);
         CurrentPhase = progress.Phase;
         CurrentDetail = progress.Message;
-        CurrentPercentage = progress.Percentage;
-        CurrentPercentText = $"{progress.Percentage:0}%";
+        CurrentPercentage = overallPercentage;
+        CurrentPercentText = $"{overallPercentage:0}%";
         TotalFilesText = totalFiles > 0 ? totalFiles.ToString() : UnknownMetric;
         TotalBytesText = progress.TotalBytes is > 0 ? FormatBytes(progress.TotalBytes.Value) : TotalBytesText;
         ElapsedText = FormatDuration(progress.Elapsed);
-        EtaText = progress.EstimatedRemaining is null ? "Unknown" : FormatDuration(progress.EstimatedRemaining.Value);
+        EtaText = overallEta is null ? "Unknown" : FormatDuration(overallEta.Value);
         CurrentProgressText =
-            $"{progress.Phase}: {progress.Message}{Environment.NewLine}" +
-            $"Files found: {progress.FilesFound} | Processed: {progress.FilesProcessed}/{totalText} | Elapsed: {FormatDuration(progress.Elapsed)} | ETA: {etaText}";
+            $"{progress.Message}{Environment.NewLine}" +
+            $"Files found {progress.FilesFound} | Processed: {progress.FilesProcessed}/{totalText} | Elapsed: {FormatDuration(progress.Elapsed)} | ETA: {EtaText}";
         setStatus($"{progress.Phase}: {progress.Percentage:0.0}%");
 
         var progressItem = ProgressItems.FirstOrDefault(item => item.Phase.Equals(progress.Phase, StringComparison.OrdinalIgnoreCase));
@@ -535,7 +540,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
             progress.Percentage,
             SetupProgressState.Current,
             $"{progress.Message}{Environment.NewLine}" +
-            $"Progress: {progress.Percentage:0.0}% | Files found: {progress.FilesFound} | Processed: {progress.FilesProcessed}/{totalText} | Elapsed: {FormatDuration(progress.Elapsed)} | ETA: {etaText}");
+            $"Progress: {progress.Percentage:0.0}% | Files found: {progress.FilesFound} | Processed: {progress.FilesProcessed}/{totalText}");
         MarkEarlierPhasesDone(progress.Phase);
     }
 
@@ -637,6 +642,75 @@ public sealed class SetupPageViewModel : ObservableViewModel
         }
 
         progressItem.Update(progressItem.Percentage, SetupProgressState.Failed, detail);
+    }
+
+    private static double CalculateOverallPercentage(DirectorySetupProgress progress)
+    {
+        if (progress.Phase.Equals("Complete", StringComparison.OrdinalIgnoreCase)
+            || progress.Phase.Equals("Opened", StringComparison.OrdinalIgnoreCase))
+        {
+            return 100;
+        }
+
+        var phaseWeights = BuildPhaseWeights(progress);
+        var currentIndex = phaseWeights.FindIndex(item => item.Phase.Equals(progress.Phase, StringComparison.OrdinalIgnoreCase));
+        if (currentIndex < 0)
+        {
+            return progress.Percentage;
+        }
+
+        var completedWeight = phaseWeights.Take(currentIndex).Sum(item => item.Weight);
+        var currentPhaseWeight = phaseWeights[currentIndex].Weight;
+        var currentPhaseFraction = Math.Clamp(progress.Percentage, 0, 100) / 100d;
+        return Math.Clamp((completedWeight + currentPhaseWeight * currentPhaseFraction) * 100d, 0, 100);
+    }
+
+    private static TimeSpan? EstimateOverallRemaining(TimeSpan elapsed, double overallPercentage)
+    {
+        if (overallPercentage >= 100)
+        {
+            return TimeSpan.Zero;
+        }
+
+        if (overallPercentage <= 0 || elapsed <= TimeSpan.Zero)
+        {
+            return null;
+        }
+
+        var completedFraction = overallPercentage / 100d;
+        var totalTicks = elapsed.Ticks / completedFraction;
+        var remainingTicks = Math.Max(0, totalTicks - elapsed.Ticks);
+        return TimeSpan.FromTicks((long)remainingTicks);
+    }
+
+    private static List<PhaseWeight> BuildPhaseWeights(DirectorySetupProgress progress)
+    {
+        var totalFiles = progress.TotalFiles ?? progress.FilesFound;
+        var averageMegabytes = progress.TotalBytes is > 0 && totalFiles > 0
+            ? progress.TotalBytes.Value / 1024d / 1024d / totalFiles
+            : 1d;
+        var copyWeight = Math.Clamp(
+            MinimumCopyWeight + averageMegabytes * CopyWeightPerAverageMegabyte,
+            MinimumCopyWeight,
+            MaximumCopyWeight);
+        var fixedWeights = new List<PhaseWeight>
+        {
+            new("Force clean", 0.003),
+            new("Preparing", 0.004),
+            new("Scanning", 0.008),
+            new("Analyzing", AnalyzeWeight),
+            new("Planning", 0.005),
+            new("Writing manifest", 0.005),
+            new("Copying", copyWeight),
+            new("Writing final manifest", 0.005),
+            new("Importing", 0.005)
+        };
+        var thumbnailWeight = Math.Max(0.25, 1d - fixedWeights.Sum(item => item.Weight));
+        fixedWeights.Add(new PhaseWeight("Thumbnails", thumbnailWeight));
+        var totalWeight = fixedWeights.Sum(item => item.Weight);
+        return fixedWeights
+            .Select(item => item with { Weight = item.Weight / totalWeight })
+            .ToList();
     }
 
     private static bool IsSameOrSubPathOf(string candidatePath, string parentPath)
@@ -746,3 +820,5 @@ public enum SetupProgressState
     Done,
     Failed
 }
+
+internal sealed record PhaseWeight(string Phase, double Weight);
