@@ -19,7 +19,19 @@ public sealed class OutputPlanValidator
             errors.Add($"Destination already exists: {existingDestination.DestinationPath}");
         }
 
-        var requiredBytes = plan.Operations.Sum(operation => new FileInfo(operation.SourcePath).Length);
+        var requiredBytes = 0L;
+        foreach (var operation in plan.Operations)
+        {
+            var source = new FileInfo(operation.SourcePath);
+            if (!source.Exists)
+            {
+                errors.Add($"Source file is missing: {operation.SourcePath}");
+                continue;
+            }
+
+            requiredBytes += source.Length;
+        }
+
         var driveRoot = Path.GetPathRoot(Path.GetFullPath(plan.Settings.OutputRoot));
         if (!string.IsNullOrWhiteSpace(driveRoot))
         {

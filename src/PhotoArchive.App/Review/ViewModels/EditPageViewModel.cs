@@ -1,0 +1,336 @@
+using PhotoArchive.Core.Domain;
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+
+namespace PhotoArchive.App.Review;
+
+public sealed class EditPageViewModel : ObservableViewModel
+{
+    private readonly PhotoReviewRepository repository;
+    private readonly Guid photoId;
+    private readonly Action<string> setStatus;
+    private readonly Func<Task> hiddenAsync;
+    private string titleText = string.Empty;
+    private string dateText = string.Empty;
+    private string tagNameText = string.Empty;
+    private TagType selectedTagType = TagType.Custom;
+    private ReviewPhoto? selectedCanonicalPhoto;
+    private string metadataText = string.Empty;
+    private ReviewPreviewState previewState = ReviewPreviewState.Placeholder("No preview", string.Empty);
+
+    public EditPageViewModel(
+        PhotoReviewRepository repository,
+        ReviewPhoto photo,
+        IReadOnlyList<ReviewPhoto> canonicalOptions,
+        Action<string>? setStatus = null,
+        Func<Task>? hiddenAsync = null)
+    {
+        this.repository = repository;
+        this.setStatus = setStatus ?? (_ => { });
+        this.hiddenAsync = hiddenAsync ?? (() => Task.CompletedTask);
+        photoId = photo.Id;
+        CanonicalOptions = new ObservableCollection<ReviewPhoto>(canonicalOptions);
+        SaveTitleCommand = new AsyncRelayCommand(_ => SaveTitleWithStatusAsync());
+        SaveDateCommand = new AsyncRelayCommand(_ => CorrectDateWithStatusAsync());
+        AddTagCommand = new AsyncRelayCommand(_ => AddTagWithStatusAsync());
+        WriteImageMetadataCommand = new AsyncRelayCommand(_ => WriteImageMetadataWithStatusAsync());
+        MarkDuplicateCommand = new AsyncRelayCommand(_ => MarkDuplicateWithStatusAsync());
+        SoftDeleteCommand = new AsyncRelayCommand(_ => SoftDeleteWithStatusAsync());
+    }
+
+    public ObservableCollection<TagRowItem> CurrentTags { get; } = [];
+    public ObservableCollection<ReviewPhoto> NearbyPhotos { get; } = [];
+    public ObservableCollection<RelatedReviewPhoto> RelatedPhotos { get; } = [];
+    public ObservableCollection<ReviewPhoto> DuplicateGroup { get; } = [];
+    public ObservableCollection<ReviewPhoto> CanonicalOptions { get; }
+    public IReadOnlyList<TagType> TagTypes { get; } = Enum.GetValues<TagType>();
+    public ICommand SaveTitleCommand { get; }
+    public ICommand SaveDateCommand { get; }
+    public ICommand AddTagCommand { get; }
+    public ICommand WriteImageMetadataCommand { get; }
+    public ICommand MarkDuplicateCommand { get; }
+    public ICommand SoftDeleteCommand { get; }
+    public ReviewPhotoDetails? Details { get; private set; }
+    public ReviewPhoto? Photo => Details?.Photo;
+
+    public string TitleText
+    {
+        get => titleText;
+        set => SetProperty(ref titleText, value);
+    }
+
+    public string DateText
+    {
+        get => dateText;
+        set => SetProperty(ref dateText, value);
+    }
+
+    public string TagNameText
+    {
+        get => tagNameText;
+        set => SetProperty(ref tagNameText, value);
+    }
+
+    public TagType SelectedTagType
+    {
+        get => selectedTagType;
+        set => SetProperty(ref selectedTagType, value);
+    }
+
+    public ReviewPhoto? SelectedCanonicalPhoto
+    {
+        get => selectedCanonicalPhoto;
+        set => SetProperty(ref selectedCanonicalPhoto, value);
+    }
+
+    public string MetadataText
+    {
+        get => metadataText;
+        private set => SetProperty(ref metadataText, value);
+    }
+
+    public ReviewPreviewState PreviewState
+    {
+        get => previewState;
+        private set => SetProperty(ref previewState, value);
+    }
+
+    public async Task<bool> InitializeAsync()
+    {
+        await LoadDetailsAsync();
+        return Details is not null;
+    }
+
+    public async Task<string> CorrectDateAsync(string? dateText)
+    {
+        if (!DateTimeOffset.TryParse(dateText, out var date))
+        {
+            return "Invalid date.";
+        }
+
+        await repository.CorrectTakenDateAsync(photoId, date, string.Empty);
+        await LoadDetailsAsync();
+        return "Date saved.";
+    }
+
+    public async Task<string> SaveTitleAsync(string? title)
+    {
+        await repository.UpdateTitleAsync(photoId, title);
+        await LoadDetailsAsync();
+        return "Title saved.";
+    }
+
+    public async Task<string?> AddTagAsync(string? tagName, TagType tagType)
+    {
+        if (string.IsNullOrWhiteSpace(tagName))
+        {
+            return null;
+        }
+
+        await repository.AddTagAsync(photoId, tagName, tagType);
+        await LoadDetailsAsync();
+        return "Tag added.";
+    }
+
+    public async Task<string> RemoveTagAsync(Tag tag)
+    {
+        await repository.RemoveTagAsync(photoId, tag.Id);
+        await LoadDetailsAsync();
+        return "Tag removed.";
+    }
+
+    public async Task<string> WriteImageMetadataAsync()
+    {
+        try
+        {
+            await repository.WriteImageMetadataAsync(photoId);
+            return "Title and tags written to image.";
+        }
+        catch (NotSupportedException ex)
+        {
+            return ex.Message;
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    public async Task<string?> MarkDuplicateAsync(ReviewPhoto? canonical)
+    {
+        if (canonical is null || canonical.Id == photoId)
+        {
+            return null;
+        }
+
+        await repository.MarkDuplicateAsync(photoId, canonical.Id);
+        await LoadDetailsAsync();
+        return "Duplicate marked.";
+    }
+
+    public async Task<string> HideAsync()
+    {
+        return await SoftDeleteAsync();
+    }
+
+    public async Task<string> SoftDeleteAsync()
+    {
+        await repository.HideAsync(photoId);
+        return "Deleted.";
+    }
+
+    private async Task CorrectDateWithStatusAsync()
+    {
+        setStatus(await CorrectDateAsync(DateText));
+    }
+
+    private async Task SaveTitleWithStatusAsync()
+    {
+        setStatus(await SaveTitleAsync(TitleText));
+    }
+
+    private async Task AddTagWithStatusAsync()
+    {
+        var status = await AddTagAsync(TagNameText, SelectedTagType);
+        if (status is null)
+        {
+            return;
+        }
+
+        TagNameText = string.Empty;
+        setStatus(status);
+    }
+
+    private async Task WriteImageMetadataWithStatusAsync()
+    {
+        setStatus(await WriteImageMetadataAsync());
+    }
+
+    private async Task MarkDuplicateWithStatusAsync()
+    {
+        var status = await MarkDuplicateAsync(SelectedCanonicalPhoto);
+        if (status is not null)
+        {
+            setStatus(status);
+        }
+    }
+
+    private async Task SoftDeleteWithStatusAsync()
+    {
+        setStatus(await SoftDeleteAsync());
+        await hiddenAsync();
+    }
+
+    private async Task RemoveTagWithStatusAsync(Tag tag)
+    {
+        setStatus(await RemoveTagAsync(tag));
+    }
+
+    private async Task LoadDetailsAsync()
+    {
+        Details = await repository.GetDetailsAsync(photoId);
+        MetadataText = Details is null ? string.Empty : BuildMetadataText(Details);
+        OnPropertyChanged(nameof(Details));
+        OnPropertyChanged(nameof(Photo));
+
+        if (Details is null)
+        {
+            return;
+        }
+
+        var current = Details.Photo;
+        TitleText = current.Title ?? string.Empty;
+        DateText = current.InferredTakenDate?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
+        Replace(CurrentTags, Details.Tags.Select(tag => new TagRowItem(tag, new AsyncRelayCommand(_ => RemoveTagWithStatusAsync(tag)))));
+        Replace(NearbyPhotos, Details.NearbyPhotos);
+        Replace(RelatedPhotos, Details.RelatedPhotos);
+        Replace(DuplicateGroup, Details.DuplicateGroup);
+        PreviewState = BuildPreviewState(current);
+    }
+
+    private static ReviewPreviewState BuildPreviewState(ReviewPhoto current)
+    {
+        var path = current.CurrentPath ?? current.OriginalPath;
+        if (current.MediaKind is MediaKind.SupportedVideo)
+        {
+            return ReviewPreviewState.Video(path, current.ThumbnailPath);
+        }
+
+        if (!File.Exists(path) || current.MediaKind is not MediaKind.SupportedImage)
+        {
+            return ReviewPreviewState.Placeholder("No preview", path);
+        }
+
+        return ReviewPreviewState.Image(current, path);
+    }
+
+    private static void Replace<T>(ObservableCollection<T> collection, IEnumerable<T> values)
+    {
+        collection.Clear();
+        foreach (var value in values)
+        {
+            collection.Add(value);
+        }
+    }
+
+    private static string BuildMetadataText(ReviewPhotoDetails details)
+    {
+        var metadata = details.Metadata;
+        var camera = string.Join(
+            " ",
+            new[] { metadata?.CameraMake, metadata?.CameraModel }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        if (string.IsNullOrWhiteSpace(camera))
+        {
+            camera = "-";
+        }
+
+        return string.Join(Environment.NewLine, new[]
+        {
+            details.Photo.OriginalFileName,
+            details.Photo.CurrentPath ?? details.Photo.OriginalPath,
+            $"Status: {details.Photo.Status}",
+            $"Kind: {details.Photo.MediaKind}",
+            $"Title: {details.Photo.Title ?? "-"}",
+            $"Date: {details.Photo.DisplayDate}",
+            $"Confidence: {details.Photo.DateConfidence}",
+            $"Camera: {camera}",
+            $"Size: {metadata?.Width?.ToString() ?? "-"} x {metadata?.Height?.ToString() ?? "-"}",
+            $"Hash: {details.Photo.Sha256Hash ?? "-"}"
+        });
+    }
+}
+
+public sealed record TagRowItem(Tag Tag, ICommand RemoveCommand)
+{
+    public string Name => Tag.Name;
+}
+
+public enum ReviewPreviewKind
+{
+    Image,
+    Video,
+    Placeholder
+}
+
+public sealed record ReviewPreviewState(
+    ReviewPreviewKind Kind,
+    ReviewPhoto? Photo,
+    string Path,
+    string? ThumbnailPath,
+    string PlaceholderTitle)
+{
+    public static ReviewPreviewState Image(ReviewPhoto photo, string path)
+    {
+        return new ReviewPreviewState(ReviewPreviewKind.Image, photo, path, null, string.Empty);
+    }
+
+    public static ReviewPreviewState Video(string path, string? thumbnailPath)
+    {
+        return new ReviewPreviewState(ReviewPreviewKind.Video, null, path, thumbnailPath, string.Empty);
+    }
+
+    public static ReviewPreviewState Placeholder(string title, string path)
+    {
+        return new ReviewPreviewState(ReviewPreviewKind.Placeholder, null, path, null, title);
+    }
+}

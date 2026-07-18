@@ -4,6 +4,13 @@ namespace PhotoArchive.Core.Preprocessing;
 
 public sealed class OutputPlanner : IOutputPlanner
 {
+    private static readonly HashSet<string> TechnicalUnsupportedExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".info",
+        ".pe3",
+        ".pe4"
+    };
+
     private readonly DecadeBucketPolicy decadeBucketPolicy;
 
     public OutputPlanner(DecadeBucketPolicy? decadeBucketPolicy = null)
@@ -13,6 +20,7 @@ public sealed class OutputPlanner : IOutputPlanner
 
     public OutputPlan CreatePlan(PreprocessingRun run)
     {
+        ValidateRun(run);
         var canonicalByHash = SelectCanonicalFiles(run.Files);
         var daySequenceBySourcePath = BuildDaySequences(run.Files, canonicalByHash);
         var reservedDestinations = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -23,6 +31,17 @@ public sealed class OutputPlanner : IOutputPlanner
             .ToList();
 
         return new OutputPlan(run.Settings, run.RunStartedAtUtc, operations);
+    }
+
+    private static void ValidateRun(PreprocessingRun run)
+    {
+        var fileWithMissingHash = run.Files.FirstOrDefault(file => string.IsNullOrWhiteSpace(file.Sha256Hash));
+        if (fileWithMissingHash is not null)
+        {
+            throw new ArgumentException(
+                $"Analyzed file '{fileWithMissingHash.ScannedFile.FullPath}' is missing a SHA-256 content hash.",
+                nameof(run));
+        }
     }
 
     private PlannedFileOperation CreateOperation(
@@ -42,8 +61,9 @@ public sealed class OutputPlanner : IOutputPlanner
         var destination = mediaKind switch
         {
             MediaKind.SupportedImage => BuildPhotoDestination(outputRoot, file, daySequenceBySourcePath),
+            MediaKind.SupportedVideo => BuildPhotoDestination(outputRoot, file, daySequenceBySourcePath),
             MediaKind.Duplicate => BuildOriginalNameDestination(outputRoot, "Duplicates", file),
-            _ => BuildOriginalNameDestination(outputRoot, "Unsupported", file)
+            _ => BuildUnsupportedDestination(outputRoot, file)
         };
 
         destination = ReserveDestination(destination, reservedDestinations);
@@ -58,7 +78,11 @@ public sealed class OutputPlanner : IOutputPlanner
             DateSource: file.DateInference.Source,
             IsDuplicate: isDuplicate,
             CanonicalSourcePath: isDuplicate ? canonical.ScannedFile.FullPath : null,
-            DuplicateGroupId: isDuplicate ? file.Sha256Hash : null);
+            DuplicateGroupId: isDuplicate ? file.Sha256Hash : null,
+            CameraMake: file.DateEvidence.CameraMake,
+            CameraModel: file.DateEvidence.CameraModel,
+            Width: file.DateEvidence.Width,
+            Height: file.DateEvidence.Height);
     }
 
     private string BuildPhotoDestination(
@@ -102,6 +126,13 @@ public sealed class OutputPlanner : IOutputPlanner
             file.ScannedFile.OriginalFileName);
     }
 
+    private string BuildUnsupportedDestination(string outputRoot, AnalyzedFile file)
+    {
+        return TechnicalUnsupportedExtensions.Contains(file.ScannedFile.Extension)
+            ? BuildOriginalNameDestination(outputRoot, Path.Combine("Unsupported", "TechnicalMetadata"), file)
+            : BuildOriginalNameDestination(outputRoot, "Unsupported", file);
+    }
+
     private static IReadOnlyDictionary<string, AnalyzedFile> SelectCanonicalFiles(IReadOnlyList<AnalyzedFile> files)
     {
         return files
@@ -110,6 +141,7 @@ public sealed class OutputPlanner : IOutputPlanner
                 group => group.Key,
                 group => group
                     .OrderByDescending(file => file.MediaKind == MediaKind.SupportedImage)
+                    .ThenByDescending(file => file.MediaKind == MediaKind.SupportedVideo)
                     .ThenByDescending(MetadataCompleteness)
                     .ThenByDescending(file => file.ScannedFile.FullPath.Length)
                     .ThenBy(file => file.ScannedFile.FullPath, StringComparer.OrdinalIgnoreCase)
@@ -124,7 +156,7 @@ public sealed class OutputPlanner : IOutputPlanner
         var result = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
         var canonicalPhotos = files
-            .Where(file => file.MediaKind == MediaKind.SupportedImage)
+            .Where(file => file.MediaKind is MediaKind.SupportedImage or MediaKind.SupportedVideo)
             .Where(file => canonicalByHash[file.Sha256Hash].ScannedFile.FullPath.Equals(
                 file.ScannedFile.FullPath,
                 StringComparison.OrdinalIgnoreCase))

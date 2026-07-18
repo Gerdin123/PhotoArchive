@@ -1,0 +1,42 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PhotoArchive.App.Review.PhotoThumbnailCard"
+             x:CompileBindings="False"
+             Width="190"
+             Margin="6">
+  <Border Classes="card"
+          Padding="8">
+    <StackPanel Width="180"
+                Spacing="4">
+      <Border Width="168"
+              Height="126"
+              Background="{StaticResource Brush.Border}"
+              CornerRadius="{StaticResource Radius.Small}">
+        <Grid>
+          <Image x:Name="PreviewImage"
+                 Width="168"
+                 Height="126"
+                 Stretch="UniformToFill"
+                 IsVisible="False" />
+          <TextBlock x:Name="PlaceholderText"
+                     Text="No preview"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center"
+                     Foreground="{StaticResource Brush.SecondaryText}" />
+        </Grid>
+      </Border>
+      <TextBlock x:Name="DisplayNameTextBlock"
+                 FontWeight="SemiBold"
+                 TextWrapping="Wrap"
+                 MaxHeight="42" />
+      <TextBlock x:Name="DisplayDateTextBlock"
+                 FontSize="11"
+                 Foreground="{StaticResource Brush.SecondaryText}" />
+      <TextBlock x:Name="TagsTextBlock"
+                 FontSize="11"
+                 Foreground="{StaticResource Brush.SecondaryText}"
+                 TextWrapping="Wrap"
+                 MaxHeight="34" />
+    </StackPanel>
+  </Border>
+</UserControl>

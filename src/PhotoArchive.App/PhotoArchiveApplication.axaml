@@ -1,0 +1,9 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PhotoArchive.App.PhotoArchiveApplication"
+             RequestedThemeVariant="Light">
+  <Application.Styles>
+    <FluentTheme />
+    <StyleInclude Source="avares://PhotoArchive.App/Review/Styling/UiResources.axaml" />
+  </Application.Styles>
+</Application>

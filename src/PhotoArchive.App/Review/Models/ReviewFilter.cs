@@ -15,4 +15,5 @@ public sealed record ReviewFilter(
     bool UncertainOrUnprocessedOnly = false,
     DateTimeOffset? From = null,
     DateTimeOffset? To = null,
+    ReviewMediaTypeFilter MediaType = ReviewMediaTypeFilter.All,
     ReviewSortMode SortMode = ReviewSortMode.DateAscending);

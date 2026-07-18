@@ -4,6 +4,18 @@ using PhotoArchive.Infrastructure.Manifest;
 using PhotoArchive.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using PhotoArchive.Infrastructure.Metadata;
+using PhotoArchive.Infrastructure.Thumbnails;
+
+AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
+{
+    Console.Error.WriteLine($"Fatal unhandled exception. IsTerminating={eventArgs.IsTerminating}.");
+    Console.Error.WriteLine(eventArgs.ExceptionObject);
+};
+TaskScheduler.UnobservedTaskException += (_, eventArgs) =>
+{
+    Console.Error.WriteLine("Fatal unobserved task exception.");
+    Console.Error.WriteLine(eventArgs.Exception);
+};
 
 var options = CliOptions.Parse(args);
 if (options is null)
@@ -64,12 +76,21 @@ Console.WriteLine($"Output: {settings.OutputRoot}");
 Console.WriteLine(settings.Execute ? "Mode:   execute" : "Mode:   dry-run");
 
 var analyzedFiles = new List<AnalyzedFile>();
-var skippedFiles = 0;
+var allFiles = Directory.EnumerateFiles(settings.InputRoot, "*", SearchOption.AllDirectories)
+    .Select(path => new
+    {
+        Path = path,
+        FileName = Path.GetFileName(path),
+        Extension = Path.GetExtension(path)
+    })
+    .ToList();
+var totalFiles = allFiles.Count(file => !PreprocessingFileFilter.ShouldSkip(file.FileName, file.Extension));
+var skippedFiles = allFiles.Count - totalFiles;
+ReportProgress("Scanning", allFiles.Count, allFiles.Count, $"Found {totalFiles} processable file(s). Skipped {skippedFiles}.");
 await foreach (var scannedFile in scanner.ScanAsync(settings.InputRoot))
 {
     if (PreprocessingFileFilter.ShouldSkip(scannedFile))
     {
-        skippedFiles++;
         continue;
     }
 
@@ -84,8 +105,10 @@ await foreach (var scannedFile in scanner.ScanAsync(settings.InputRoot))
         Sha256Hash: hash,
         DateEvidence: dateEvidence,
         DateInference: inferredDate));
+    ReportProgress("Analyzing", analyzedFiles.Count, totalFiles, $"Analyzed {analyzedFiles.Count} of {totalFiles}: {scannedFile.OriginalFileName}");
 }
 
+ReportProgress("Planning", 0, 1, "Building deterministic output plan...");
 var run = new PreprocessingRun(settings, runStartedAtUtc, analyzedFiles);
 var plan = planner.CreatePlan(run);
 var validationErrors = validator.Validate(plan);
@@ -99,43 +122,113 @@ if (validationErrors.Count > 0)
 
     return 2;
 }
+ReportProgress("Planning", 1, 1, "Output plan validated.");
 
+ReportProgress("Writing manifest", 0, 1, "Writing pre-copy manifest and operation log...");
 var manifestPath = await manifestWriter.WriteAsync(plan);
 var operationLogPath = await operationLogWriter.WriteAsync(plan);
+ReportProgress("Writing manifest", 1, 1, "Pre-copy manifest and operation log written.");
 
 if (settings.Execute)
 {
-    var executedOperations = await executor.ExecuteAsync(plan);
+    ReportProgress("Copying", 0, plan.Operations.Count, "Copying and verifying files...");
+    var executedOperations = await executor.ExecuteAsync(
+        plan,
+        operationProgress => ReportProgress(
+            "Copying",
+            operationProgress.CompletedOperations,
+            operationProgress.TotalOperations,
+            $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s)."));
     plan = plan with { Operations = executedOperations };
+    ReportProgress("Writing final manifest", 0, 1, "Writing post-copy manifest and operation log...");
     manifestPath = await manifestWriter.WriteAsync(plan);
     operationLogPath = await operationLogWriter.WriteAsync(plan);
+    ReportProgress("Writing final manifest", 1, 1, "Post-copy manifest and operation log written.");
 }
 
 if (!string.IsNullOrWhiteSpace(options.DatabasePath))
 {
     await using var dbContext = PhotoArchiveDbContextFactory.Create(Path.GetFullPath(options.DatabasePath));
     await dbContext.Database.MigrateAsync();
+    ReportProgress("Importing", 0, 1, "Importing preprocessing results into database...");
     var importResult = await new PreprocessingPlanImporter().ImportAsync(dbContext, plan);
+    ReportProgress("Importing", 1, 1, "Preprocessing results imported into database.");
     Console.WriteLine($"Database:      {Path.GetFullPath(options.DatabasePath)}");
     Console.WriteLine($"DB files:      {importResult.ArchiveFiles}");
     Console.WriteLine($"DB metadata:   {importResult.MetadataRows}");
     Console.WriteLine($"DB duplicates: {importResult.DuplicateGroups}");
     Console.WriteLine($"DB operations: {importResult.OperationLogs}");
+
+    var failedOperations = plan.Operations
+        .Where(operation => operation.ExecutionResult == "Failed")
+        .ToList();
+    if (failedOperations.Count > 0)
+    {
+        PrintRunSummary();
+        Console.Error.WriteLine($"Completed with {failedOperations.Count} failed operation(s). Skipping thumbnail generation. See operation log.");
+        foreach (var failedOperation in failedOperations.Take(10))
+        {
+            Console.Error.WriteLine($"- {failedOperation.SourcePath} -> {failedOperation.DestinationPath}: {failedOperation.ErrorMessage ?? "failed"}");
+        }
+
+        return 3;
+    }
+
+    if (settings.Execute)
+    {
+        await new PreprocessingThumbnailService().GenerateAsync(
+            dbContext,
+            settings.OutputRoot,
+            thumbnailProgress => ReportProgress(
+                "Thumbnails",
+                thumbnailProgress.CompletedFiles,
+                thumbnailProgress.TotalFiles,
+                thumbnailProgress.CurrentFileName is null
+                    ? $"Processed thumbnail generation for {thumbnailProgress.TotalFiles} supported media file(s)."
+                    : $"Generated {thumbnailProgress.CompletedFiles} of {thumbnailProgress.TotalFiles} thumbnail(s): {thumbnailProgress.CurrentFileName}"));
+    }
 }
 
-Console.WriteLine($"Files scanned: {analyzedFiles.Count}");
-Console.WriteLine($"Files skipped: {skippedFiles}");
-Console.WriteLine($"Manifest:      {manifestPath}");
-Console.WriteLine($"Operation log: {operationLogPath}");
-
-var failedCount = plan.Operations.Count(operation => operation.ExecutionResult == "Failed");
-if (failedCount > 0)
+var remainingFailedOperations = plan.Operations
+    .Where(operation => operation.ExecutionResult == "Failed")
+    .ToList();
+if (remainingFailedOperations.Count > 0)
 {
-    Console.Error.WriteLine($"Completed with {failedCount} failed operation(s). See operation log.");
+    PrintRunSummary();
+    Console.Error.WriteLine($"Completed with {remainingFailedOperations.Count} failed operation(s). See operation log.");
+    foreach (var failedOperation in remainingFailedOperations.Take(10))
+    {
+        Console.Error.WriteLine($"- {failedOperation.SourcePath} -> {failedOperation.DestinationPath}: {failedOperation.ErrorMessage ?? "failed"}");
+    }
+
     return 3;
 }
 
+PrintRunSummary();
 return 0;
+
+void PrintRunSummary()
+{
+    Console.WriteLine($"Files scanned: {analyzedFiles.Count}");
+    Console.WriteLine($"Files skipped: {skippedFiles}");
+    Console.WriteLine($"Manifest:      {manifestPath}");
+    Console.WriteLine($"Operation log: {operationLogPath}");
+}
+
+static void ReportProgress(string phase, int processed, int total, string message)
+{
+    Console.WriteLine($"PROGRESS|{EscapeProgressField(phase)}|{processed}|{total}|{EscapeProgressField(message)}");
+    Console.Out.Flush();
+}
+
+static string EscapeProgressField(string value)
+{
+    return value
+        .Replace("\\", "\\\\", StringComparison.Ordinal)
+        .Replace("|", "\\|", StringComparison.Ordinal)
+        .Replace("\r", "\\r", StringComparison.Ordinal)
+        .Replace("\n", "\\n", StringComparison.Ordinal);
+}
 
 internal sealed record CliOptions(
     string InputRoot,

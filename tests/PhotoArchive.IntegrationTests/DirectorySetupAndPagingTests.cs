@@ -4,6 +4,7 @@ using PhotoArchive.App.Diagnostics;
 using PhotoArchive.App.Review;
 using PhotoArchive.Core.Domain;
 using PhotoArchive.Infrastructure.Persistence;
+using PhotoArchive.Infrastructure.Thumbnails;
 using SkiaSharp;
 
 namespace PhotoArchive.IntegrationTests;
@@ -35,7 +36,8 @@ public sealed class DirectorySetupAndPagingTests
             var settings = new DirectorySetupSettings(
                 InputRoot: Path.Combine(root, "input"),
                 OutputRoot: Path.Combine(root, "output"),
-                DatabasePath: Path.Combine(root, "output", "photoarchive.db"));
+                DatabasePath: Path.Combine(root, "output", "photoarchive.db"),
+                PreprocessorEngine: PreprocessorEngine.CSharpCli);
 
             store.Save(settings);
 
@@ -49,6 +51,146 @@ public sealed class DirectorySetupAndPagingTests
         }
         finally
         {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_can_preprocess_empty_database_through_csharp_cli()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-cli-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        var logDirectory = Path.Combine(root, "logs");
+        var reports = new List<DirectorySetupProgress>();
+        Directory.CreateDirectory(input);
+        WriteTestImage(Path.Combine(input, "IMG_20100102.jpg"));
+        await File.WriteAllBytesAsync(Path.Combine(input, "VID_20100102.mp4"), MinimalMp4Header());
+
+        try
+        {
+            var result = await new DirectorySetupService(new FileApplicationLogger(logDirectory)).OpenOrPreprocessAsync(
+                input,
+                output,
+                databasePath,
+                new CapturingProgress(reports),
+                preprocessorEngine: PreprocessorEngine.CSharpCli);
+
+            Assert.True(result.Preprocessed);
+            Assert.Equal(2, result.FileCount);
+            Assert.Contains("C# CLI", result.Message);
+            Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(output, "Manifests"), "preprocessing-*.json"));
+            Assert.Contains(reports, report => report.Phase == "Preparing" && report.Percentage == 100d && report.EstimatedRemaining == TimeSpan.Zero);
+            Assert.Contains(reports, report => report.Phase == "Scanning" && report.Percentage == 100d);
+            Assert.Contains(reports, report => report.Phase == "Analyzing" && report.Percentage == 100d);
+            Assert.Contains(reports, report => report.Phase == "Copying" && report.Percentage == 100d);
+            Assert.Contains(reports, report => report.Phase == "Importing" && report.Percentage == 100d);
+            Assert.Contains(reports, report => report.Phase == "Thumbnails" && report.Percentage == 100d && report.EstimatedRemaining == TimeSpan.Zero);
+
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            var files = await dbContext.ArchiveFiles.OrderBy(file => file.OriginalFileName).ToListAsync();
+            Assert.Equal(["IMG_20100102.jpg", "VID_20100102.mp4"], files.Select(file => file.OriginalFileName).ToArray());
+            Assert.All(files, file =>
+            {
+                Assert.Equal(ArchiveFileStatus.Processed, file.Status);
+                Assert.True(File.Exists(file.CurrentPath));
+                Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+                Assert.NotNull(file.ThumbnailPath);
+                Assert.True(File.Exists(file.ThumbnailPath));
+            });
+            Assert.Equal(2, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+            var logText = string.Join(Environment.NewLine, Directory.EnumerateFiles(logDirectory, "*.log").Select(File.ReadAllText));
+            Assert.Contains("Launching C# CLI preprocessor: dotnet", logText);
+            Assert.Contains("run --project", logText);
+            Assert.Contains("PhotoArchive.Cli.csproj", logText);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_csharp_cli_timeout_fails_visibly()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-cli-timeout-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+        await File.WriteAllBytesAsync(Path.Combine(input, "IMG_20100102.jpg"), new byte[] { 0xff, 0xd8, 0xff, 0x01 });
+
+        try
+        {
+            var exception = await Assert.ThrowsAsync<TimeoutException>(() =>
+                new DirectorySetupService(externalPreprocessorTimeout: TimeSpan.Zero)
+                    .OpenOrPreprocessAsync(
+                        input,
+                        output,
+                        databasePath,
+                        preprocessorEngine: PreprocessorEngine.CSharpCli));
+
+            Assert.Contains("C# CLI preprocessor did not finish", exception.Message);
+            Assert.Contains("fail visibly", exception.Message);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_rust_cli_selection_fails_safely_before_reusing_existing_database_when_unavailable()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-rust-missing-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+
+        try
+        {
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    OriginalPath = Path.Combine(input, "old.jpg"),
+                    CurrentPath = Path.Combine(output, "Photos", "old.jpg"),
+                    OriginalFileName = "old.jpg",
+                    Extension = ".jpg",
+                    FileSizeBytes = 1,
+                    Sha256Hash = "old",
+                    MediaKind = MediaKind.SupportedImage,
+                    Status = ArchiveFileStatus.Processed
+                });
+                await dbContext.SaveChangesAsync();
+            }
+
+            var exception = await Assert.ThrowsAsync<FileNotFoundException>(() =>
+                new DirectorySetupService().OpenOrPreprocessAsync(
+                    input,
+                    output,
+                    databasePath,
+                    preprocessorEngine: PreprocessorEngine.RustCli));
+
+            Assert.Contains("Rust CLI preprocessor is not available", exception.Message);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
@@ -106,7 +248,8 @@ public sealed class DirectorySetupAndPagingTests
 
         try
         {
-            var result = await new DirectorySetupService().OpenOrPreprocessAsync(input, output, databasePath);
+            var result = await new DirectorySetupService(videoThumbnailService: new FakeVideoThumbnailService())
+                .OpenOrPreprocessAsync(input, output, databasePath);
 
             Assert.True(result.Preprocessed);
             await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
@@ -118,6 +261,310 @@ public sealed class DirectorySetupAndPagingTests
             Assert.Matches("^#[0-9A-F]{6}$", metadata.AverageColorHex);
             Assert.Matches("^[0-9A-F]{16}$", metadata.PerceptualHash);
             Assert.Equal(1, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task PreprocessingThumbnailService_applies_exif_orientation_to_generated_thumbnail()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-thumbnail-orientation-{Guid.NewGuid():N}");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(root);
+        var sourcePath = Path.Combine(FindRepositoryRoot(), "tests", "SampleImages", "20220910 - 1.jpg");
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    Id = fileId,
+                    OriginalPath = sourcePath,
+                    CurrentPath = sourcePath,
+                    OriginalFileName = Path.GetFileName(sourcePath),
+                    Extension = ".jpg",
+                    FileSizeBytes = new FileInfo(sourcePath).Length,
+                    Sha256Hash = "hash",
+                    MediaKind = MediaKind.SupportedImage,
+                    Status = ArchiveFileStatus.Processed
+                });
+                dbContext.PhotoMetadata.Add(new PhotoMetadata
+                {
+                    ArchiveFileId = fileId,
+                    InferredTakenDate = new DateTimeOffset(2022, 9, 10, 0, 0, 0, TimeSpan.Zero),
+                    DateConfidence = DateConfidence.High
+                });
+                await dbContext.SaveChangesAsync();
+
+                await new PreprocessingThumbnailService().GenerateAsync(dbContext, output);
+            }
+
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await verification.ArchiveFiles.SingleAsync();
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.NotNull(file.ThumbnailPath);
+            using var thumbnail = SKBitmap.Decode(file.ThumbnailPath);
+            Assert.NotNull(thumbnail);
+            Assert.True(thumbnail.Height > thumbnail.Width);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task PreprocessingThumbnailService_generates_stable_video_poster_without_decoding_video()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-thumbnail-video-{Guid.NewGuid():N}");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        var videoPath = Path.Combine(output, "Photos", "2010-2019", "2010", "20100102 - 1.mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(videoPath)!);
+        await File.WriteAllBytesAsync(videoPath, MinimalMp4Header());
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    Id = fileId,
+                    OriginalPath = Path.Combine(root, "input", "VID_20100102.mp4"),
+                    CurrentPath = videoPath,
+                    OriginalFileName = "VID_20100102.mp4",
+                    Extension = ".mp4",
+                    FileSizeBytes = new FileInfo(videoPath).Length,
+                    Sha256Hash = "video-hash",
+                    MediaKind = MediaKind.SupportedVideo,
+                    Status = ArchiveFileStatus.Processed
+                });
+                dbContext.PhotoMetadata.Add(new PhotoMetadata
+                {
+                    ArchiveFileId = fileId,
+                    InferredTakenDate = new DateTimeOffset(2010, 1, 2, 0, 0, 0, TimeSpan.Zero),
+                    DateConfidence = DateConfidence.High
+                });
+                await dbContext.SaveChangesAsync();
+
+                await new PreprocessingThumbnailService().GenerateAsync(dbContext, output);
+            }
+
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await verification.ArchiveFiles.SingleAsync();
+            var metadata = await verification.PhotoMetadata.SingleAsync();
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.NotNull(file.ThumbnailPath);
+            Assert.True(File.Exists(file.ThumbnailPath));
+            using var thumbnail = SKBitmap.Decode(file.ThumbnailPath);
+            Assert.NotNull(thumbnail);
+            Assert.Equal(480, thumbnail.Width);
+            Assert.Equal(270, thumbnail.Height);
+            Assert.Equal(480, metadata.Width);
+            Assert.Equal(270, metadata.Height);
+            Assert.Matches("^#[0-9A-F]{6}$", metadata.AverageColorHex);
+            Assert.Matches("^[0-9A-F]{16}$", metadata.PerceptualHash);
+            Assert.Equal(1, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task PreprocessingThumbnailService_generates_video_poster_for_malformed_video_bytes()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-thumbnail-video-malformed-{Guid.NewGuid():N}");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        var videoPath = Path.Combine(output, "Photos", "2010-2019", "2010", "20100102 - 1.mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(videoPath)!);
+        await File.WriteAllBytesAsync(videoPath, [0x00, 0x01, 0x02, 0x03, 0xff, 0xfe]);
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    Id = fileId,
+                    OriginalPath = Path.Combine(root, "input", "VID_20100102.mp4"),
+                    CurrentPath = videoPath,
+                    OriginalFileName = "VID_20100102.mp4",
+                    Extension = ".mp4",
+                    FileSizeBytes = new FileInfo(videoPath).Length,
+                    Sha256Hash = "malformed-video-hash",
+                    MediaKind = MediaKind.SupportedVideo,
+                    Status = ArchiveFileStatus.Processed
+                });
+                dbContext.PhotoMetadata.Add(new PhotoMetadata
+                {
+                    ArchiveFileId = fileId,
+                    InferredTakenDate = new DateTimeOffset(2010, 1, 2, 0, 0, 0, TimeSpan.Zero),
+                    DateConfidence = DateConfidence.High
+                });
+                await dbContext.SaveChangesAsync();
+
+                await new PreprocessingThumbnailService().GenerateAsync(dbContext, output);
+            }
+
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await verification.ArchiveFiles.SingleAsync();
+            var metadata = await verification.PhotoMetadata.SingleAsync();
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.NotNull(file.ThumbnailPath);
+            Assert.True(File.Exists(file.ThumbnailPath));
+            using var thumbnail = SKBitmap.Decode(file.ThumbnailPath);
+            Assert.NotNull(thumbnail);
+            Assert.Equal(480, thumbnail.Width);
+            Assert.Equal(270, thumbnail.Height);
+            Assert.Equal(480, metadata.Width);
+            Assert.Equal(270, metadata.Height);
+            Assert.Equal(1, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+            Assert.Equal(0, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Failed"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task PreprocessingThumbnailService_records_missing_video_failure_and_continues()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-thumbnail-video-missing-{Guid.NewGuid():N}");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        var missingVideoPath = Path.Combine(output, "Photos", "2010-2019", "2010", "missing.mp4");
+        var existingVideoPath = Path.Combine(output, "Photos", "2010-2019", "2010", "existing.mp4");
+        Directory.CreateDirectory(Path.GetDirectoryName(existingVideoPath)!);
+        await File.WriteAllBytesAsync(existingVideoPath, MinimalMp4Header());
+        var progress = new List<ThumbnailGenerationProgress>();
+
+        try
+        {
+            var missingId = Guid.NewGuid();
+            var existingId = Guid.NewGuid();
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                AddThumbnailCandidate(dbContext, missingId, missingVideoPath, "missing.mp4", MediaKind.SupportedVideo);
+                AddThumbnailCandidate(dbContext, existingId, existingVideoPath, "existing.mp4", MediaKind.SupportedVideo);
+                await dbContext.SaveChangesAsync();
+
+                await new PreprocessingThumbnailService().GenerateAsync(dbContext, output, progress.Add);
+            }
+
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var missing = await verification.ArchiveFiles.SingleAsync(file => file.Id == missingId);
+            var existing = await verification.ArchiveFiles.SingleAsync(file => file.Id == existingId);
+            Assert.Equal(ThumbnailStatus.Failed, missing.ThumbnailStatus);
+            Assert.Null(missing.ThumbnailPath);
+            Assert.Equal(ThumbnailStatus.Generated, existing.ThumbnailStatus);
+            Assert.NotNull(existing.ThumbnailPath);
+            Assert.True(File.Exists(existing.ThumbnailPath));
+            Assert.Equal(1, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Failed"));
+            Assert.Equal(1, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+            Assert.Equal(2, progress.Last().CompletedFiles);
+            Assert.Equal(2, progress.Last().TotalFiles);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task PhotoArchiveCli_execute_with_malformed_video_thumbnail_exits_zero_not_failed_operation_code()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-cli-video-thumbnail-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+        await File.WriteAllBytesAsync(Path.Combine(input, "VID_20100102.mp4"), [0x76, 0x69, 0x64, 0x65, 0x6f, 0x3f]);
+
+        try
+        {
+            var repositoryRoot = FindRepositoryRoot();
+            var cliProject = Path.Combine(repositoryRoot, "src", "PhotoArchive.Cli", "PhotoArchive.Cli.csproj");
+            using var process = new System.Diagnostics.Process
+            {
+                StartInfo = new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "dotnet",
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                }
+            };
+            process.StartInfo.ArgumentList.Add("run");
+            process.StartInfo.ArgumentList.Add("--no-restore");
+            process.StartInfo.ArgumentList.Add("--project");
+            process.StartInfo.ArgumentList.Add(cliProject);
+            process.StartInfo.ArgumentList.Add("--");
+            process.StartInfo.ArgumentList.Add("--input");
+            process.StartInfo.ArgumentList.Add(input);
+            process.StartInfo.ArgumentList.Add("--output");
+            process.StartInfo.ArgumentList.Add(output);
+            process.StartInfo.ArgumentList.Add("--db");
+            process.StartInfo.ArgumentList.Add(databasePath);
+            process.StartInfo.ArgumentList.Add("--execute");
+
+            Assert.True(process.Start());
+            var standardOutputTask = process.StandardOutput.ReadToEndAsync();
+            var standardErrorTask = process.StandardError.ReadToEndAsync();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            await process.WaitForExitAsync(timeout.Token);
+            var standardOutput = await standardOutputTask;
+            var standardError = await standardErrorTask;
+
+            Assert.NotEqual(3, process.ExitCode);
+            Assert.True(process.ExitCode == 0, $"Expected CLI exit code 0. Actual {process.ExitCode}.{Environment.NewLine}STDOUT:{Environment.NewLine}{standardOutput}{Environment.NewLine}STDERR:{Environment.NewLine}{standardError}");
+            Assert.DoesNotContain("Completed with", standardError, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("PROGRESS|Thumbnails|", standardOutput, StringComparison.Ordinal);
+
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await dbContext.ArchiveFiles.SingleAsync();
+            Assert.Equal(MediaKind.SupportedVideo, file.MediaKind);
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.NotNull(file.ThumbnailPath);
+            Assert.True(File.Exists(file.ThumbnailPath));
+            Assert.Equal(1, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+            Assert.Equal(0, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Failed"));
         }
         finally
         {
@@ -179,6 +626,72 @@ public sealed class DirectorySetupAndPagingTests
             Assert.True(File.Exists(file.ThumbnailPath));
             Assert.Matches("^#[0-9A-F]{6}$", metadata.AverageColorHex);
             Assert.Matches("^[0-9A-F]{16}$", metadata.PerceptualHash);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_backfills_camera_metadata_when_opening_existing_database()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-camera-open-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        var currentPath = Path.Combine(output, "Photos", "2010-2019", "2010", "20100102 - 1.jpg");
+        var thumbnailPath = Path.Combine(output, "Thumbnails", "existing.jpg");
+        Directory.CreateDirectory(input);
+        Directory.CreateDirectory(Path.GetDirectoryName(currentPath)!);
+        Directory.CreateDirectory(Path.GetDirectoryName(thumbnailPath)!);
+        WriteTestImageWithExif(currentPath, "Canon", "EOS R6");
+        await File.WriteAllBytesAsync(thumbnailPath, [0xFF, 0xD8, 0xFF, 0xD9]);
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    Id = fileId,
+                    OriginalPath = Path.Combine(input, "IMG_20100102.jpg"),
+                    CurrentPath = currentPath,
+                    OriginalFileName = "IMG_20100102.jpg",
+                    Extension = ".jpg",
+                    FileSizeBytes = new FileInfo(currentPath).Length,
+                    Sha256Hash = "hash",
+                    MediaKind = MediaKind.SupportedImage,
+                    Status = ArchiveFileStatus.Processed,
+                    ThumbnailPath = thumbnailPath,
+                    ThumbnailStatus = ThumbnailStatus.Generated
+                });
+                dbContext.PhotoMetadata.Add(new PhotoMetadata
+                {
+                    ArchiveFileId = fileId,
+                    InferredTakenDate = new DateTimeOffset(2010, 1, 2, 0, 0, 0, TimeSpan.Zero),
+                    DateConfidence = DateConfidence.High,
+                    AverageColorHex = "#FF0000",
+                    PerceptualHash = "FFFFFFFFFFFFFFFF",
+                    Width = 640,
+                    Height = 480
+                });
+                await dbContext.SaveChangesAsync();
+            }
+
+            var result = await new DirectorySetupService().OpenOrPreprocessAsync(input, output, databasePath);
+
+            Assert.False(result.Preprocessed);
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var metadata = await verification.PhotoMetadata.SingleAsync();
+            Assert.Equal("Canon", metadata.CameraMake);
+            Assert.Equal("EOS R6", metadata.CameraModel);
         }
         finally
         {
@@ -429,11 +942,16 @@ public sealed class DirectorySetupAndPagingTests
 
             Assert.True(result.Preprocessed);
             Assert.Equal(1, result.ImagesLeft);
+            Assert.Equal(1, result.Images);
+            Assert.Equal(0, result.Videos);
             Assert.Equal(0, result.Duplicates);
             Assert.Equal(1, result.UnsupportedFiles);
+            Assert.Equal(
+                new FileInfo(Path.Combine(input, "IMG_20100102.jpg")).Length + new FileInfo(Path.Combine(input, "notes.txt")).Length,
+                result.TotalBytes);
             Assert.True(result.Elapsed >= TimeSpan.Zero);
             Assert.Contains(reports, report => report.Phase == "Preparing" && report.Percentage == 100d);
-            Assert.Contains(reports, report => report.Phase == "Scanning" && report.FilesFound == 2 && report.Percentage == 100d);
+            Assert.Contains(reports, report => report.Phase == "Scanning" && report.FilesFound == 2 && report.Percentage == 100d && report.TotalBytes == result.TotalBytes);
             Assert.Contains(reports, report => report.Phase == "Analyzing" && report.FilesProcessed == 2 && report.Percentage == 100d);
             Assert.Contains(reports, report => report.Phase == "Writing manifest" && report.Percentage == 100d);
             Assert.Contains(reports, report => report.Phase == "Copying" && report.TotalFiles == 2);
@@ -443,6 +961,7 @@ public sealed class DirectorySetupAndPagingTests
             Assert.Equal(2, complete.FilesFound);
             Assert.Equal(1, complete.FilesProcessed);
             Assert.Equal(100d, complete.Percentage);
+            Assert.Equal(TimeSpan.Zero, complete.EstimatedRemaining);
             Assert.True(complete.Elapsed >= TimeSpan.Zero);
         }
         finally
@@ -486,6 +1005,166 @@ public sealed class DirectorySetupAndPagingTests
             Assert.Equal(5, scanning.FilesFound);
             Assert.Equal(5, scanning.TotalFiles);
             Assert.Equal(100d, scanning.Percentage);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_imports_mp4_as_supported_video_and_skips_thumbnail_generation()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-video-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+        var videoPath = Path.Combine(input, "VID_20100102.mp4");
+        await File.WriteAllBytesAsync(videoPath, MinimalMp4Header());
+
+        try
+        {
+            var result = await new DirectorySetupService(videoThumbnailService: new FakeVideoThumbnailService())
+                .OpenOrPreprocessAsync(input, output, databasePath);
+
+            Assert.True(result.Preprocessed);
+            Assert.Equal(1, result.FileCount);
+            Assert.Equal(1, result.ImagesLeft);
+            Assert.Equal(0, result.UnsupportedFiles);
+
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await dbContext.ArchiveFiles.SingleAsync();
+            Assert.Equal(MediaKind.SupportedVideo, file.MediaKind);
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.NotNull(file.ThumbnailPath);
+            Assert.True(File.Exists(file.ThumbnailPath));
+            Assert.EndsWith(Path.Combine("Photos", "2010-2019", "2010", "20100102 - 1.mp4"), file.CurrentPath);
+            Assert.True(File.Exists(file.CurrentPath));
+            Assert.Equal(1, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_generates_stable_video_poster_without_decoding_video()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-video-placeholder-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+        await File.WriteAllBytesAsync(Path.Combine(input, "VID_20100102.mp4"), MinimalMp4Header());
+
+        try
+        {
+            await new DirectorySetupService().OpenOrPreprocessAsync(input, output, databasePath);
+
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await dbContext.ArchiveFiles.SingleAsync();
+            var metadata = await dbContext.PhotoMetadata.SingleAsync();
+            Assert.Equal(MediaKind.SupportedVideo, file.MediaKind);
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.NotNull(file.ThumbnailPath);
+            Assert.True(File.Exists(file.ThumbnailPath));
+            Assert.NotNull(metadata.AverageColorHex);
+            Assert.NotNull(metadata.PerceptualHash);
+            Assert.Equal(1, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_records_video_thumbnail_failure_without_aborting_setup()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-video-thumbnail-fail-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+        await File.WriteAllBytesAsync(Path.Combine(input, "VID_20100102.mp4"), MinimalMp4Header());
+
+        try
+        {
+            var result = await new DirectorySetupService(videoThumbnailService: new ThrowingVideoThumbnailService())
+                .OpenOrPreprocessAsync(input, output, databasePath);
+
+            Assert.True(result.Preprocessed);
+            Assert.Equal(1, result.FileCount);
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await dbContext.ArchiveFiles.SingleAsync();
+            Assert.Equal(MediaKind.SupportedVideo, file.MediaKind);
+            Assert.Equal(ThumbnailStatus.Failed, file.ThumbnailStatus);
+            Assert.Null(file.ThumbnailPath);
+            var failure = await dbContext.OperationLogs.SingleAsync(log => log.OperationType == "Thumbnail" && log.Result == "Failed");
+            Assert.Contains("Synthetic video thumbnail failure", failure.ErrorMessage);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_imports_avi_as_supported_video_and_routes_technical_unsupported_files()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-avi-tech-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+        await File.WriteAllBytesAsync(Path.Combine(input, "VID_20100102.avi"), MinimalAviHeader());
+        await File.WriteAllTextAsync(Path.Combine(input, "camera_20100102.info"), "camera index");
+        await File.WriteAllTextAsync(Path.Combine(input, "imageiio.pe4"), "camera sidecar");
+
+        try
+        {
+            var result = await new DirectorySetupService(videoThumbnailService: new FakeVideoThumbnailService())
+                .OpenOrPreprocessAsync(input, output, databasePath);
+
+            Assert.True(result.Preprocessed);
+            Assert.Equal(3, result.FileCount);
+            Assert.Equal(1, result.ImagesLeft);
+            Assert.Equal(2, result.UnsupportedFiles);
+
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            var video = await dbContext.ArchiveFiles.SingleAsync(file => file.Extension == ".avi");
+            var info = await dbContext.ArchiveFiles.SingleAsync(file => file.Extension == ".info");
+            var pe4 = await dbContext.ArchiveFiles.SingleAsync(file => file.Extension == ".pe4");
+
+            Assert.Equal(MediaKind.SupportedVideo, video.MediaKind);
+            Assert.Equal(ThumbnailStatus.Generated, video.ThumbnailStatus);
+            Assert.NotNull(video.ThumbnailPath);
+            Assert.True(File.Exists(video.ThumbnailPath));
+            Assert.EndsWith(Path.Combine("Photos", "2010-2019", "2010", "20100102 - 1.avi"), video.CurrentPath);
+            Assert.EndsWith(Path.Combine("Unsupported", "TechnicalMetadata", "2010-2019", "2010", "camera_20100102.info"), info.CurrentPath);
+            Assert.Contains($"{Path.DirectorySeparatorChar}Unsupported{Path.DirectorySeparatorChar}TechnicalMetadata{Path.DirectorySeparatorChar}", pe4.CurrentPath);
+            Assert.EndsWith("imageiio.pe4", pe4.CurrentPath);
+            Assert.True(File.Exists(video.CurrentPath));
+            Assert.True(File.Exists(info.CurrentPath));
+            Assert.True(File.Exists(pe4.CurrentPath));
         }
         finally
         {
@@ -713,6 +1392,60 @@ public sealed class DirectorySetupAndPagingTests
         }
     }
 
+    private sealed class FakeVideoThumbnailService : IVideoThumbnailService
+    {
+        public Task<ThumbnailAnalysis> CreateThumbnailWithAnalysisAsync(
+            string sourcePath,
+            string outputPath,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Directory.CreateDirectory(Path.GetDirectoryName(outputPath)!);
+            WriteTestImage(outputPath);
+            return Task.FromResult(new ThumbnailAnalysis(outputPath, "#FF0000", "FFFFFFFFFFFFFFFF", 640, 360));
+        }
+    }
+
+    private sealed class ThrowingVideoThumbnailService : IVideoThumbnailService
+    {
+        public Task<ThumbnailAnalysis> CreateThumbnailWithAnalysisAsync(
+            string sourcePath,
+            string outputPath,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            throw new NotSupportedException("Synthetic video thumbnail failure.");
+        }
+    }
+
+    private static void AddThumbnailCandidate(
+        PhotoArchiveDbContext dbContext,
+        Guid fileId,
+        string currentPath,
+        string fileName,
+        MediaKind mediaKind)
+    {
+        dbContext.ArchiveFiles.Add(new ArchiveFile
+        {
+            Id = fileId,
+            OriginalPath = currentPath,
+            CurrentPath = currentPath,
+            OriginalFileName = fileName,
+            Extension = Path.GetExtension(fileName),
+            FileSizeBytes = File.Exists(currentPath) ? new FileInfo(currentPath).Length : 0,
+            Sha256Hash = fileId.ToString("N"),
+            MediaKind = mediaKind,
+            Status = ArchiveFileStatus.Processed,
+            ThumbnailStatus = ThumbnailStatus.NotCreated
+        });
+        dbContext.PhotoMetadata.Add(new PhotoMetadata
+        {
+            ArchiveFileId = fileId,
+            InferredTakenDate = new DateTimeOffset(2010, 1, 2, 0, 0, 0, TimeSpan.Zero),
+            DateConfidence = DateConfidence.High
+        });
+    }
+
     private static void WriteTestImage(string path)
     {
         using var bitmap = new SKBitmap(8, 8);
@@ -721,5 +1454,108 @@ public sealed class DirectorySetupAndPagingTests
         using var data = image.Encode(SKEncodedImageFormat.Jpeg, quality: 90);
         using var stream = File.Create(path);
         data.SaveTo(stream);
+    }
+
+    private static void WriteTestImageWithExif(string path, string make, string model)
+    {
+        static void AddUInt16(List<byte> bytes, ushort value)
+        {
+            bytes.Add((byte)(value & 0xFF));
+            bytes.Add((byte)(value >> 8));
+        }
+
+        static void AddUInt32(List<byte> bytes, uint value)
+        {
+            bytes.Add((byte)(value & 0xFF));
+            bytes.Add((byte)((value >> 8) & 0xFF));
+            bytes.Add((byte)((value >> 16) & 0xFF));
+            bytes.Add((byte)((value >> 24) & 0xFF));
+        }
+
+        static void AddAsciiEntry(List<byte> bytes, ushort tag, byte[] value, uint valueOffset)
+        {
+            AddUInt16(bytes, tag);
+            AddUInt16(bytes, 2);
+            AddUInt32(bytes, (uint)value.Length);
+            AddUInt32(bytes, valueOffset);
+        }
+
+        var makeBytes = System.Text.Encoding.ASCII.GetBytes(make + '\0');
+        var modelBytes = System.Text.Encoding.ASCII.GetBytes(model + '\0');
+        const uint firstValueOffset = 38;
+        var modelOffset = firstValueOffset + (uint)makeBytes.Length;
+        var tiff = new List<byte>
+        {
+            (byte)'I',
+            (byte)'I'
+        };
+        AddUInt16(tiff, 42);
+        AddUInt32(tiff, 8);
+        AddUInt16(tiff, 2);
+        AddAsciiEntry(tiff, 0x010F, makeBytes, firstValueOffset);
+        AddAsciiEntry(tiff, 0x0110, modelBytes, modelOffset);
+        AddUInt32(tiff, 0);
+        tiff.AddRange(makeBytes);
+        tiff.AddRange(modelBytes);
+
+        var payload = new List<byte>
+        {
+            (byte)'E',
+            (byte)'x',
+            (byte)'i',
+            (byte)'f',
+            0,
+            0
+        };
+        payload.AddRange(tiff);
+        var segmentLength = payload.Count + 2;
+        var jpeg = new List<byte>
+        {
+            0xFF,
+            0xD8,
+            0xFF,
+            0xE1,
+            (byte)(segmentLength >> 8),
+            (byte)(segmentLength & 0xFF)
+        };
+        jpeg.AddRange(payload);
+        jpeg.Add(0xFF);
+        jpeg.Add(0xD9);
+
+        File.WriteAllBytes(path, jpeg.ToArray());
+    }
+
+    private static byte[] MinimalMp4Header()
+    {
+        return
+        [
+            0x00, 0x00, 0x00, 0x18,
+            0x66, 0x74, 0x79, 0x70,
+            0x69, 0x73, 0x6f, 0x6d,
+            0x00, 0x00, 0x02, 0x00,
+            0x69, 0x73, 0x6f, 0x6d,
+            0x69, 0x73, 0x6f, 0x32
+        ];
+    }
+
+    private static byte[] MinimalAviHeader()
+    {
+        return
+        [
+            0x52, 0x49, 0x46, 0x46,
+            0x24, 0x08, 0x00, 0x00,
+            0x41, 0x56, 0x49, 0x20
+        ];
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PhotoArchive.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Could not locate PhotoArchive.slnx.");
     }
 }

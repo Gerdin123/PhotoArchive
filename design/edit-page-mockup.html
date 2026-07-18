@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotoArchive Edit Page Mockup</title>
+  <link rel="stylesheet" href="photoarchive-mockups.css">
+</head>
+<body>
+  <main class="shell">
+    <nav class="topbar" aria-label="Primary">
+      <button>Home</button>
+      <button>Directory</button>
+      <!-- No status message in navbar. Only as inlined messages, alerts or popups. -->
+      <div class="menu-wrap">
+        <button class="menu-button" aria-label="Open application menu">
+          <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="visually-hidden">Menu</span>
+        </button>
+        <div class="menu-panel" aria-label="Application menu">
+          <label class="menu-field">
+            <span>Language</span>
+            <select>
+              <option>English</option>
+              <option>Swedish</option>
+            </select>
+          </label>
+          <label class="menu-field">
+            <span>Theme</span>
+            <select>
+              <option>Light</option>
+              <option>Dark</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </nav>
+
+    <input class="collapse-state" type="checkbox" id="metadata-card-collapsed" aria-hidden="true">
+    <input class="collapse-state" type="checkbox" id="images-card-collapsed" aria-hidden="true">
+
+    <section class="page edit-layout">
+      <section class="preview-column">
+        <div class="large-preview panel panel-pad" aria-label="Selected media preview">
+          <div class="image-shape" role="img" aria-label="Large selected photo preview">
+            <img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Selected archive item preview">
+          </div>
+        </div>
+        <div class="metadata-strip">
+          <strong>20070414 - 1.jpg</strong>
+          <span class="muted"> - 2007-04-14 09:32 - Medium confidence - Canon PowerShot A540 - 2816 x 2112 - SHA-256 verified</span>
+        </div>
+      </section>
+
+      <section class="edit-pane-grid" aria-label="Review editor">
+        <div class="panel edit-pane edit-collapsible-card metadata-card" aria-label="Metadata, tags, and duplicate actions">
+          <header class="edit-card-header">
+            <div>
+              <h1>Metadata and Tags</h1>
+              <p class="muted">Title, date, tags, and duplicate actions for the selected file.</p>
+            </div>
+            <label class="collapse-control" for="metadata-card-collapsed">Collapse</label>
+          </header>
+
+          <section class="edit-section metadata-tags-section">
+            <label class="field">
+              <span>Title</span>
+              <input aria-label="Title" placeholder="Title" value="Lake morning">
+            </label>
+            <label class="field">
+              <span>Taken date</span>
+              <input aria-label="Taken date" placeholder="yyyy-MM-dd HH:mm" value="2007-04-14 09:32">
+            </label>
+            <div class="field">
+              <span>Tags</span>
+              <div class="chips">
+                <span class="chip">Family <button aria-label="Remove Family">x</button></span>
+                <span class="chip">Vacation <button aria-label="Remove Vacation">x</button></span>
+                <span class="chip violet">Place: Lake <button aria-label="Remove Place Lake">x</button></span>
+              </div>
+            </div>
+            <div class="tag-entry-row">
+              <input aria-label="New tag" placeholder="Tag" value="">
+              <select aria-label="Tag type">
+                <option>Custom</option>
+                <option>Person</option>
+                <option>Place</option>
+                <option>Event</option>
+              </select>
+              <button>Add Tag</button>
+            </div>
+            <button class="primary">Write title, date, and tags to image</button>
+            <p class="note">Write-back is an explicit action. V1 writes XMP sidecars and records an operation log.</p>
+          </section>
+
+          <section class="edit-section">
+            <h2>Duplicate Group</h2>
+            <label class="field">
+              <span>Mark as duplicate of</span>
+              <select><option>20070414 - 1.jpg</option><option>20070414 - 2.jpg</option></select>
+            </label>
+            <div class="two-buttons">
+              <button>Mark Duplicate</button>
+              <button class="danger">Delete</button>
+            </div>
+          </section>
+        </div>
+
+        <aside class="panel edit-pane edit-collapsible-card related-pane images-card" aria-label="Nearby and related media">
+          <header class="edit-card-header">
+            <div>
+              <h1>Nearby and Related Images</h1>
+              <p class="muted">Date neighbors and visually related files for quick comparison.</p>
+            </div>
+            <label class="collapse-control" for="images-card-collapsed">Collapse</label>
+          </header>
+
+          <section class="edit-section">
+            <h2>Nearby Dates</h2>
+            <div class="list">
+              <div class="list-item">
+                <div class="mini-thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Nearby photo thumbnail"></div>
+                <div><strong>2007-04-14 09:34</strong><br><span class="muted">Processed - Family - 20070414 - 2.jpg</span></div>
+              </div>
+              <div class="list-item">
+                <div class="mini-thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Nearby photo thumbnail"></div>
+                <div><strong>2007-04-14 10:02</strong><br><span class="muted">NeedsReview - Vacation - 20070414 - 3.jpg</span></div>
+              </div>
+            </div>
+          </section>
+
+          <section class="edit-section">
+            <h2>Similar / Related</h2>
+            <div class="list">
+              <div class="list-item">
+                <div class="mini-thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Related photo thumbnail"></div>
+                <div><strong>2007-04-15</strong><br><span class="muted">Same source batch, similar average color, same camera model.</span></div>
+              </div>
+              <div class="list-item">
+                <div class="mini-thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Related photo thumbnail"></div>
+                <div><strong>2007-04-16</strong><br><span class="muted">Nearby date and matching dimensions.</span></div>
+              </div>
+            </div>
+          </section>
+        </aside>
+
+        <div class="collapse-rail" aria-label="Collapsed editor panels">
+          <label class="reappear-button metadata-reappear" for="metadata-card-collapsed">Show Metadata</label>
+          <label class="reappear-button images-reappear" for="images-card-collapsed">Show Images</label>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

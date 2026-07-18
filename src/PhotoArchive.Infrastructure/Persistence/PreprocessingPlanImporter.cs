@@ -34,7 +34,8 @@ public sealed class PreprocessingPlanImporter
             archiveFile.Sha256Hash = operation.Sha256Hash;
             archiveFile.MediaKind = operation.MediaKind;
             archiveFile.Status = ToStatus(operation);
-            archiveFile.ThumbnailStatus = operation.MediaKind == MediaKind.SupportedImage && archiveFile.Status != ArchiveFileStatus.Duplicate
+            archiveFile.ThumbnailStatus = operation.MediaKind is MediaKind.SupportedImage or MediaKind.SupportedVideo
+                && archiveFile.Status != ArchiveFileStatus.Duplicate
                 ? ThumbnailStatus.NotCreated
                 : ThumbnailStatus.Skipped;
             archiveFile.UpdatedAtUtc = plan.RunStartedAtUtc;
@@ -57,6 +58,10 @@ public sealed class PreprocessingPlanImporter
             metadata.DateConfidence = operation.DateConfidence;
             metadata.FileCreatedDate = info.Exists ? new DateTimeOffset(info.CreationTimeUtc, TimeSpan.Zero) : null;
             metadata.FileModifiedDate = info.Exists ? new DateTimeOffset(info.LastWriteTimeUtc, TimeSpan.Zero) : null;
+            metadata.CameraMake = operation.CameraMake;
+            metadata.CameraModel = operation.CameraModel;
+            metadata.Width = operation.Width;
+            metadata.Height = operation.Height;
 
             dbContext.OperationLogs.Add(new OperationLog
             {

@@ -448,6 +448,129 @@ public sealed class ReviewRepositoryEdgeCaseTests
         }
     }
 
+    [Fact]
+    public async Task SoftDeleteAsync_marks_image_deleted_moves_file_under_deleted_folder_and_hides_by_default()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-soft-delete-{Guid.NewGuid():N}");
+        var databasePath = Path.Combine(root, "Database", "photoarchive.db");
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            var archived = CreateArchivedPhoto(
+                fileId,
+                root,
+                "deleted.jpg",
+                "hash-delete",
+                new DateTimeOffset(2010, 1, 2, 8, 0, 0, TimeSpan.Zero),
+                1);
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(archived.File);
+                dbContext.PhotoMetadata.Add(archived.Metadata);
+                await dbContext.SaveChangesAsync();
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(archived.File.CurrentPath!)!);
+            await File.WriteAllTextAsync(archived.File.CurrentPath!, "copied image");
+
+            var repository = new PhotoReviewRepository(databasePath);
+            await repository.SoftDeleteAsync(fileId);
+
+            var expectedPath = Path.Combine(root, "Database", "Deleted", "Photos", "2010-2019", "2010", "20100102 - 1.jpg");
+            Assert.False(File.Exists(archived.File.CurrentPath!));
+            Assert.True(File.Exists(expectedPath));
+            Assert.Equal("copied image", await File.ReadAllTextAsync(expectedPath));
+            Assert.False(Directory.Exists(Path.Combine(root, "Output", "Deleted")));
+
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var row = await verification.ArchiveFiles.SingleAsync(file => file.Id == fileId);
+            Assert.Equal(ArchiveFileStatus.Deleted, row.Status);
+            Assert.Equal(expectedPath, row.CurrentPath);
+            Assert.Equal(1, await verification.OperationLogs.CountAsync(log => log.OperationType == "SoftDelete" && log.Result == "Moved"));
+
+            var defaultPage = await repository.GetPhotoPageAsync(new ReviewFilter(), pageNumber: 1, pageSize: 10);
+            var deletedPage = await repository.GetPhotoPageAsync(new ReviewFilter(IncludeDeleted: true), pageNumber: 1, pageSize: 10);
+            Assert.DoesNotContain(defaultPage.Photos, photo => photo.Id == fileId);
+            Assert.Contains(deletedPage.Photos, photo => photo.Id == fileId);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task SoftDeleteAsync_soft_deletes_supported_video_and_does_not_overwrite_existing_deleted_file()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-soft-delete-video-{Guid.NewGuid():N}");
+        var databasePath = Path.Combine(root, "Database", "photoarchive.db");
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            var originalPath = Path.Combine(root, "Input", "clip.mp4");
+            var currentPath = Path.Combine(root, "Output", "Photos", "2010-2019", "2010", "clip.mp4");
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    Id = fileId,
+                    OriginalPath = originalPath,
+                    CurrentPath = currentPath,
+                    OriginalFileName = "clip.mp4",
+                    Extension = ".mp4",
+                    FileSizeBytes = 1,
+                    Sha256Hash = "video-delete",
+                    MediaKind = MediaKind.SupportedVideo,
+                    Status = ArchiveFileStatus.Processed
+                });
+                dbContext.PhotoMetadata.Add(new PhotoMetadata
+                {
+                    ArchiveFileId = fileId,
+                    InferredTakenDate = new DateTimeOffset(2010, 1, 2, 8, 0, 0, TimeSpan.Zero),
+                    DateConfidence = DateConfidence.High
+                });
+                await dbContext.SaveChangesAsync();
+            }
+
+            var existingDeletedPath = Path.Combine(root, "Database", "Deleted", "Photos", "2010-2019", "2010", "clip.mp4");
+            Directory.CreateDirectory(Path.GetDirectoryName(currentPath)!);
+            Directory.CreateDirectory(Path.GetDirectoryName(existingDeletedPath)!);
+            await File.WriteAllTextAsync(currentPath, "video");
+            await File.WriteAllTextAsync(existingDeletedPath, "existing");
+
+            await new PhotoReviewRepository(databasePath).SoftDeleteAsync(fileId);
+
+            var expectedPath = Path.Combine(root, "Database", "Deleted", "Photos", "2010-2019", "2010", "clip (2).mp4");
+            Assert.True(File.Exists(existingDeletedPath));
+            Assert.Equal("existing", await File.ReadAllTextAsync(existingDeletedPath));
+            Assert.True(File.Exists(expectedPath));
+            Assert.Equal("video", await File.ReadAllTextAsync(expectedPath));
+
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var row = await verification.ArchiveFiles.SingleAsync(file => file.Id == fileId);
+            Assert.Equal(ArchiveFileStatus.Deleted, row.Status);
+            Assert.Equal(expectedPath, row.CurrentPath);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
     private static async Task SeedPhotoAsync(
         string databasePath,
         string root,

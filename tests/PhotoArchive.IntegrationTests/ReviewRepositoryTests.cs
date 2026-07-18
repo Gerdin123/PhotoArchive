@@ -137,7 +137,7 @@ public sealed class ReviewRepositoryTests
     }
 
     [Fact]
-    public async Task Review_repository_defaults_home_to_supported_visible_images_and_allows_opt_in_hidden_kinds()
+    public async Task Review_repository_defaults_home_to_supported_visible_media_and_allows_opt_in_hidden_kinds()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-review-home-visibility-{Guid.NewGuid():N}");
         var databasePath = Path.Combine(root, "photoarchive.db");
@@ -146,6 +146,7 @@ public sealed class ReviewRepositoryTests
         try
         {
             var supportedId = Guid.NewGuid();
+            var videoId = Guid.NewGuid();
             var unsupportedId = Guid.NewGuid();
             var unknownId = Guid.NewGuid();
             var deletedId = Guid.NewGuid();
@@ -156,16 +157,18 @@ public sealed class ReviewRepositoryTests
                 await dbContext.Database.MigrateAsync();
                 dbContext.ArchiveFiles.AddRange(
                     CreateArchiveFile(supportedId, root, "supported.jpg", MediaKind.SupportedImage, ArchiveFileStatus.Processed),
+                    CreateArchiveFile(videoId, root, "clip.mp4", MediaKind.SupportedVideo, ArchiveFileStatus.Processed),
                     CreateArchiveFile(unsupportedId, root, "notes.txt", MediaKind.Unsupported, ArchiveFileStatus.NeedsReview),
                     CreateArchiveFile(unknownId, root, "mystery.bin", MediaKind.Unknown, ArchiveFileStatus.NeedsReview),
                     CreateArchiveFile(deletedId, root, "hidden.jpg", MediaKind.SupportedImage, ArchiveFileStatus.Deleted),
                     CreateArchiveFile(duplicateId, root, "copy.jpg", MediaKind.Duplicate, ArchiveFileStatus.Duplicate));
                 dbContext.PhotoMetadata.AddRange(
                     CreateMetadata(supportedId, 0),
-                    CreateMetadata(unsupportedId, 1),
-                    CreateMetadata(unknownId, 2),
-                    CreateMetadata(deletedId, 3),
-                    CreateMetadata(duplicateId, 4));
+                    CreateMetadata(videoId, 1),
+                    CreateMetadata(unsupportedId, 2),
+                    CreateMetadata(unknownId, 3),
+                    CreateMetadata(deletedId, 4),
+                    CreateMetadata(duplicateId, 5));
                 await dbContext.SaveChangesAsync();
             }
 
@@ -175,18 +178,22 @@ public sealed class ReviewRepositoryTests
             var withDeleted = await repository.GetPhotoPageAsync(new ReviewFilter(IncludeDeleted: true), pageNumber: 1, pageSize: 10);
             var withDuplicates = await repository.GetPhotoPageAsync(new ReviewFilter(IncludeDuplicates: true), pageNumber: 1, pageSize: 10);
             var duplicatesOnly = await repository.GetPhotoPageAsync(new ReviewFilter(DuplicatesOnly: true), pageNumber: 1, pageSize: 10);
+            var imagesOnly = await repository.GetPhotoPageAsync(new ReviewFilter(MediaType: ReviewMediaTypeFilter.Images), pageNumber: 1, pageSize: 10);
+            var videosOnly = await repository.GetPhotoPageAsync(new ReviewFilter(MediaType: ReviewMediaTypeFilter.Videos), pageNumber: 1, pageSize: 10);
 
-            Assert.Equal([supportedId], defaultPage.Photos.Select(photo => photo.Id).ToArray());
-            Assert.Equal(3, withUnsupported.TotalCount);
+            Assert.Equal([supportedId, videoId], defaultPage.Photos.Select(photo => photo.Id).ToArray());
+            Assert.Equal([supportedId], imagesOnly.Photos.Select(photo => photo.Id).ToArray());
+            Assert.Equal([videoId], videosOnly.Photos.Select(photo => photo.Id).ToArray());
+            Assert.Equal(4, withUnsupported.TotalCount);
             Assert.Contains(withUnsupported.Photos, photo => photo.Id == unsupportedId);
             Assert.Contains(withUnsupported.Photos, photo => photo.Id == unknownId);
-            Assert.Equal(2, withDeleted.TotalCount);
+            Assert.Equal(3, withDeleted.TotalCount);
             Assert.Contains(withDeleted.Photos, photo => photo.Id == deletedId);
-            Assert.Equal(2, withDuplicates.TotalCount);
+            Assert.Equal(3, withDuplicates.TotalCount);
             Assert.Contains(withDuplicates.Photos, photo => photo.Id == duplicateId);
             Assert.Equal([duplicateId], duplicatesOnly.Photos.Select(photo => photo.Id).ToArray());
-            Assert.Equal(5, defaultPage.Summary.ArchiveFiles);
-            Assert.Equal(1, defaultPage.Summary.SupportedImages);
+            Assert.Equal(6, defaultPage.Summary.ArchiveFiles);
+            Assert.Equal(2, defaultPage.Summary.SupportedImages);
             Assert.Equal(1, defaultPage.Summary.DuplicateFiles);
             Assert.Equal(2, defaultPage.Summary.UnsupportedFiles);
             Assert.Equal(1, defaultPage.Summary.DeletedFiles);

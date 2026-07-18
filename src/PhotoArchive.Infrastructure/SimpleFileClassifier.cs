@@ -19,16 +19,29 @@ public sealed class SimpleFileClassifier : IFileClassifier
         ".heif"
     };
 
+    private static readonly HashSet<string> SupportedVideoExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".mp4",
+        ".avi"
+    };
+
     public async Task<MediaClassification> ClassifyAsync(
         ScannedFile file,
         CancellationToken cancellationToken = default)
     {
-        if (!SupportedImageExtensions.Contains(file.Extension))
+        if (!SupportedImageExtensions.Contains(file.Extension) && !SupportedVideoExtensions.Contains(file.Extension))
         {
             return new MediaClassification(MediaKind.Unsupported, "Unsupported extension.");
         }
 
         var signature = await ReadSignatureAsync(file.FullPath, cancellationToken);
+        if (SupportedVideoExtensions.Contains(file.Extension))
+        {
+            return SignatureMatches(file.Extension, signature)
+                ? new MediaClassification(MediaKind.SupportedVideo, "Supported video extension and signature.")
+                : new MediaClassification(MediaKind.SupportedVideo, "Supported video extension; signature not recognized.");
+        }
+
         if (SignatureMatches(file.Extension, signature))
         {
             return new MediaClassification(MediaKind.SupportedImage, "Supported extension and signature.");
@@ -86,6 +99,16 @@ public sealed class SimpleFileClassifier : IFileClassifier
         if (extension.Equals(".webp", StringComparison.OrdinalIgnoreCase) && signature.Length >= 12)
         {
             return signature[..4].SequenceEqual("RIFF"u8) && signature[8..12].SequenceEqual("WEBP"u8);
+        }
+
+        if (extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase) && signature.Length >= 12)
+        {
+            return signature[4..8].SequenceEqual("ftyp"u8);
+        }
+
+        if (extension.Equals(".avi", StringComparison.OrdinalIgnoreCase) && signature.Length >= 12)
+        {
+            return signature[..4].SequenceEqual("RIFF"u8) && signature[8..12].SequenceEqual("AVI "u8);
         }
 
         return false;

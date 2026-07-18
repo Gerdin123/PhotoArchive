@@ -4,18 +4,25 @@ using PhotoArchive.App.Diagnostics;
 using PhotoArchive.Core.Domain;
 using PhotoArchive.Core.Preprocessing;
 using PhotoArchive.Infrastructure;
-using PhotoArchive.Infrastructure.Manifest;
 using PhotoArchive.Infrastructure.Persistence;
 
 namespace PhotoArchive.App.Review;
 
 public sealed class DirectorySetupService
 {
+    private static readonly TimeSpan DefaultExternalPreprocessorTimeout = TimeSpan.FromMinutes(30);
     private readonly IApplicationLogger logger;
+    private readonly IVideoThumbnailService videoThumbnailService;
+    private readonly TimeSpan externalPreprocessorTimeout;
 
-    public DirectorySetupService(IApplicationLogger? logger = null)
+    public DirectorySetupService(
+        IApplicationLogger? logger = null,
+        IVideoThumbnailService? videoThumbnailService = null,
+        TimeSpan? externalPreprocessorTimeout = null)
     {
         this.logger = logger ?? AppLog.Current;
+        this.videoThumbnailService = videoThumbnailService ?? new PlaceholderVideoThumbnailService();
+        this.externalPreprocessorTimeout = externalPreprocessorTimeout ?? DefaultExternalPreprocessorTimeout;
     }
 
     public async Task<DirectorySetupResult> OpenOrPreprocessAsync(
@@ -24,6 +31,7 @@ public sealed class DirectorySetupService
         string databasePath,
         IProgress<DirectorySetupProgress>? progress = null,
         bool forceClean = false,
+        PreprocessorEngine preprocessorEngine = PreprocessorEngine.CSharpInProcess,
         CancellationToken cancellationToken = default)
     {
         var progressStartedAtUtc = DateTimeOffset.UtcNow;
@@ -64,7 +72,16 @@ public sealed class DirectorySetupService
             Directory.CreateDirectory(databaseDirectory);
         }
 
-        logger.Info(nameof(DirectorySetupService), $"Opening input '{fullInputRoot}', output '{fullOutputRoot}', database '{fullDatabasePath}', forceClean={forceClean}.");
+        logger.Info(nameof(DirectorySetupService), $"Opening input '{fullInputRoot}', output '{fullOutputRoot}', database '{fullDatabasePath}', forceClean={forceClean}, preprocessor={preprocessorEngine}.");
+        var preprocessorRequest = new PreprocessorRunRequest(
+            fullInputRoot,
+            fullOutputRoot,
+            fullDatabasePath,
+            progress,
+            progressStartedAtUtc,
+            cancellationToken);
+        var preprocessorRunner = new PreprocessorRunnerFactory(logger, videoThumbnailService, externalPreprocessorTimeout)
+            .Create(preprocessorEngine);
         progress?.Report(DirectorySetupProgress.Create(
             "Preparing",
             "Opening database...",
@@ -75,6 +92,7 @@ public sealed class DirectorySetupService
 
         await using var existingDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
         await existingDbContext.Database.MigrateAsync(cancellationToken);
+        preprocessorRunner.ValidateAvailable(preprocessorRequest);
         var existingCount = await existingDbContext.ArchiveFiles.CountAsync(cancellationToken);
         progress?.Report(DirectorySetupProgress.Create(
             "Preparing",
@@ -111,168 +129,25 @@ public sealed class DirectorySetupService
                 cancellationToken);
         }
 
-        var scanner = new FileSystemScanner();
-        var classifier = new SimpleFileClassifier();
-        var hashService = new FileSystemHashService();
-        var metadataReader = new ExifToolMetadataReader(new FileSystemMetadataReader());
-        var dateInference = new DateInferenceService();
-        var analyzedFiles = new List<AnalyzedFile>();
-        var allFiles = Directory.EnumerateFiles(fullInputRoot, "*", SearchOption.AllDirectories)
-            .Select(path => new
-            {
-                Path = path,
-                FileName = Path.GetFileName(path),
-                Extension = Path.GetExtension(path)
-            })
-            .ToList();
-        var totalFiles = allFiles.Count(file => !PreprocessingFileFilter.ShouldSkip(file.FileName, file.Extension));
-        var skippedFiles = allFiles.Count - totalFiles;
-        logger.Info(nameof(DirectorySetupService), $"Found {allFiles.Count} file(s), skipping {skippedFiles} thumbnail/system artifact(s), preprocessing {totalFiles} file(s).");
-        progress?.Report(DirectorySetupProgress.Create(
-            "Scanning",
-            totalFiles == 0 ? $"No processable files found. Skipped {skippedFiles} thumbnail/system artifact(s)." : $"Found {totalFiles} processable file(s). Skipped {skippedFiles}.",
-            filesFound: allFiles.Count,
-            filesProcessed: allFiles.Count,
-            totalFiles: allFiles.Count,
-            progressStartedAtUtc));
-
-        await foreach (var scannedFile in scanner.ScanAsync(fullInputRoot, cancellationToken))
-        {
-            if (PreprocessingFileFilter.ShouldSkip(scannedFile))
-            {
-                logger.Info(nameof(DirectorySetupService), $"Skipping thumbnail/system artifact '{scannedFile.FullPath}'.");
-                continue;
-            }
-
-            var classification = await classifier.ClassifyAsync(scannedFile, cancellationToken);
-            var hash = await hashService.ComputeSha256Async(scannedFile.FullPath, cancellationToken);
-            var evidence = await metadataReader.ReadDateEvidenceAsync(scannedFile, cancellationToken);
-            var inferredDate = dateInference.Infer(evidence);
-            analyzedFiles.Add(new AnalyzedFile(scannedFile, classification.MediaKind, hash, evidence, inferredDate));
-            progress?.Report(DirectorySetupProgress.Create(
-                "Analyzing",
-                $"Analyzed {analyzedFiles.Count} of {totalFiles}: {scannedFile.OriginalFileName}",
-                filesFound: allFiles.Count,
-                filesProcessed: analyzedFiles.Count,
-                totalFiles,
-                progressStartedAtUtc));
-        }
-
-        progress?.Report(DirectorySetupProgress.Create(
-            "Planning",
-            "Building deterministic output plan...",
-            filesFound: allFiles.Count,
-            filesProcessed: 0,
-            totalFiles: 1,
-            progressStartedAtUtc));
-        var settings = new PreprocessingSettings(
-            InputRoot: fullInputRoot,
-            OutputRoot: fullOutputRoot,
-            Execute: true);
-        var plan = new OutputPlanner().CreatePlan(new PreprocessingRun(settings, DateTimeOffset.UtcNow, analyzedFiles));
-        var validationErrors = new OutputPlanValidator().Validate(plan);
-        if (validationErrors.Count > 0)
-        {
-            logger.Warning(nameof(DirectorySetupService), $"Plan validation failed with {validationErrors.Count} error(s).");
-            throw new InvalidOperationException(string.Join(Environment.NewLine, validationErrors));
-        }
-        progress?.Report(DirectorySetupProgress.Create(
-            "Planning",
-            "Output plan validated.",
-            filesFound: allFiles.Count,
-            filesProcessed: 1,
-            totalFiles: 1,
-            progressStartedAtUtc));
-
-        progress?.Report(DirectorySetupProgress.Create(
-            "Writing manifest",
-            "Writing pre-copy manifest and operation log...",
-            filesFound: allFiles.Count,
-            filesProcessed: 0,
-            totalFiles: 1,
-            progressStartedAtUtc));
-        await new PreprocessingManifestWriter().WriteAsync(plan, cancellationToken);
-        await new OperationLogWriter().WriteAsync(plan, cancellationToken);
-        progress?.Report(DirectorySetupProgress.Create(
-            "Writing manifest",
-            "Pre-copy manifest and operation log written.",
-            filesFound: allFiles.Count,
-            filesProcessed: 1,
-            totalFiles: 1,
-            progressStartedAtUtc));
-
-        progress?.Report(DirectorySetupProgress.Create(
-            "Copying",
-            "Copying and verifying files...",
-            filesFound: allFiles.Count,
-            filesProcessed: 0,
-            totalFiles: plan.Operations.Count,
-            progressStartedAtUtc));
-        var executedOperations = await new ArchiveExecutor(hashService).ExecuteAsync(
-            plan,
-            operationProgress => progress?.Report(DirectorySetupProgress.Create(
-                "Copying",
-                $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s).",
-                filesFound: allFiles.Count,
-                filesProcessed: operationProgress.CompletedOperations,
-                totalFiles: operationProgress.TotalOperations,
-                progressStartedAtUtc)),
-            cancellationToken);
-        plan = plan with { Operations = executedOperations };
-        progress?.Report(DirectorySetupProgress.Create(
-            "Writing final manifest",
-            "Writing post-copy manifest and operation log...",
-            filesFound: allFiles.Count,
-            filesProcessed: 0,
-            totalFiles: 1,
-            progressStartedAtUtc));
-        await new PreprocessingManifestWriter().WriteAsync(plan, cancellationToken);
-        await new OperationLogWriter().WriteAsync(plan, cancellationToken);
-        progress?.Report(DirectorySetupProgress.Create(
-            "Writing final manifest",
-            "Post-copy manifest and operation log written.",
-            filesFound: allFiles.Count,
-            filesProcessed: 1,
-            totalFiles: 1,
-            progressStartedAtUtc));
-
-        progress?.Report(DirectorySetupProgress.Create(
-            "Importing",
-            "Importing preprocessing results into database...",
-            filesFound: allFiles.Count,
-            filesProcessed: 0,
-            totalFiles: 1,
-            progressStartedAtUtc));
-        await new PreprocessingPlanImporter().ImportAsync(existingDbContext, plan, cancellationToken);
-        progress?.Report(DirectorySetupProgress.Create(
-            "Importing",
-            "Preprocessing results imported into database.",
-            filesFound: allFiles.Count,
-            filesProcessed: 1,
-            totalFiles: 1,
-            progressStartedAtUtc));
-        await GenerateThumbnailsAsync(
-            existingDbContext,
-            fullOutputRoot,
-            progress,
-            allFiles.Count,
-            totalFiles,
-            progressStartedAtUtc,
-            cancellationToken);
-        logger.Info(nameof(DirectorySetupService), $"Directory preprocessed with {analyzedFiles.Count} file(s).");
+        await existingDbContext.DisposeAsync();
+        var preprocessorResult = await preprocessorRunner.RunAsync(preprocessorRequest);
+        await using var processedDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
+        await processedDbContext.Database.MigrateAsync(cancellationToken);
+        var processedCount = await processedDbContext.ArchiveFiles.CountAsync(cancellationToken);
+        logger.Info(nameof(DirectorySetupService), $"Directory preprocessed through {preprocessorRunner.DisplayName} with {processedCount} imported file(s).");
         progress?.Report(DirectorySetupProgress.Create(
             "Complete",
-            $"Directory preprocessed. {analyzedFiles.Count} file(s). Skipped {skippedFiles} thumbnail/system artifact(s).",
-            filesFound: allFiles.Count,
+            $"Directory preprocessed through {preprocessorRunner.DisplayName}. {processedCount} file(s).",
+            filesFound: processedCount,
             filesProcessed: 1,
             totalFiles: 1,
             progressStartedAtUtc));
         return await CreateResultAsync(
-            existingDbContext,
+            processedDbContext,
             preprocessed: true,
-            databasePath: fullDatabasePath,
-            outputRoot: fullOutputRoot,
-            message: "Directory preprocessed and opened.",
+            databasePath: preprocessorResult.DatabasePath,
+            outputRoot: preprocessorResult.OutputRoot,
+            message: preprocessorResult.Message,
             progressStartedAtUtc,
             cancellationToken);
     }
@@ -287,8 +162,13 @@ public sealed class DirectorySetupService
         CancellationToken cancellationToken)
     {
         var fileCount = await dbContext.ArchiveFiles.CountAsync(cancellationToken);
-        var imagesLeft = await dbContext.ArchiveFiles.CountAsync(
+        var images = await dbContext.ArchiveFiles.CountAsync(
             file => file.MediaKind == MediaKind.SupportedImage
+                && file.Status != ArchiveFileStatus.Duplicate
+                && file.Status != ArchiveFileStatus.Deleted,
+            cancellationToken);
+        var videos = await dbContext.ArchiveFiles.CountAsync(
+            file => file.MediaKind == MediaKind.SupportedVideo
                 && file.Status != ArchiveFileStatus.Duplicate
                 && file.Status != ArchiveFileStatus.Deleted,
             cancellationToken);
@@ -298,13 +178,16 @@ public sealed class DirectorySetupService
         var unsupported = await dbContext.ArchiveFiles.CountAsync(
             file => file.MediaKind == MediaKind.Unsupported || file.MediaKind == MediaKind.Unknown,
             cancellationToken);
+        var totalBytes = await dbContext.ArchiveFiles.SumAsync(file => file.FileSizeBytes, cancellationToken);
 
         return new DirectorySetupResult(
             Preprocessed: preprocessed,
             FileCount: fileCount,
-            ImagesLeft: imagesLeft,
+            Images: images,
+            Videos: videos,
             Duplicates: duplicates,
             UnsupportedFiles: unsupported,
+            TotalBytes: totalBytes,
             Elapsed: DateTimeOffset.UtcNow - progressStartedAtUtc,
             DatabasePath: databasePath,
             OutputRoot: outputRoot,
@@ -321,7 +204,7 @@ public sealed class DirectorySetupService
         CancellationToken cancellationToken)
     {
         var supportedFiles = await dbContext.ArchiveFiles
-            .Where(file => file.MediaKind == MediaKind.SupportedImage
+            .Where(file => (file.MediaKind == MediaKind.SupportedImage || file.MediaKind == MediaKind.SupportedVideo)
                 && file.Status != ArchiveFileStatus.Duplicate
                 && file.Status != ArchiveFileStatus.Deleted
                 && file.CurrentPath != null)
@@ -331,13 +214,16 @@ public sealed class DirectorySetupService
         var metadataByFileId = await dbContext.PhotoMetadata
             .Where(metadata => supportedFileIds.Contains(metadata.ArchiveFileId))
             .ToDictionaryAsync(metadata => metadata.ArchiveFileId, cancellationToken);
+        await BackfillCameraMetadataAsync(supportedFiles, metadataByFileId, dbContext, cancellationToken);
         var candidates = supportedFiles
             .Where(file => file.ThumbnailStatus != ThumbnailStatus.Generated
                 || string.IsNullOrWhiteSpace(file.ThumbnailPath)
                 || !File.Exists(file.ThumbnailPath)
                 || !metadataByFileId.TryGetValue(file.Id, out var metadata)
                 || string.IsNullOrWhiteSpace(metadata.AverageColorHex)
-                || string.IsNullOrWhiteSpace(metadata.PerceptualHash))
+                || string.IsNullOrWhiteSpace(metadata.PerceptualHash)
+                || metadata.Width is null
+                || metadata.Height is null)
             .ToList();
 
         if (candidates.Count == 0)
@@ -361,13 +247,18 @@ public sealed class DirectorySetupService
             var thumbnailPath = Path.Combine(thumbnailRoot, $"{file.Id:N}.jpg");
             try
             {
-                var analysis = await thumbnailService.CreateThumbnailWithAnalysisAsync(file.CurrentPath!, thumbnailPath, cancellationToken);
+                logger.Info(nameof(DirectorySetupService), $"Generating thumbnail {index + 1} of {candidates.Count} for '{file.CurrentPath}'.");
+                var analysis = file.MediaKind == MediaKind.SupportedVideo
+                    ? await videoThumbnailService.CreateThumbnailWithAnalysisAsync(file.CurrentPath!, thumbnailPath, cancellationToken)
+                    : await thumbnailService.CreateThumbnailWithAnalysisAsync(file.CurrentPath!, thumbnailPath, cancellationToken);
                 file.ThumbnailPath = analysis.ThumbnailPath;
                 file.ThumbnailStatus = ThumbnailStatus.Generated;
                 if (metadataByFileId.TryGetValue(file.Id, out var metadata))
                 {
                     metadata.AverageColorHex = analysis.AverageColorHex;
                     metadata.PerceptualHash = analysis.PerceptualHash;
+                    metadata.Width ??= analysis.Width;
+                    metadata.Height ??= analysis.Height;
                 }
 
                 dbContext.OperationLogs.Add(new OperationLog
@@ -377,36 +268,99 @@ public sealed class DirectorySetupService
                     DestinationPath = analysis.ThumbnailPath,
                     Result = "Generated"
                 });
+                await dbContext.SaveChangesAsync(cancellationToken);
             }
-            catch (Exception ex) when (ex is IOException
-                or UnauthorizedAccessException
-                or NotSupportedException
-                or NullReferenceException
-                or ArgumentException
-                or InvalidOperationException)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                file.ThumbnailPath = null;
-                file.ThumbnailStatus = ThumbnailStatus.Failed;
-                dbContext.OperationLogs.Add(new OperationLog
-                {
-                    OperationType = "Thumbnail",
-                    SourcePath = file.CurrentPath!,
-                    DestinationPath = thumbnailPath,
-                    Result = "Failed",
-                    ErrorMessage = ex.Message
-                });
                 logger.Warning(nameof(DirectorySetupService), $"Thumbnail generation failed for '{file.CurrentPath}': {ex.Message}");
+                await RecordThumbnailFailureAsync(dbContext, file.Id, file.CurrentPath!, thumbnailPath, ex.Message, cancellationToken);
             }
         }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
         progress?.Report(DirectorySetupProgress.Create(
             "Thumbnails",
-            $"Processed thumbnail generation for {candidates.Count} supported image(s).",
+            $"Processed thumbnail generation for {candidates.Count} supported media file(s).",
             filesFound,
             filesProcessed: candidates.Count,
             totalFiles: candidates.Count,
             progressStartedAtUtc));
+    }
+
+    private async Task RecordThumbnailFailureAsync(
+        PhotoArchiveDbContext dbContext,
+        Guid fileId,
+        string sourcePath,
+        string thumbnailPath,
+        string errorMessage,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            dbContext.ChangeTracker.Clear();
+            var file = await dbContext.ArchiveFiles.SingleAsync(file => file.Id == fileId, cancellationToken);
+            file.ThumbnailPath = null;
+            file.ThumbnailStatus = ThumbnailStatus.Failed;
+            dbContext.OperationLogs.Add(new OperationLog
+            {
+                OperationType = "Thumbnail",
+                SourcePath = sourcePath,
+                DestinationPath = thumbnailPath,
+                Result = "Failed",
+                ErrorMessage = errorMessage
+            });
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.Warning(nameof(DirectorySetupService), $"Could not persist thumbnail failure for '{sourcePath}': {ex.Message}");
+        }
+    }
+
+    private static async Task BackfillCameraMetadataAsync(
+        IReadOnlyList<ArchiveFile> supportedFiles,
+        IReadOnlyDictionary<Guid, PhotoMetadata> metadataByFileId,
+        PhotoArchiveDbContext dbContext,
+        CancellationToken cancellationToken)
+    {
+        var metadataReader = new FileSystemMetadataReader();
+        var changed = false;
+
+        foreach (var file in supportedFiles)
+        {
+            if (file.MediaKind != MediaKind.SupportedImage
+                || string.IsNullOrWhiteSpace(file.CurrentPath)
+                || !File.Exists(file.CurrentPath)
+                || !metadataByFileId.TryGetValue(file.Id, out var metadata)
+                || (!string.IsNullOrWhiteSpace(metadata.CameraMake) && !string.IsNullOrWhiteSpace(metadata.CameraModel)))
+            {
+                continue;
+            }
+
+            var evidence = await metadataReader.ReadDateEvidenceAsync(
+                new ScannedFile(
+                    file.CurrentPath,
+                    file.OriginalFileName,
+                    file.Extension,
+                    file.FileSizeBytes),
+                cancellationToken);
+
+            if (string.IsNullOrWhiteSpace(metadata.CameraMake) && !string.IsNullOrWhiteSpace(evidence.CameraMake))
+            {
+                metadata.CameraMake = evidence.CameraMake;
+                changed = true;
+            }
+
+            if (string.IsNullOrWhiteSpace(metadata.CameraModel) && !string.IsNullOrWhiteSpace(evidence.CameraModel))
+            {
+                metadata.CameraModel = evidence.CameraModel;
+                changed = true;
+            }
+        }
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
     }
 
     private void ForceClean(string outputRoot, string databasePath)

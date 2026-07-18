@@ -6,6 +6,7 @@ public sealed record DirectorySetupProgress(
     int FilesFound,
     int FilesProcessed,
     int? TotalFiles,
+    long? TotalBytes,
     double Percentage,
     TimeSpan Elapsed,
     TimeSpan? EstimatedRemaining)
@@ -16,15 +17,23 @@ public sealed record DirectorySetupProgress(
         int filesFound,
         int filesProcessed,
         int? totalFiles,
-        DateTimeOffset startedAtUtc)
+        DateTimeOffset startedAtUtc,
+        long? totalBytes = null)
     {
         var elapsed = DateTimeOffset.UtcNow - startedAtUtc;
-        var percentage = totalFiles is > 0
-            ? Math.Clamp(filesProcessed * 100d / totalFiles.Value, 0d, 100d)
-            : 0d;
-        TimeSpan? eta = filesProcessed > 0 && totalFiles is > 0 && filesProcessed < totalFiles.Value
-            ? TimeSpan.FromTicks((long)(elapsed.Ticks / (double)filesProcessed * (totalFiles.Value - filesProcessed)))
-            : null;
+        var percentage = totalFiles switch
+        {
+            > 0 => Math.Clamp(filesProcessed * 100d / totalFiles.Value, 0d, 100d),
+            0 => 100d,
+            _ => 0d
+        };
+        TimeSpan? eta = totalFiles switch
+        {
+            > 0 when filesProcessed >= totalFiles.Value => TimeSpan.Zero,
+            0 => TimeSpan.Zero,
+            > 0 when filesProcessed > 0 => TimeSpan.FromTicks((long)(elapsed.Ticks / (double)filesProcessed * (totalFiles.Value - filesProcessed))),
+            _ => null
+        };
 
         return new DirectorySetupProgress(
             phase,
@@ -32,6 +41,7 @@ public sealed record DirectorySetupProgress(
             filesFound,
             filesProcessed,
             totalFiles,
+            totalBytes,
             percentage,
             elapsed,
             eta);

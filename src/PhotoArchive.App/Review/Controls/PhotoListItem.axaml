@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PhotoArchive.App.Review.PhotoListItem"
+             x:CompileBindings="False"
+             Margin="4">
+  <Grid x:Name="ItemRoot"
+        ColumnDefinitions="112,*"
+        ColumnSpacing="10">
+    <Border Grid.Column="0"
+            Width="104"
+            Height="78"
+            Background="{StaticResource Brush.Border}"
+            CornerRadius="{StaticResource Radius.Small}">
+      <Grid>
+        <Image x:Name="PreviewImage"
+               Width="104"
+               Height="78"
+               Stretch="UniformToFill"
+               IsVisible="False" />
+        <TextBlock x:Name="PlaceholderText"
+                   Text="No preview"
+                   HorizontalAlignment="Center"
+                   VerticalAlignment="Center"
+                   Foreground="{StaticResource Brush.SecondaryText}" />
+      </Grid>
+    </Border>
+    <StackPanel Grid.Column="1"
+                Spacing="2"
+                VerticalAlignment="Center">
+      <TextBlock Text="{Binding DisplayDate}"
+                 FontWeight="SemiBold" />
+      <TextBlock Text="{Binding StatusLine}" />
+      <TextBlock Text="{Binding Tags}"
+                 TextWrapping="Wrap" />
+      <TextBlock Text="{Binding DisplayName}"
+                 Foreground="{StaticResource Brush.SecondaryText}"
+                 FontSize="11"
+                 TextWrapping="Wrap" />
+    </StackPanel>
+  </Grid>
+</UserControl>

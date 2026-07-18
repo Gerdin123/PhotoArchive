@@ -45,6 +45,67 @@ public sealed class OutputPlannerTests
     }
 
     [Fact]
+    public void CreatePlan_renames_supported_video_by_day_sequence_under_photos()
+    {
+        var plan = planner.CreatePlan(CreateRun(
+            File("E:\\input\\clip.mp4", "video-hash", MediaKind.SupportedVideo, new DateTimeOffset(2020, 8, 2, 0, 0, 0, TimeSpan.Zero))));
+
+        var operation = Assert.Single(plan.Operations);
+        Assert.Equal(MediaKind.SupportedVideo, operation.MediaKind);
+        Assert.EndsWith(Path.Combine("Photos", "2020-2029", "2020", "20200802 - 1.mp4"), operation.DestinationPath);
+    }
+
+    [Fact]
+    public void CreatePlan_renames_avi_by_day_sequence_under_photos()
+    {
+        var plan = planner.CreatePlan(CreateRun(
+            File("E:\\input\\clip.avi", "avi-hash", MediaKind.SupportedVideo, new DateTimeOffset(2020, 8, 2, 0, 0, 0, TimeSpan.Zero))));
+
+        var operation = Assert.Single(plan.Operations);
+        Assert.Equal(MediaKind.SupportedVideo, operation.MediaKind);
+        Assert.EndsWith(Path.Combine("Photos", "2020-2029", "2020", "20200802 - 1.avi"), operation.DestinationPath);
+    }
+
+    [Fact]
+    public void CreatePlan_sequences_supported_images_and_videos_together()
+    {
+        var plan = planner.CreatePlan(CreateRun(
+            File("E:\\input\\photo-b.jpg", "hash-photo-b", MediaKind.SupportedImage, new DateTimeOffset(2020, 8, 2, 12, 0, 0, TimeSpan.Zero)),
+            File("E:\\input\\clip.mp4", "hash-video", MediaKind.SupportedVideo, new DateTimeOffset(2020, 8, 2, 11, 0, 0, TimeSpan.Zero)),
+            File("E:\\input\\photo-a.jpg", "hash-photo-a", MediaKind.SupportedImage, new DateTimeOffset(2020, 8, 2, 10, 0, 0, TimeSpan.Zero))));
+
+        Assert.EndsWith(Path.Combine("Photos", "2020-2029", "2020", "20200802 - 1.jpg"),
+            plan.Operations.Single(operation => operation.SourcePath.EndsWith("photo-a.jpg", StringComparison.OrdinalIgnoreCase)).DestinationPath);
+        Assert.EndsWith(Path.Combine("Photos", "2020-2029", "2020", "20200802 - 2.mp4"),
+            plan.Operations.Single(operation => operation.SourcePath.EndsWith("clip.mp4", StringComparison.OrdinalIgnoreCase)).DestinationPath);
+        Assert.EndsWith(Path.Combine("Photos", "2020-2029", "2020", "20200802 - 3.jpg"),
+            plan.Operations.Single(operation => operation.SourcePath.EndsWith("photo-b.jpg", StringComparison.OrdinalIgnoreCase)).DestinationPath);
+    }
+
+    [Theory]
+    [InlineData(".info")]
+    [InlineData(".pe3")]
+    [InlineData(".pe4")]
+    public void CreatePlan_routes_technical_unsupported_files_to_metadata_subfolder(string extension)
+    {
+        var plan = planner.CreatePlan(CreateRun(
+            File($"E:\\input\\camera{extension}", $"hash-{extension}", MediaKind.Unsupported, new DateTimeOffset(2020, 8, 2, 0, 0, 0, TimeSpan.Zero))));
+
+        var operation = Assert.Single(plan.Operations);
+        Assert.EndsWith(Path.Combine("Unsupported", "TechnicalMetadata", "2020-2029", "2020", $"camera{extension}"), operation.DestinationPath);
+    }
+
+    [Fact]
+    public void CreatePlan_routes_unknown_date_technical_unsupported_files_to_metadata_unknown_date_subfolder()
+    {
+        var plan = planner.CreatePlan(CreateRun(
+            FileWithoutDate("E:\\input\\camera.pe4", "hash-pe4", MediaKind.Unsupported)));
+
+        var operation = Assert.Single(plan.Operations);
+        Assert.EndsWith(Path.Combine("Unsupported", "TechnicalMetadata", "UnknownDate", "camera.pe4"), operation.DestinationPath);
+    }
+
+    [Fact]
     public void CreatePlan_routes_unknown_date_supported_images_to_unknown_date_bucket_with_stable_name()
     {
         var plan = planner.CreatePlan(CreateRun(
@@ -55,6 +116,24 @@ public sealed class OutputPlannerTests
         Assert.Equal(MediaKind.SupportedImage, operation.MediaKind);
         Assert.Equal(DateConfidence.Unknown, operation.DateConfidence);
         Assert.EndsWith(Path.Combine("Photos", "UnknownDate", "UnknownDate - abcdef123456.jpg"), operation.DestinationPath);
+    }
+
+    [Fact]
+    public void CreatePlan_rejects_missing_content_hash_before_planning_destinations()
+    {
+        var run = CreateRun(FileWithoutDate("E:\\input\\mystery.jpg", string.Empty, MediaKind.SupportedImage));
+
+        var exception = Assert.Throws<ArgumentException>(() => planner.CreatePlan(run));
+
+        Assert.Contains("hash", exception.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void CreatePlan_returns_empty_plan_for_empty_input()
+    {
+        var plan = planner.CreatePlan(CreateRun());
+
+        Assert.Empty(plan.Operations);
     }
 
     [Fact]

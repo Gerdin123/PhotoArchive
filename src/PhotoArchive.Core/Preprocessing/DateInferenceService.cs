@@ -44,12 +44,13 @@ public sealed partial class DateInferenceService : IDateInferenceService
 
     private static DateTimeOffset? TryInferFromFileName(string fileName)
     {
-        var match = FileNameDateRegex().Match(fileName);
-        if (!match.Success)
+        var matches = FileNameDateRegex().Matches(fileName);
+        if (matches.Count != 1)
         {
             return null;
         }
 
+        var match = matches[0];
         var dateText = $"{match.Groups["year"].Value}{match.Groups["month"].Value}{match.Groups["day"].Value}";
         if (DateTimeOffset.TryParseExact(
             dateText,

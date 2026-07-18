@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PhotoArchive.App.Review.VideoPlayerControl"
+             x:CompileBindings="False"
+             MinHeight="320">
+  <Grid>
+    <Grid x:Name="PlayerRoot"
+          RowDefinitions="Auto,*,Auto"
+          RowSpacing="8"
+          IsVisible="{Binding IsPlayerVisible}">
+      <TextBlock Grid.Row="0"
+                 Text="Video player"
+                 FontWeight="SemiBold" />
+      <Grid Grid.Row="1">
+        <Image x:Name="VideoImage"
+               Stretch="Uniform"
+               MinHeight="300" />
+        <Button Background="Transparent"
+                BorderBrush="Transparent"
+                Opacity="0.01"
+                HorizontalAlignment="Stretch"
+                VerticalAlignment="Stretch"
+                Command="{Binding TogglePlaybackCommand}" />
+      </Grid>
+      <StackPanel Grid.Row="2"
+                  Spacing="4">
+        <Grid ColumnDefinitions="*,Auto"
+              ColumnSpacing="8">
+          <Slider x:Name="SeekSlider"
+                  Grid.Column="0"
+                  Minimum="0"
+                  Maximum="1"
+                  Value="0"
+                  IsEnabled="False" />
+          <TextBlock x:Name="DurationTextBlock"
+                     Grid.Column="1"
+                     Text="{Binding DurationText}"
+                     Foreground="{StaticResource Brush.SecondaryText}"
+                     HorizontalAlignment="Right" />
+        </Grid>
+        <TextBlock x:Name="StatusTextBlock"
+                   Text="{Binding StatusText}"
+                   Foreground="{StaticResource Brush.SecondaryText}"
+                   TextWrapping="Wrap"
+                   VerticalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <Border x:Name="FallbackRoot"
+            Background="{StaticResource Brush.Border}"
+            MinHeight="300"
+            IsVisible="{Binding IsFallbackVisible}">
+      <StackPanel VerticalAlignment="Center"
+                  HorizontalAlignment="Center"
+                  Spacing="8">
+        <TextBlock Text="Video player"
+                   FontWeight="SemiBold"
+                   HorizontalAlignment="Center" />
+        <TextBlock x:Name="FallbackMessageTextBlock"
+                   Text="{Binding FallbackMessage}"
+                   Foreground="{StaticResource Brush.SecondaryText}"
+                   TextWrapping="Wrap"
+                   HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
+  </Grid>
+</UserControl>

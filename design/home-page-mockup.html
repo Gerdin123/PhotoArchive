@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotoArchive Home Page Mockup</title>
+  <link rel="stylesheet" href="photoarchive-mockups.css">
+</head>
+<body>
+  <main class="shell">
+    <nav class="topbar" aria-label="Primary">
+      <button class="primary">Home</button>
+      <button>Directory</button>
+      <!-- No status message in navbar. Status, validation, and page-specific actions belong in the page body. -->
+      <div class="menu-wrap">
+        <button class="menu-button" aria-label="Open application menu">
+          <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="visually-hidden">Menu</span>
+        </button>
+        <div class="menu-panel" aria-label="Application menu">
+          <label class="menu-field">
+            <span>Language</span>
+            <select>
+              <option>English</option>
+              <option>Swedish</option>
+            </select>
+          </label>
+          <label class="menu-field">
+            <span>Theme</span>
+            <select>
+              <option>Light</option>
+              <option>Dark</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </nav>
+
+    <section class="page home-layout">
+      <header class="home-header panel panel-pad">
+        <div class="stack">
+          <div>
+            <p class="eyebrow">Current archive</p>
+            <h1>E:\Photos\Unsorted-cleaned</h1>
+          </div>
+          <p class="muted">Database: E:\Photos\Unsorted-cleaned\photoarchive.db</p>
+        </div>
+
+        <div class="home-summary" aria-label="Archive summary">
+          <div class="metric compact"><strong>428</strong>Visible</div>
+          <div class="metric compact"><strong>389</strong>Images</div>
+          <div class="metric compact"><strong>49</strong>Videos</div>
+          <div class="metric compact"><strong>31</strong>Duplicates</div>
+          <div class="metric compact"><strong>33</strong>Unsupported</div>
+          <div class="metric compact"><strong>7</strong>Deleted</div>
+        </div>
+      </header>
+
+      <section class="panel filter-panel stack" aria-label="Filters">
+        <div class="filter-toolbar">
+          <div class="filter-main">
+            <label class="filter-field wide">
+              <span>Search</span>
+              <input aria-label="Search" placeholder="Filename, tag, camera, path" value="lake">
+            </label>
+            <label class="filter-field short date-filter">
+              <span>Year</span>
+              <select aria-label="Year">
+                <option>2007</option>
+                <option>2006</option>
+                <option>2005</option>
+                <option>Unknown date</option>
+              </select>
+            </label>
+            <label class="filter-field short date-filter">
+              <span>Decade</span>
+              <select aria-label="Decade">
+                <option>2000-2009</option>
+                <option>1990-1999</option>
+                <option>2010-2019</option>
+                <option>Unknown date</option>
+              </select>
+            </label>
+            <label class="filter-field tag-filter main-tag-filter">
+              <span>Tags</span>
+              <select aria-label="Add tag filter">
+                <option>Add tag filter</option>
+                <option>Family</option>
+                <option>Vacation</option>
+                <option>Place: Lake</option>
+              </select>
+            </label>
+            <label class="filter-field">
+              <span>Media</span>
+              <select aria-label="Media type">
+                <option>All supported media</option>
+                <option>Images only</option>
+                <option>Videos only</option>
+              </select>
+            </label>
+            <label class="filter-field">
+              <span>Sort</span>
+              <select aria-label="Sort">
+                <option>Date ascending</option>
+                <option>Date descending</option>
+                <option>Name</option>
+                <option>Review status</option>
+              </select>
+            </label>
+            <button class="primary filter-apply">Apply</button>
+          </div>
+
+          <div class="filter-actions">
+            <button>Hide advanced filters</button>
+          </div>
+        </div>
+
+        <div class="filter-advanced" aria-label="Advanced filters">
+          <label class="filter-field">
+            <span>Status</span>
+            <select aria-label="Status">
+              <option>Any review status</option>
+              <option>Needs review</option>
+              <option>Processed</option>
+              <option>Duplicate</option>
+            </select>
+          </label>
+          <div class="advanced-check-grid" aria-label="Additional filters">
+            <label class="check-row"><input type="checkbox" checked> <span>Needs review</span></label>
+            <label class="check-row"><input type="checkbox"> <span>No tags</span></label>
+            <label class="check-row"><input type="checkbox"> <span>Duplicate only</span></label>
+            <label class="check-row"><input type="checkbox"> <span>Include duplicates</span></label>
+            <label class="check-row"><input type="checkbox"> <span>Include unsupported</span></label>
+            <label class="check-row"><input type="checkbox"> <span>Include deleted</span></label>
+            <label class="check-row"><input type="checkbox" checked> <span>Uncertain dates</span></label>
+          </div>
+        </div>
+
+        <div class="active-filter-row" aria-label="Active filters">
+          <span class="muted">Active filters</span>
+          <span class="chip">Search: lake <button aria-label="Remove search filter">x</button></span>
+          <span class="chip">Year: 2007 <button aria-label="Remove year filter">x</button></span>
+          <span class="chip">Family <button aria-label="Remove Family">x</button></span>
+          <span class="chip violet">Vacation <button aria-label="Remove Vacation">x</button></span>
+          <span class="chip status-chip warn">Uncertain dates <button aria-label="Remove uncertain dates">x</button></span>
+          <button>Reset</button>
+        </div>
+      </section>
+
+      <section class="home-content">
+        <section class="gallery" aria-label="Archive items">
+          <div class="gallery-header">
+            <div>
+              <h2>Page 1 of 18</h2>
+              <p class="muted">24 visible on this page - 428 matching files - sorted by date ascending</p>
+            </div>
+          </div>
+
+          <div class="photo-grid">
+            <article class="photo-card selected">
+              <div class="thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Sample archive thumbnail"></div>
+              <div class="photo-card-body">
+                <div class="card-line">
+                  <div class="photo-name">20070414 - 1.jpg</div>
+                  <span class="badge warn">Needs review</span>
+                </div>
+                <div class="photo-meta">2007-04-14 09:32 - Medium confidence</div>
+                <div class="photo-meta">Family, Vacation, Place: Lake</div>
+              </div>
+            </article>
+
+            <article class="photo-card">
+              <div class="thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Sample archive thumbnail"></div>
+              <div class="photo-card-body">
+                <div class="card-line">
+                  <div class="photo-name">20070414 - 2.jpg</div>
+                  <span class="badge ok">Processed</span>
+                </div>
+                <div class="photo-meta">2007-04-14 09:34 - High confidence</div>
+                <div class="photo-meta">Family</div>
+              </div>
+            </article>
+
+            <article class="photo-card media-video">
+              <div class="thumb video"><span>Play</span></div>
+              <div class="photo-card-body">
+                <div class="card-line">
+                  <div class="photo-name">MVI_0098.avi</div>
+                  <span class="badge warn">Low date</span>
+                </div>
+                <div class="photo-meta">2007-04-14 - 00:02:18 - Video</div>
+                <div class="photo-meta">Vacation</div>
+              </div>
+            </article>
+
+            <article class="photo-card">
+              <div class="thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Sample archive thumbnail"></div>
+              <div class="photo-card-body">
+                <div class="card-line">
+                  <div class="photo-name">20070414 - 3.jpg</div>
+                  <span class="badge">No tags</span>
+                </div>
+                <div class="photo-meta">2007-04-14 10:02 - High confidence</div>
+                <div class="photo-meta">No tags</div>
+              </div>
+            </article>
+            <article class="photo-card needs-review">
+              <div class="thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Sample archive thumbnail"></div>
+              <div class="photo-card-body">
+                <div class="card-line">
+                  <div class="photo-name">IMG_1044.jpg</div>
+                  <span class="badge danger">Unknown</span>
+                </div>
+                <div class="photo-meta">Unknown date - Needs review</div>
+                <div class="photo-meta">Original: DCIM\100CANON\IMG_1044.jpg</div>
+              </div>
+            </article>
+
+            <article class="photo-card duplicate-preview">
+              <div class="thumb"><img src="../tests/SampleImages/20220910%20-%201.jpg" alt="Sample archive thumbnail"></div>
+              <div class="photo-card-body">
+                <div class="card-line">
+                  <div class="photo-name">IMG_0001 copy.jpg</div>
+                  <span class="badge">Duplicate</span>
+                </div>
+                <div class="photo-meta">Duplicate of 20070414 - 1.jpg</div>
+                <div class="photo-meta">Stored under Duplicates</div>
+              </div>
+            </article>
+          </div>
+        </section>
+      </section>
+
+      <footer class="pager panel panel-pad">
+        <div class="pager-buttons" aria-label="Pagination">
+          <button>First</button>
+          <button>Previous</button>
+          <button>1</button>
+          <button class="primary" aria-current="page">2</button>
+          <button>3</button>
+          <button>4</button>
+          <button>Next</button>
+          <button>Last</button>
+        </div>
+        <span class="muted">Showing 1-24 of 428 matching files. Archive totals include hidden categories only when their filters are enabled.</span>
+      </footer>
+    </section>
+  </main>
+</body>
+</html>

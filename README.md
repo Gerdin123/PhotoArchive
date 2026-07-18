@@ -1,8 +1,8 @@
 # PhotoArchive
 
-PhotoArchive is a local-first photo archive tool. It is being rebuilt from a clean scaffold to match the product and safety requirements in [AGENTS.md](AGENTS.md).
+PhotoArchive is a local-first photo archive tool built around the product and safety requirements in [AGENTS.md](AGENTS.md).
 
-The previous implementation has been removed because it no longer represented the intended architecture. The repository now contains v1 Milestones 1 through 5: preprocessing CLI, SQLite persistence, Avalonia review UI, search/filter plus related-photo review aids, and explicit metadata write-back.
+The repository contains v1 Milestones 1 through 5: deterministic preprocessing, SQLite persistence, Avalonia review UI, search/filter plus related-photo review aids, and explicit metadata write-back.
 
 ## Current State
 
@@ -26,23 +26,28 @@ Implemented:
 - Database import of archive files, metadata rows, duplicate groups, and operation logs.
 - Repeat imports update file/metadata state while preserving operation history.
 - Avalonia review UI with three views: directory setup/preprocess, paged directory home, and image metadata editing.
+- UI behavior is exposed through bindable viewmodels and application services; Avalonia pages stay focused on XAML rendering and platform-specific adapters.
 - Directory setup opens an existing SQLite archive or preprocesses the selected original folder into the selected cleaned folder when the database is empty.
+- Directory setup can temporarily choose between separate preprocessor runners: the current in-process C# preprocessor, the external C# CLI preprocessor, and the future Rust CLI preprocessor. Each runner implements the same app contract so results and performance can be compared while the Rust implementation is built.
+- The C# CLI preprocessor reports setup progress, imports into SQLite, and generates thumbnails as part of preprocessing.
+- Image and thumbnail decoding applies EXIF orientation consistently. Bulk preprocessing uses deterministic SkiaSharp poster thumbnails for videos instead of native video decoding, so malformed videos cannot crash preprocessing; interactive review playback still uses the in-app video player.
+- Preprocessing validation now reports missing source files without throwing, output planning rejects missing content hashes, and ambiguous filename dates fall back to lower-confidence evidence instead of being silently accepted.
 - Home view shows a paged subset of images with sorting and filters for text, year, decade, tags, duplicate state, uncertain/unprocessed files, date range, and review status.
 - Edit view shows photo detail/metadata display, nearby photos, related photos, duplicate group view, date correction, tag editing, duplicate marking, and hide action.
 - Search/filter by text, year, decade, tag, duplicate state, date range, and review status.
 - Related-photo scoring using same day, same source folder, camera model, dimensions, shared tags, and exact hash.
 - Explicit metadata write-back command that writes XMP sidecars from corrected database dates and records operation logs.
-- Expanded xUnit coverage for date inference, decade buckets, output planning, manifest JSON, filesystem scanning/classification, archive execution safety, SQLite persistence, metadata write-back, directory setup, paging, filters, related-photo heuristics, and review edit workflows.
+- Expanded xUnit coverage for date inference, decade buckets, output planning, manifest JSON, filesystem scanning/classification, archive execution safety, SQLite persistence, metadata write-back, directory setup, thumbnail failure handling, paging, filters, related-photo heuristics, and review edit workflows.
 
 ## Solution Layout
 
 ```text
 PhotoArchive/
   src/
-    PhotoArchive.App/              # Future Avalonia desktop UI shell
+    PhotoArchive.App/              # Avalonia desktop review UI
     PhotoArchive.Core/             # Domain models and business rules
     PhotoArchive.Infrastructure/   # File system, ExifTool, SQLite, image library adapters
-    PhotoArchive.Cli/              # Future preprocessing CLI
+    PhotoArchive.Cli/              # C# preprocessing/database/metadata CLI
   tests/
     PhotoArchive.Core.Tests/
     PhotoArchive.IntegrationTests/
@@ -69,7 +74,7 @@ The implementation must preserve these rules:
 - .NET 10 SDK
 - ExifTool on `PATH` for EXIF/XMP metadata dates. If it is unavailable, the CLI falls back to filename and filesystem timestamp evidence.
 - SQLite for the local database
-- Avalonia templates/packages for the future desktop UI milestone
+- Avalonia desktop dependencies for the review UI
 
 ## Build
 
@@ -83,7 +88,7 @@ dotnet build PhotoArchive.slnx
 dotnet test PhotoArchive.slnx
 ```
 
-Current suite status: 75 passing tests across core and integration projects.
+Current suite status: 159 passing tests across core and integration projects.
 
 ## CLI
 
@@ -171,16 +176,21 @@ dotnet run --project src\PhotoArchive.App\PhotoArchive.App.csproj -- --db "E:\Ph
 The review UI supports:
 
 - Choose original and cleaned folders, then preprocess automatically if the local database has not been populated.
+- Select the temporary preprocessor engine for new empty archives: C# in-process, C# CLI, or Rust CLI when available.
 - Browse a paged home view for the selected directory.
 - Browse by search text, year, decade, tag, duplicate state, and review status.
 - Sort by date, file name, status, and date confidence.
+- Filter by media type with a separate Images/Videos/All selector; the sort selector is separate and null-safe during UI binding updates.
 - Filter for unprocessed or uncertain-date images.
 - View photo preview, paths, inferred date, date confidence, dimensions, camera fields, and hash.
+- View generated thumbnails/previews. Full-resolution viewing is not yet implemented.
 - View nearby photos by date, related photos by heuristic score, and exact duplicate group members.
 - Correct taken date, which writes `ManualCorrection` and `OperationLog` rows.
 - Add and remove tags.
 - Mark one file as a duplicate of another.
 - Hide a file through a reversible database status change.
+
+Future review pages must follow the same UI separation pattern: define the visual tree in Avalonia XAML, bind to viewmodels/controllers for state and commands, keep file/database/preprocessing/review logic out of controls, and limit code-behind to Avalonia-specific adapters such as file pickers, responsive layout, media hosts, or preview control creation.
 
 ## Metadata Write-Back
 
@@ -193,3 +203,11 @@ Metadata write-back is explicit and sidecar-first in v1. The command writes stan
 Original image files are not modified by the v1 writer. Each attempted write produces an `OperationLog` row.
 
 See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goals.
+
+## Open Work
+
+- Rust preprocessor replacement and manifest-only app import are still pending.
+- Full-resolution image viewing with pan/zoom is still pending.
+- Runtime localization/language switching is still pending.
+- Broader failure-path hardening remains useful for CLI option parsing, external preprocessor cancellation/timeout output handling, LibVLC playback edge cases, corrupt settings recovery, and GUI automation/screenshot verification.
+- Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.

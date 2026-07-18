@@ -39,6 +39,8 @@ public sealed class InfrastructureSafetyTests
     [InlineData("photo.tif", new byte[] { 0x49, 0x49, 0x2a, 0x00 }, MediaKind.SupportedImage, "signature")]
     [InlineData("photo.tiff", new byte[] { 0x4d, 0x4d, 0x00, 0x2a }, MediaKind.SupportedImage, "signature")]
     [InlineData("photo.webp", new byte[] { 0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50 }, MediaKind.SupportedImage, "signature")]
+    [InlineData("clip.mp4", new byte[] { 0x00, 0x00, 0x00, 0x18, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d }, MediaKind.SupportedVideo, "video extension and signature")]
+    [InlineData("clip.avi", new byte[] { 0x52, 0x49, 0x46, 0x46, 0x24, 0x08, 0x00, 0x00, 0x41, 0x56, 0x49, 0x20 }, MediaKind.SupportedVideo, "video extension and signature")]
     [InlineData("notes.txt", new byte[] { 0x01, 0x02 }, MediaKind.Unsupported, "Unsupported extension")]
     public async Task SimpleFileClassifier_classifies_supported_signatures_and_unsupported_extensions(
         string fileName,
@@ -168,6 +170,46 @@ public sealed class InfrastructureSafetyTests
     }
 
     [Fact]
+    public void OutputPlanValidator_reports_missing_source_files_without_throwing()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-validate-missing-source-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var missingSource = Path.Combine(input, "missing.jpg");
+        Directory.CreateDirectory(input);
+
+        try
+        {
+            var plan = new OutputPlan(
+                new PreprocessingSettings(input, output, Execute: true),
+                DateTimeOffset.UtcNow,
+                new[]
+                {
+                    new PlannedFileOperation(
+                        missingSource,
+                        Path.Combine(output, "Photos", "UnknownDate", "UnknownDate - hash.jpg"),
+                        MediaKind.SupportedImage,
+                        "hash",
+                        null,
+                        DateConfidence.Unknown,
+                        "Unknown",
+                        IsDuplicate: false,
+                        CanonicalSourcePath: null,
+                        DuplicateGroupId: null)
+                });
+
+            var errors = new OutputPlanValidator().Validate(plan);
+
+            Assert.Contains(errors, error => error.Contains("source", StringComparison.OrdinalIgnoreCase)
+                && error.Contains("missing", StringComparison.OrdinalIgnoreCase));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task ArchiveExecutor_does_not_overwrite_existing_destination()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-exec-{Guid.NewGuid():N}");
@@ -203,6 +245,116 @@ public sealed class InfrastructureSafetyTests
             Assert.Equal("Failed", result.ExecutionResult);
             Assert.Equal("Destination already exists.", result.ErrorMessage);
             Assert.Equal("existing", await File.ReadAllTextAsync(destination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ArchiveExecutor_records_missing_source_failure_and_continues_with_later_operations()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-exec-missing-source-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        var missingSource = Path.Combine(root, "missing.jpg");
+        var existingSource = Path.Combine(root, "existing.jpg");
+        var firstDestination = Path.Combine(root, "out", "missing.jpg");
+        var secondDestination = Path.Combine(root, "out", "existing.jpg");
+        await File.WriteAllTextAsync(existingSource, "existing");
+
+        try
+        {
+            var existingHash = await new FileSystemHashService().ComputeSha256Async(existingSource);
+            var plan = new OutputPlan(
+                new PreprocessingSettings(root, Path.Combine(root, "out"), Execute: true),
+                DateTimeOffset.UtcNow,
+                new[]
+                {
+                    new PlannedFileOperation(
+                        missingSource,
+                        firstDestination,
+                        MediaKind.SupportedImage,
+                        "missing-hash",
+                        null,
+                        DateConfidence.Unknown,
+                        "Unknown",
+                        IsDuplicate: false,
+                        CanonicalSourcePath: null,
+                        DuplicateGroupId: null),
+                    new PlannedFileOperation(
+                        existingSource,
+                        secondDestination,
+                        MediaKind.SupportedImage,
+                        existingHash,
+                        null,
+                        DateConfidence.Unknown,
+                        "Unknown",
+                        IsDuplicate: false,
+                        CanonicalSourcePath: null,
+                        DuplicateGroupId: null)
+                });
+
+            var results = await new ArchiveExecutor(new FileSystemHashService()).ExecuteAsync(plan);
+
+            Assert.Equal(2, results.Count);
+            Assert.Equal("Failed", results[0].ExecutionResult);
+            Assert.Contains("not find", results[0].ErrorMessage, StringComparison.OrdinalIgnoreCase);
+            Assert.Equal("Copied", results[1].ExecutionResult);
+            Assert.True(File.Exists(secondDestination));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task ArchiveExecutor_reports_progress_for_each_failed_and_successful_operation()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-exec-progress-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        var missingSource = Path.Combine(root, "missing.jpg");
+        var existingSource = Path.Combine(root, "existing.jpg");
+        await File.WriteAllTextAsync(existingSource, "existing");
+        var existingHash = await new FileSystemHashService().ComputeSha256Async(existingSource);
+        var reports = new List<ArchiveExecutionProgress>();
+
+        try
+        {
+            var plan = new OutputPlan(
+                new PreprocessingSettings(root, Path.Combine(root, "out"), Execute: true),
+                DateTimeOffset.UtcNow,
+                new[]
+                {
+                    new PlannedFileOperation(
+                        missingSource,
+                        Path.Combine(root, "out", "missing.jpg"),
+                        MediaKind.SupportedImage,
+                        "missing-hash",
+                        null,
+                        DateConfidence.Unknown,
+                        "Unknown",
+                        IsDuplicate: false,
+                        CanonicalSourcePath: null,
+                        DuplicateGroupId: null),
+                    new PlannedFileOperation(
+                        existingSource,
+                        Path.Combine(root, "out", "existing.jpg"),
+                        MediaKind.SupportedImage,
+                        existingHash,
+                        null,
+                        DateConfidence.Unknown,
+                        "Unknown",
+                        IsDuplicate: false,
+                        CanonicalSourcePath: null,
+                        DuplicateGroupId: null)
+                });
+
+            await new ArchiveExecutor(new FileSystemHashService()).ExecuteAsync(plan, reports.Add);
+
+            Assert.Equal(new[] { 1, 2 }, reports.Select(report => report.CompletedOperations).ToArray());
+            Assert.All(reports, report => Assert.Equal(2, report.TotalOperations));
         }
         finally
         {

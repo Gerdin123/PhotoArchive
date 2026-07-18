@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PhotoArchive Setup Page Mockup</title>
+  <link rel="stylesheet" href="photoarchive-mockups.css">
+</head>
+<body>
+  <main class="shell">
+    <nav class="topbar" aria-label="Primary">
+      <button>Home</button>
+      <button class="primary">Directory</button>
+      <!-- No status message in navbar. Only use inline messages, alerts, or popups, such as the error message near cleaned output folder. -->
+      <div class="menu-wrap"> <!-- Hamburger menu should be aligned to the right-->
+        <button class="menu-button" aria-label="Open application menu">
+          <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+          <span class="visually-hidden">Menu</span>
+        </button>
+        <div class="menu-panel" aria-label="Application menu">
+          <label class="menu-field">
+            <span>Language</span>
+            <select>
+              <option>English</option>
+              <option>Swedish</option>
+            </select>
+          </label>
+          <label class="menu-field">
+            <span>Theme</span>
+            <select>
+              <option>Light</option>
+              <option>Dark</option>
+            </select>
+          </label>
+        </div>
+      </div>
+    </nav>
+
+    <section class="page stack">
+      <!-- Directory Selection -->
+      <section class="panel panel-pad stack" aria-label="Directory selection">
+        <header class="stage stack">
+          <h1>1. Select Directories</h1>
+          <p class="muted">Choose the original folder, cleaned output folder, and local database. If the selected database is empty, preprocessing runs before Home opens.</p>
+        </header>
+
+        <p class="muted">Logs: C:\Users\caller\AppData\Local\PhotoArchive\Logs</p>
+
+        <div class="field">
+          <label for="input-folder">Original folder</label>
+          <div class="path-row">
+            <input id="input-folder" value="E:\Photos\Unsorted">
+            <button>Browse...</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="output-folder">Cleaned output folder</label>
+          <div class="path-row">
+            <input id="output-folder" value="E:\Photos\Unsorted\cleaned">
+            <button>Browse...</button>
+          </div>
+          <div class="field-error" role="alert">
+            <strong>Cleaned output folder is inside the original folder.</strong>
+            <span>Choose a sibling folder such as E:\Photos\Unsorted-cleaned so preprocessing cannot mix source files with managed archive output.</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="database-path">SQLite database</label>
+          <div class="path-row">
+            <input id="database-path" value="E:\Photos\Unsorted-cleaned\photoarchive.db">
+            <button>Choose...</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="preprocessor">Preprocessor</label>
+          <select id="preprocessor">
+            <option>C# in-process preprocessor</option>
+            <option>External C# CLI preprocessor</option>
+            <option>Future Rust CLI preprocessor</option>
+          </select>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox">
+          <span>Force-clean: discard the previous PhotoArchive database/output and preprocess again</span>
+        </label>
+        <p class="warning">Force-clean removes only PhotoArchive-managed output folders and the selected SQLite database. Original and cleaned folders must not overlap.</p>
+
+        <div>
+          <button class="primary">Start</button>
+        </div>
+      </section>
+
+      <!-- Progress State -->
+      <section class="stage stack" aria-label="Progress state">
+        <h1>2. Progress</h1>
+        <p class="muted">Preprocessing is running. The current phase expands with detailed task progress while completed phases collapse into green status cards.</p>
+
+        <div class="progress-summary-grid" aria-label="Current processing summary">
+          <div class="metric"><strong>502</strong>Total files</div>
+          <div class="metric"><strong>18.7 GB</strong>Total bytes</div>
+          <div class="metric"><strong>03:06</strong>Elapsed time</div>
+          <div class="metric"><strong>01:12</strong>ETA</div>
+        </div>
+
+        <div class="process-grid" aria-label="Process phases">
+          <div class="process-card done">
+            <strong>Force Clean</strong>
+          </div>
+          <div class="process-card done">
+            <strong>Preparing</strong>
+          </div>
+          <div class="process-card done">
+            <strong>Scanning</strong>
+          </div>
+
+          <div class="process-card current">
+            <strong>Analyzing</strong>
+          </div>
+
+          <div class="process-card pending">
+            <strong>Planning</strong>
+          </div>
+          <div class="process-card pending">
+            <strong>Writing Manifest</strong>
+          </div>
+          <div class="process-card pending">
+            <strong>Copying</strong>
+          </div>
+          <div class="process-card pending">
+            <strong>Writing Final Manifest</strong>
+          </div>
+          <div class="process-card pending">
+            <strong>Thumbnails</strong>
+          </div>
+        </div>
+
+        <div class="process-detail" aria-label="Current process details">
+          <strong>Analyzing</strong>
+          <div class="progress-bar-labeled">
+            <span style="width:50%"></span>
+            <strong>50%</strong>
+          </div>
+          <p>Analyzing 102/203 example.jpg</p>
+          <p class="muted">Hashing content, classifying media, extracting metadata, and inferring capture dates.</p>
+        </div>
+      </section>
+
+      <!-- Summary State -->
+      <section class="panel panel-pad stack" aria-label="Summary state">
+        <header class="stack">
+          <h1>3. Summary</h1>
+          <p class="muted">Directory setup completed. Review the run metrics, completed phases, archive counts, and saved paths before opening Home.</p>
+        </header>
+
+        <div class="summary-grid">
+          <div class="metric"><strong>502</strong>Total files</div>
+          <div class="metric"><strong>18.7 GB</strong>Total bytes</div>
+          <div class="metric"><strong>04:18</strong>Elapsed time</div>
+          <div class="metric"><strong>00:00</strong>ETA</div>
+        </div>
+
+        <div class="process-grid" aria-label="Completed process phases">
+          <div class="process-card done"><strong>Force Clean</strong></div>
+          <div class="process-card done"><strong>Preparing</strong></div>
+          <div class="process-card done"><strong>Scanning</strong></div>
+          <div class="process-card done"><strong>Analyzing</strong></div>
+          <div class="process-card done"><strong>Planning</strong></div>
+          <div class="process-card done"><strong>Writing Manifest</strong></div>
+          <div class="process-card done"><strong>Copying</strong></div>
+          <div class="process-card done"><strong>Writing Final Manifest</strong></div>
+          <div class="process-card done"><strong>Thumbnails</strong></div>
+        </div>
+
+        <div class="summary-grid" aria-label="Archive media summary">
+          <div class="metric"><strong>389</strong>Images</div>
+          <div class="metric"><strong>49</strong>Videos</div>
+          <div class="metric"><strong>31</strong>Duplicates</div>
+          <div class="metric"><strong>33</strong>Unsupported</div>
+        </div>
+
+        <section class="run-details-card" aria-label="Run details">
+          <div>
+            <h2>Run Details</h2>
+            <p class="muted">These values are persisted in settings, manifests, operation logs, and the selected SQLite database.</p>
+          </div>
+          <dl class="details-grid">
+            <div>
+              <dt>Preprocessor</dt>
+              <dd>C# in-process preprocessor</dd>
+            </div>
+            <div>
+              <dt>Original</dt>
+              <dd>E:\Photos\Unsorted</dd>
+            </div>
+            <div>
+              <dt>Cleaned folder</dt>
+              <dd>E:\Photos\Unsorted-cleaned</dd>
+            </div>
+            <div>
+              <dt>Database</dt>
+              <dd>E:\Photos\Unsorted-cleaned\photoarchive.db</dd>
+            </div>
+            <div>
+              <dt>Logs</dt>
+              <dd>C:\Users\caller\AppData\Local\PhotoArchive\Logs</dd>
+            </div>
+          </dl>
+        </section>
+
+        <div><button class="primary">Open Home</button></div>
+      </section>
+
+      <!-- Error State -->
+      <section class="panel panel-pad stack" aria-label="Error state">
+        <h1>Directory Setup Failed</h1>
+        <p class="muted">A preprocessing phase failed after setup validation. Completed phases remain green, and the failed phase is marked red with the recorded error.</p>
+
+        <div class="progress-summary-grid" aria-label="Failed run summary">
+          <div class="metric"><strong>502</strong>Total files</div>
+          <div class="metric"><strong>18.7 GB</strong>Total bytes</div>
+          <div class="metric"><strong>02:41</strong>Elapsed time</div>
+          <div class="metric"><strong>Unknown</strong>ETA</div>
+        </div>
+
+        <div class="process-grid" aria-label="Failed process phases">
+          <div class="process-card done"><strong>Force Clean</strong></div>
+          <div class="process-card done"><strong>Preparing</strong></div>
+          <div class="process-card done"><strong>Scanning</strong></div>
+          <div class="process-card done"><strong>Analyzing</strong></div>
+          <div class="process-card done"><strong>Planning</strong></div>
+          <div class="process-card done"><strong>Writing Manifest</strong></div>
+          <div class="process-card failed"><strong>Copying</strong></div>
+          <div class="process-card pending"><strong>Writing Final Manifest</strong></div>
+          <div class="process-card pending"><strong>Thumbnails</strong></div>
+        </div>
+
+        <div class="process-detail failed" aria-label="Failure details">
+          <strong class="error">Copying failed</strong>
+          <div class="progress-bar-labeled">
+            <span style="width:41%; background: var(--danger)"></span>
+            <strong>41%</strong>
+          </div>
+          <p>Copying 207/502 20070414 - 3.jpg</p>
+          <p class="error">Destination collision detected. The manifest does not contain an approved overwrite decision for E:\Photos\Unsorted-cleaned\Photos\2000-2009\2007\20070414 - 3.jpg.</p>
+          <p class="muted">No silent overwrite was performed. Review the destination folder or rerun with a corrected collision decision.</p>
+        </div>
+
+        <div><button>Back to Folders</button></div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

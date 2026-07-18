@@ -1,9 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Media;
-using Avalonia.Styling;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Themes.Fluent;
+using Avalonia.Markup.Xaml;
 using PhotoArchive.App.Diagnostics;
 using PhotoArchive.App.Review;
 
@@ -13,15 +11,18 @@ public sealed class PhotoArchiveApplication : Application
 {
     public override void Initialize()
     {
-        RequestedThemeVariant = ThemeVariant.Light;
-        Styles.Add(new FluentTheme());
-        Styles.Add(new Style(selector => selector.OfType<TextBlock>())
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
         {
-            Setters =
-            {
-                new Setter(TextBlock.ForegroundProperty, new SolidColorBrush(Color.FromRgb(15, 23, 42)))
-            }
-        });
+            AppLog.Current.Error(
+                "UnhandledException",
+                $"Unhandled exception. IsTerminating={args.IsTerminating}.",
+                args.ExceptionObject as Exception);
+        };
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            AppLog.Current.Error("UnobservedTaskException", "Unobserved task exception.", args.Exception);
+        };
+        AvaloniaXamlLoader.Load(this);
     }
 
     public override void OnFrameworkInitializationCompleted()

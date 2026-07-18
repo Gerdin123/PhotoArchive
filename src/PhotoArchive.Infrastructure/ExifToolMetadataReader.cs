@@ -55,6 +55,10 @@ public sealed class ExifToolMetadataReader : IMetadataReader
         startInfo.ArgumentList.Add("-DateTimeOriginal");
         startInfo.ArgumentList.Add("-CreateDate");
         startInfo.ArgumentList.Add("-DateCreated");
+        startInfo.ArgumentList.Add("-Make");
+        startInfo.ArgumentList.Add("-Model");
+        startInfo.ArgumentList.Add("-ImageWidth");
+        startInfo.ArgumentList.Add("-ImageHeight");
         startInfo.ArgumentList.Add(path);
 
         return Process.Start(startInfo) ?? throw new InvalidOperationException("Unable to start ExifTool.");
@@ -74,7 +78,49 @@ public sealed class ExifToolMetadataReader : IMetadataReader
             ExifCreateDate: TryReadDate(first, "CreateDate"),
             XmpDateCreated: TryReadDate(first, "DateCreated"),
             FileCreatedDate: fallbackEvidence.FileCreatedDate,
-            FileModifiedDate: fallbackEvidence.FileModifiedDate);
+            FileModifiedDate: fallbackEvidence.FileModifiedDate,
+            CameraMake: TryReadString(first, "Make"),
+            CameraModel: TryReadString(first, "Model"),
+            Width: TryReadInt(first, "ImageWidth"),
+            Height: TryReadInt(first, "ImageHeight"));
+    }
+
+    private static string? TryReadString(JsonElement element, string propertyName)
+    {
+        if (element.ValueKind != JsonValueKind.Object
+            || !element.TryGetProperty(propertyName, out var property))
+        {
+            return null;
+        }
+
+        return property.ValueKind switch
+        {
+            JsonValueKind.String when !string.IsNullOrWhiteSpace(property.GetString()) => property.GetString(),
+            JsonValueKind.Number => property.ToString(),
+            _ => null
+        };
+    }
+
+    private static int? TryReadInt(JsonElement element, string propertyName)
+    {
+        if (element.ValueKind != JsonValueKind.Object
+            || !element.TryGetProperty(propertyName, out var property))
+        {
+            return null;
+        }
+
+        if (property.ValueKind == JsonValueKind.Number && property.TryGetInt32(out var numeric))
+        {
+            return numeric;
+        }
+
+        if (property.ValueKind == JsonValueKind.String
+            && int.TryParse(property.GetString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var parsed))
+        {
+            return parsed;
+        }
+
+        return null;
     }
 
     private static DateTimeOffset? TryReadDate(JsonElement element, string propertyName)

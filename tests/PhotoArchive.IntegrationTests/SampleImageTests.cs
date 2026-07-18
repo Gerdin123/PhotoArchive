@@ -12,7 +12,7 @@ namespace PhotoArchive.IntegrationTests;
 
 public sealed class SampleImageTests
 {
-    private static readonly string SampleRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "SampleImages"));
+    private static readonly string SampleRoot = Path.Combine(FindRepositoryRoot(), "tests", "SampleImages");
 
     [Fact]
     public async Task Sample_images_classify_supported_files_and_skip_camera_thumbnails()
@@ -133,5 +133,16 @@ public sealed class SampleImageTests
                 Directory.Delete(root, recursive: true);
             }
         }
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "PhotoArchive.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Could not locate PhotoArchive.slnx.");
     }
 }

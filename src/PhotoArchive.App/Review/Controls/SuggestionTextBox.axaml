@@ -1,0 +1,10 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PhotoArchive.App.Review.SuggestionTextBox">
+  <StackPanel Spacing="2">
+    <TextBox x:Name="InputBox" />
+    <ListBox x:Name="SuggestionsListBox"
+             MaxHeight="120"
+             IsVisible="False" />
+  </StackPanel>
+</UserControl>

@@ -6,6 +6,7 @@
     <Project Path="src/PhotoArchive.Infrastructure/PhotoArchive.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/PhotoArchive.App.Tests/PhotoArchive.App.Tests.csproj" />
     <Project Path="tests/PhotoArchive.Core.Tests/PhotoArchive.Core.Tests.csproj" />
     <Project Path="tests/PhotoArchive.IntegrationTests/PhotoArchive.IntegrationTests.csproj" />
   </Folder>

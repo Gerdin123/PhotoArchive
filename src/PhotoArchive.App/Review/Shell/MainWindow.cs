@@ -1,0 +1,151 @@
+using Avalonia.Controls;
+using Avalonia.Markup.Xaml;
+using Avalonia.Styling;
+using System.ComponentModel;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+
+namespace PhotoArchive.App.Review;
+
+public sealed partial class MainWindow : Window, INotifyPropertyChanged
+{
+    private PhotoReviewRepository repository;
+    private string databasePath;
+    private HomePage? homePage;
+    private ReviewPhoto? selectedPhoto;
+    private string statusMessage = string.Empty;
+    private string selectedLanguageOption = "English";
+    private string selectedThemeOption = "Light";
+
+    public new event PropertyChangedEventHandler? PropertyChanged;
+
+    public MainWindow()
+        : this(DirectorySetupDefaults.GetFallbackDatabasePath())
+    {
+    }
+
+    public MainWindow(string databasePath)
+    {
+        InitializeComponent();
+        this.databasePath = databasePath;
+        repository = new PhotoReviewRepository(databasePath);
+
+        ShowSetupCommand = new RelayCommand(_ => ShowSetupView());
+        ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeViewAsync());
+        ShowEditCommand = new AsyncRelayCommand(_ => ShowEditViewAsync(selectedPhoto));
+        DataContext = this;
+        ShowSetupView();
+    }
+
+    public ICommand ShowSetupCommand { get; }
+    public ICommand ShowHomeCommand { get; }
+    public ICommand ShowEditCommand { get; }
+    public IReadOnlyList<string> LanguageOptions { get; } = ["English", "Swedish"];
+    public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
+
+    public string SelectedLanguageOption
+    {
+        get => selectedLanguageOption;
+        set => SetProperty(ref selectedLanguageOption, value);
+    }
+
+    public string SelectedThemeOption
+    {
+        get => selectedThemeOption;
+        set
+        {
+            if (SetProperty(ref selectedThemeOption, value))
+            {
+                Avalonia.Application.Current!.RequestedThemeVariant = value == "Dark"
+                    ? ThemeVariant.Dark
+                    : ThemeVariant.Light;
+            }
+        }
+    }
+
+    public string StatusMessage
+    {
+        get => statusMessage;
+        private set
+        {
+            statusMessage = value;
+            OnPropertyChanged();
+        }
+    }
+
+    private void ShowSetupView()
+    {
+        ViewHost.Content = new SetupPage(databasePath, OnDirectoryOpenedAsync, SetStatus);
+    }
+
+    private async Task OnDirectoryOpenedAsync(DirectorySetupResult result)
+    {
+        databasePath = result.DatabasePath;
+        repository = new PhotoReviewRepository(result.DatabasePath);
+        homePage = null;
+        await ShowHomeViewAsync();
+    }
+
+    private async Task ShowHomeViewAsync()
+    {
+        if (homePage is null)
+        {
+            homePage = new HomePage(
+                repository,
+                SetStatus,
+                photo => selectedPhoto = photo,
+                ShowEditViewAsync);
+            ViewHost.Content = homePage;
+            await homePage.InitializeAsync();
+            return;
+        }
+
+        ViewHost.Content = homePage;
+        await homePage.RefreshAsync();
+    }
+
+    private async Task ShowEditViewAsync(ReviewPhoto? photo)
+    {
+        if (photo is null)
+        {
+            SetStatus("Select an image first.");
+            return;
+        }
+
+        selectedPhoto = photo;
+        var editPage = new EditPage(
+            repository,
+            photo,
+            homePage?.CurrentPhotos ?? [],
+            SetStatus,
+            ShowHomeViewAsync);
+        ViewHost.Content = editPage;
+        await editPage.InitializeAsync();
+    }
+
+    private void SetStatus(string message)
+    {
+        StatusMessage = message;
+    }
+
+    private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (EqualityComparer<T>.Default.Equals(field, value))
+        {
+            return false;
+        }
+
+        field = value;
+        OnPropertyChanged(propertyName);
+        return true;
+    }
+
+    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
+        });
+    }
+
+}

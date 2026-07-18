@@ -119,6 +119,7 @@ public sealed class PhotoReviewRepository
         {
             query = query.Where(row =>
                 row.file.MediaKind == MediaKind.SupportedImage
+                || row.file.MediaKind == MediaKind.SupportedVideo
                 || (filter.IncludeDuplicates
                     && (row.file.Status == ArchiveFileStatus.Duplicate || row.file.MediaKind == MediaKind.Duplicate)));
         }
@@ -127,6 +128,13 @@ public sealed class PhotoReviewRepository
         {
             query = query.Where(row => row.file.Status != ArchiveFileStatus.Deleted);
         }
+
+        query = filter.MediaType switch
+        {
+            ReviewMediaTypeFilter.Images => query.Where(row => row.file.MediaKind == MediaKind.SupportedImage),
+            ReviewMediaTypeFilter.Videos => query.Where(row => row.file.MediaKind == MediaKind.SupportedVideo),
+            _ => query
+        };
 
         if (filter.UncertainOrUnprocessedOnly)
         {
@@ -401,19 +409,78 @@ public sealed class PhotoReviewRepository
 
     public async Task HideAsync(Guid archiveFileId, CancellationToken cancellationToken = default)
     {
+        await SoftDeleteAsync(archiveFileId, cancellationToken);
+    }
+
+    public async Task SoftDeleteAsync(Guid archiveFileId, CancellationToken cancellationToken = default)
+    {
         await using var dbContext = CreateDbContext();
         var file = await dbContext.ArchiveFiles.FindAsync([archiveFileId], cancellationToken);
         if (file is null)
         {
-            logger.Warning(nameof(PhotoReviewRepository), $"Hide ignored because file '{archiveFileId}' was not found.");
+            logger.Warning(nameof(PhotoReviewRepository), $"Soft delete ignored because file '{archiveFileId}' was not found.");
             return;
+        }
+
+        if (file.Status == ArchiveFileStatus.Deleted)
+        {
+            logger.Info(nameof(PhotoReviewRepository), $"Soft delete ignored because file '{archiveFileId}' was already deleted.");
+            return;
+        }
+
+        var sourcePath = file.CurrentPath ?? file.OriginalPath;
+        var destinationPath = BuildSoftDeleteDestination(sourcePath);
+        var result = "Recorded";
+        string? error = null;
+
+        if (File.Exists(sourcePath))
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(destinationPath) ?? ".");
+                File.Move(sourcePath, destinationPath);
+                file.CurrentPath = destinationPath;
+                result = "Moved";
+            }
+            catch (Exception ex) when (ex is IOException
+                or UnauthorizedAccessException
+                or NotSupportedException
+                or ArgumentException
+                or PathTooLongException)
+            {
+                file.Status = ArchiveFileStatus.NeedsReview;
+                file.UpdatedAtUtc = DateTimeOffset.UtcNow;
+                dbContext.OperationLogs.Add(new OperationLog
+                {
+                    OperationType = "SoftDelete",
+                    SourcePath = sourcePath,
+                    DestinationPath = destinationPath,
+                    Result = "MoveFailed",
+                    ErrorMessage = ex.Message
+                });
+                await dbContext.SaveChangesAsync(cancellationToken);
+                logger.Warning(nameof(PhotoReviewRepository), $"Soft delete failed moving '{sourcePath}' to '{destinationPath}': {ex.Message}");
+                return;
+            }
+        }
+        else
+        {
+            result = "MissingSource";
+            error = "Source file was missing; database row was marked deleted.";
         }
 
         file.Status = ArchiveFileStatus.Deleted;
         file.UpdatedAtUtc = DateTimeOffset.UtcNow;
-        await AddOperationLogAsync(dbContext, archiveFileId, "Hide", "Recorded", cancellationToken);
+        dbContext.OperationLogs.Add(new OperationLog
+        {
+            OperationType = "SoftDelete",
+            SourcePath = sourcePath,
+            DestinationPath = destinationPath,
+            Result = result,
+            ErrorMessage = error
+        });
         await dbContext.SaveChangesAsync(cancellationToken);
-        logger.Info(nameof(PhotoReviewRepository), $"Hid file '{archiveFileId}'.");
+        logger.Info(nameof(PhotoReviewRepository), $"Soft deleted file '{archiveFileId}' with result '{result}'.");
     }
 
     private PhotoArchiveDbContext CreateDbContext()
@@ -686,7 +753,7 @@ public sealed class PhotoReviewRepository
     {
         var archiveFiles = await dbContext.ArchiveFiles.CountAsync(cancellationToken);
         var supportedImages = await dbContext.ArchiveFiles.CountAsync(
-            file => file.MediaKind == MediaKind.SupportedImage
+            file => (file.MediaKind == MediaKind.SupportedImage || file.MediaKind == MediaKind.SupportedVideo)
                 && file.Status != ArchiveFileStatus.Duplicate
                 && file.Status != ArchiveFileStatus.Deleted,
             cancellationToken);
@@ -766,7 +833,7 @@ public sealed class PhotoReviewRepository
     {
         var rows = (await (from file in dbContext.ArchiveFiles
                            join metadata in dbContext.PhotoMetadata on file.Id equals metadata.ArchiveFileId
-                           where file.MediaKind == MediaKind.SupportedImage
+                           where (file.MediaKind == MediaKind.SupportedImage || file.MediaKind == MediaKind.SupportedVideo)
                                && file.Status != ArchiveFileStatus.Duplicate
                                && file.Status != ArchiveFileStatus.Deleted
                                && file.CurrentPath != null
@@ -910,6 +977,64 @@ public sealed class PhotoReviewRepository
 
         outputRoot = string.Empty;
         return false;
+    }
+
+    private string BuildSoftDeleteDestination(string sourcePath)
+    {
+        var fullSourcePath = Path.GetFullPath(sourcePath);
+        var databaseDirectory = Path.GetDirectoryName(databasePath)
+            ?? Path.GetDirectoryName(fullSourcePath)
+            ?? ".";
+        var relativePath = TryGetManagedOutputRoot(fullSourcePath, out var managedOutputRoot)
+            ? Path.GetRelativePath(managedOutputRoot, fullSourcePath)
+            : Path.GetFileName(fullSourcePath);
+        if (relativePath.StartsWith("..", StringComparison.Ordinal) || Path.IsPathRooted(relativePath))
+        {
+            relativePath = Path.GetFileName(fullSourcePath);
+        }
+
+        return GetAvailableSoftDeletePath(Path.Combine(databaseDirectory, "Deleted", relativePath));
+    }
+
+    private static bool TryGetManagedOutputRoot(string currentPath, out string outputRoot)
+    {
+        var directory = Path.GetDirectoryName(currentPath);
+        while (!string.IsNullOrWhiteSpace(directory))
+        {
+            var folderName = Path.GetFileName(directory);
+            if (folderName is "Photos" or "Duplicates" or "Unsupported")
+            {
+                outputRoot = Path.GetDirectoryName(directory) ?? string.Empty;
+                return !string.IsNullOrWhiteSpace(outputRoot);
+            }
+
+            directory = Path.GetDirectoryName(directory);
+        }
+
+        outputRoot = string.Empty;
+        return false;
+    }
+
+    private static string GetAvailableSoftDeletePath(string destinationPath)
+    {
+        if (!File.Exists(destinationPath))
+        {
+            return destinationPath;
+        }
+
+        var directory = Path.GetDirectoryName(destinationPath) ?? ".";
+        var name = Path.GetFileNameWithoutExtension(destinationPath);
+        var extension = Path.GetExtension(destinationPath);
+        var counter = 2;
+        string candidate;
+        do
+        {
+            candidate = Path.Combine(directory, $"{name} ({counter}){extension}");
+            counter++;
+        }
+        while (File.Exists(candidate));
+
+        return candidate;
     }
 
     private InvalidOperationException LogAndCreateInvalidOperation(string message, Guid fileId)

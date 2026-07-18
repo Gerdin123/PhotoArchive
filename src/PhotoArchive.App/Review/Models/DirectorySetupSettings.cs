@@ -5,7 +5,8 @@ namespace PhotoArchive.App.Review;
 public sealed record DirectorySetupSettings(
     string? InputRoot,
     string? OutputRoot,
-    string? DatabasePath);
+    string? DatabasePath,
+    PreprocessorEngine PreprocessorEngine = PreprocessorEngine.CSharpInProcess);
 
 public sealed class DirectorySetupSettingsStore
 {

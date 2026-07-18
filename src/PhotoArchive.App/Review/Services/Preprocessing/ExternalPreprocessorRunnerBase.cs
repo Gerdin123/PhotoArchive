@@ -1,0 +1,293 @@
+using PhotoArchive.App.Diagnostics;
+using System.ComponentModel;
+using System.Diagnostics;
+
+namespace PhotoArchive.App.Review;
+
+public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
+{
+    private readonly IApplicationLogger logger;
+    private readonly TimeSpan timeout;
+
+    protected ExternalPreprocessorRunnerBase(IApplicationLogger logger, TimeSpan timeout)
+    {
+        this.logger = logger;
+        this.timeout = timeout;
+    }
+
+    public abstract PreprocessorEngine Engine { get; }
+
+    public abstract string DisplayName { get; }
+
+    public void ValidateAvailable(PreprocessorRunRequest request)
+    {
+        _ = CreateStartInfo(request);
+    }
+
+    public async Task<PreprocessorRunResult> RunAsync(PreprocessorRunRequest request)
+    {
+        Report(request, "Preparing", $"Starting {DisplayName}...", 0, 0, 1);
+        var startInfo = CreateStartInfo(request);
+        logger.Info(GetType().Name, $"Launching {DisplayName}: {FormatCommand(startInfo)}");
+        using var process = new Process { StartInfo = startInfo };
+        if (!process.Start())
+        {
+            throw new InvalidOperationException($"Could not start {DisplayName}.");
+        }
+        Report(request, "Preparing", $"{DisplayName} started.", 1, 1, 1);
+
+        var standardOutputLines = new List<string>();
+        var standardErrorLines = new List<string>();
+        var standardOutputTask = ReadOutputLinesAsync(
+            process.StandardOutput,
+            standardOutputLines,
+            line => TryReportExternalProgress(line, request),
+            request.CancellationToken);
+        var standardErrorTask = ReadOutputLinesAsync(
+            process.StandardError,
+            standardErrorLines,
+            line => { },
+            request.CancellationToken);
+        using var timeoutCancellation = CancellationTokenSource.CreateLinkedTokenSource(request.CancellationToken);
+        timeoutCancellation.CancelAfter(timeout);
+
+        try
+        {
+            await process.WaitForExitAsync(timeoutCancellation.Token);
+        }
+        catch (OperationCanceledException) when (!request.CancellationToken.IsCancellationRequested)
+        {
+            TryKillProcessTree(process);
+            throw new TimeoutException($"{DisplayName} did not finish within {timeout.TotalMinutes:0.#} minute(s). The preprocessing run was stopped so the setup can fail visibly.");
+        }
+
+        await Task.WhenAll(standardOutputTask, standardErrorTask);
+        var standardOutput = string.Join(Environment.NewLine, standardOutputLines);
+        var standardError = string.Join(Environment.NewLine, standardErrorLines);
+
+        if (!string.IsNullOrWhiteSpace(standardOutput))
+        {
+            logger.Info(GetType().Name, $"{DisplayName} output:{Environment.NewLine}{standardOutput.Trim()}");
+        }
+
+        if (!string.IsNullOrWhiteSpace(standardError))
+        {
+            logger.Warning(GetType().Name, $"{DisplayName} error output:{Environment.NewLine}{standardError.Trim()}");
+        }
+
+        if (process.ExitCode != 0)
+        {
+            var diagnosticOutput = BuildFailureDiagnostic(standardError, standardOutput);
+            throw new InvalidOperationException($"{DisplayName} failed with exit code {process.ExitCode}.{diagnosticOutput}");
+        }
+
+        Report(request, "Importing", $"{DisplayName} completed and imported preprocessing results.", 1, 1, 1);
+        return new PreprocessorRunResult(
+            request.DatabasePath,
+            request.OutputRoot,
+            ImportedFiles: 0,
+            Message: $"Directory preprocessed and opened with {DisplayName}.");
+    }
+
+    protected abstract ProcessStartInfo CreateStartInfo(PreprocessorRunRequest request);
+
+    protected static ProcessStartInfo CreateStartInfo(string fileName, IReadOnlyList<string> arguments)
+    {
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = fileName,
+            UseShellExecute = false,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true
+        };
+
+        foreach (var argument in arguments)
+        {
+            startInfo.ArgumentList.Add(argument);
+        }
+
+        return startInfo;
+    }
+
+    protected static string? FindRepositoryFile(string relativePath)
+    {
+        foreach (var start in new[] { Directory.GetCurrentDirectory(), AppContext.BaseDirectory })
+        {
+            var directory = new DirectoryInfo(start);
+            while (directory is not null)
+            {
+                var candidate = Path.Combine(directory.FullName, relativePath);
+                if (File.Exists(candidate))
+                {
+                    return candidate;
+                }
+
+                directory = directory.Parent;
+            }
+        }
+
+        return null;
+    }
+
+    private static async Task ReadOutputLinesAsync(
+        StreamReader reader,
+        List<string> lines,
+        Action<string> lineReceived,
+        CancellationToken cancellationToken)
+    {
+        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        {
+            lines.Add(line);
+            lineReceived(line);
+        }
+    }
+
+    private static void TryReportExternalProgress(string line, PreprocessorRunRequest request)
+    {
+        if (request.Progress is null || !line.StartsWith("PROGRESS|", StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var fields = SplitProgressLine(line);
+        if (fields.Count != 5
+            || !int.TryParse(fields[2], out var processed)
+            || !int.TryParse(fields[3], out var total))
+        {
+            return;
+        }
+
+        request.Progress.Report(DirectorySetupProgress.Create(
+            fields[1],
+            fields[4],
+            filesFound: total,
+            filesProcessed: processed,
+            totalFiles: total,
+            request.ProgressStartedAtUtc));
+    }
+
+    private static IReadOnlyList<string> SplitProgressLine(string line)
+    {
+        var result = new List<string>();
+        var current = new System.Text.StringBuilder();
+        var escaped = false;
+        foreach (var character in line)
+        {
+            if (escaped)
+            {
+                current.Append(character switch
+                {
+                    'r' => '\r',
+                    'n' => '\n',
+                    _ => character
+                });
+                escaped = false;
+                continue;
+            }
+
+            if (character == '\\')
+            {
+                escaped = true;
+                continue;
+            }
+
+            if (character == '|')
+            {
+                result.Add(current.ToString());
+                current.Clear();
+                continue;
+            }
+
+            current.Append(character);
+        }
+
+        result.Add(current.ToString());
+        return result;
+    }
+
+    private static void TryKillProcessTree(Process process)
+    {
+        try
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(entireProcessTree: true);
+            }
+        }
+        catch (InvalidOperationException)
+        {
+        }
+        catch (Win32Exception)
+        {
+        }
+        catch (NotSupportedException)
+        {
+        }
+    }
+
+    private static string BuildFailureDiagnostic(string standardError, string standardOutput)
+    {
+        var parts = new List<string>();
+        if (!string.IsNullOrWhiteSpace(standardError))
+        {
+            parts.Add(standardError.Trim());
+        }
+
+        var progressFreeOutput = standardOutput
+            .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+            .Where(line => !line.StartsWith("PROGRESS|", StringComparison.Ordinal))
+            .TakeLast(20)
+            .ToArray();
+        if (progressFreeOutput.Length > 0)
+        {
+            parts.Add("Recent output:" + Environment.NewLine + string.Join(Environment.NewLine, progressFreeOutput));
+        }
+
+        var lastProgress = standardOutput
+            .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
+            .LastOrDefault(line => line.StartsWith("PROGRESS|", StringComparison.Ordinal));
+        if (!string.IsNullOrWhiteSpace(lastProgress))
+        {
+            parts.Add("Last progress:" + Environment.NewLine + lastProgress);
+        }
+
+        return parts.Count == 0
+            ? string.Empty
+            : Environment.NewLine + string.Join(Environment.NewLine, parts);
+    }
+
+    private static string FormatCommand(ProcessStartInfo startInfo)
+    {
+        var arguments = startInfo.ArgumentList.Count > 0
+            ? string.Join(" ", startInfo.ArgumentList.Select(QuoteArgument))
+            : startInfo.Arguments;
+        return string.IsNullOrWhiteSpace(arguments)
+            ? startInfo.FileName
+            : $"{startInfo.FileName} {arguments}";
+    }
+
+    private static string QuoteArgument(string argument)
+    {
+        return argument.Any(char.IsWhiteSpace)
+            ? $"\"{argument.Replace("\"", "\\\"", StringComparison.Ordinal)}\""
+            : argument;
+    }
+
+    private static void Report(
+        PreprocessorRunRequest request,
+        string phase,
+        string message,
+        int filesFound,
+        int filesProcessed,
+        int? totalFiles)
+    {
+        request.Progress?.Report(DirectorySetupProgress.Create(
+            phase,
+            message,
+            filesFound,
+            filesProcessed,
+            totalFiles,
+            request.ProgressStartedAtUtc));
+    }
+}

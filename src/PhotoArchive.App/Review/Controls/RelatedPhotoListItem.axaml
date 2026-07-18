@@ -1,0 +1,14 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:review="clr-namespace:PhotoArchive.App.Review"
+             x:Class="PhotoArchive.App.Review.RelatedPhotoListItem"
+             x:CompileBindings="False">
+  <StackPanel Spacing="2">
+    <review:PhotoListItem Photo="{Binding Photo}" />
+    <TextBlock Text="{Binding Reasons}"
+               Foreground="{StaticResource Brush.SecondaryText}"
+               FontSize="11"
+               Margin="116,0,0,4"
+               TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

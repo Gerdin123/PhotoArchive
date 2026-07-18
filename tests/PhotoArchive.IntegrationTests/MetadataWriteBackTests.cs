@@ -175,6 +175,80 @@ public sealed class MetadataWriteBackTests
     }
 
     [Fact]
+    public async Task MetadataWriteBackService_records_writer_failures_and_continues_with_later_files()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-writeback-fail-{Guid.NewGuid():N}");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(root);
+        var failingPath = Path.Combine(root, "fail.jpg");
+        var successPath = Path.Combine(root, "success.jpg");
+        await File.WriteAllTextAsync(failingPath, "fail");
+        await File.WriteAllTextAsync(successPath, "success");
+
+        try
+        {
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            await dbContext.Database.MigrateAsync();
+            var date = new DateTimeOffset(2020, 1, 2, 3, 4, 0, TimeSpan.Zero);
+            AddWriteBackPhoto(dbContext, Guid.NewGuid(), failingPath, date);
+            AddWriteBackPhoto(dbContext, Guid.NewGuid(), successPath, date);
+            await dbContext.SaveChangesAsync();
+
+            var result = await new MetadataWriteBackService(new FailingForNameMetadataWriter("fail.jpg"))
+                .WriteAsync(dbContext, onlyCorrected: false);
+
+            Assert.Equal(2, result.Attempted);
+            Assert.Equal(1, result.Written);
+            Assert.Equal(0, result.Skipped);
+            Assert.Equal(1, result.Failed);
+            Assert.Equal(1, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "MetadataWriteBack" && log.Result == "Failed"));
+            Assert.Equal(1, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "MetadataWriteBack" && log.Result == "Written"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task MetadataWriteBackService_propagates_cancellation_without_recording_partial_failure()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-writeback-cancel-{Guid.NewGuid():N}");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(root);
+        var imagePath = Path.Combine(root, "photo.jpg");
+        await File.WriteAllTextAsync(imagePath, "photo");
+
+        try
+        {
+            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
+            await dbContext.Database.MigrateAsync();
+            AddWriteBackPhoto(dbContext, Guid.NewGuid(), imagePath, new DateTimeOffset(2020, 1, 2, 3, 4, 0, TimeSpan.Zero));
+            await dbContext.SaveChangesAsync();
+            using var cancellation = new CancellationTokenSource();
+            await cancellation.CancelAsync();
+
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+                new MetadataWriteBackService(new XmpSidecarMetadataWriter())
+                    .WriteAsync(dbContext, onlyCorrected: false, cancellationToken: cancellation.Token));
+
+            Assert.Empty(await dbContext.OperationLogs.Where(log => log.OperationType == "MetadataWriteBack").ToListAsync());
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task MetadataWriteBackService_only_writes_corrected_rows_by_default_and_can_write_all_rows()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-writeback-all-{Guid.NewGuid():N}");
@@ -251,5 +325,26 @@ public sealed class MetadataWriteBackTests
             InferredTakenDate = date,
             DateConfidence = DateConfidence.High
         });
+    }
+
+    private sealed class FailingForNameMetadataWriter : IMetadataWriter
+    {
+        private readonly string failingFileName;
+
+        public FailingForNameMetadataWriter(string failingFileName)
+        {
+            this.failingFileName = failingFileName;
+        }
+
+        public Task WriteAsync(MetadataWriteRequest request, CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (Path.GetFileName(request.FilePath).Equals(failingFileName, StringComparison.OrdinalIgnoreCase))
+            {
+                throw new IOException("Synthetic writer failure.");
+            }
+
+            return Task.CompletedTask;
+        }
     }
 }

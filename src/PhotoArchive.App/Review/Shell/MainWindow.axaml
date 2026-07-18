@@ -1,0 +1,71 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="PhotoArchive.App.Review.MainWindow"
+        x:CompileBindings="False"
+        Title="PhotoArchive"
+        Width="1280"
+        Height="820"
+        MinWidth="720"
+        MinHeight="560">
+  <DockPanel LastChildFill="True"
+             Background="{StaticResource Brush.AppBackground}">
+    <Border DockPanel.Dock="Top"
+            Background="{StaticResource Brush.PanelBackground}"
+            BorderBrush="{StaticResource Brush.Border}"
+            BorderThickness="0,0,0,1">
+      <Grid ColumnDefinitions="Auto,Auto,*,Auto"
+            ColumnSpacing="8"
+            Margin="12">
+        <Button Grid.Column="0"
+                Content="Home"
+                Command="{Binding ShowHomeCommand}" />
+        <Button Grid.Column="1"
+                Content="Directory"
+                Classes="primary"
+                Command="{Binding ShowSetupCommand}" />
+        <Button Grid.Column="3"
+                Width="40"
+                Padding="8"
+                HorizontalAlignment="Right"
+                ToolTip.Tip="Open application menu">
+          <Button.Flyout>
+            <Flyout Placement="BottomEdgeAlignedRight">
+              <StackPanel Width="240"
+                          Spacing="10">
+                <StackPanel Spacing="5">
+                  <TextBlock Text="Language"
+                             Classes="label" />
+                  <ComboBox ItemsSource="{Binding LanguageOptions}"
+                            SelectedItem="{Binding SelectedLanguageOption, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                  <TextBlock Text="Theme"
+                             Classes="label" />
+                  <ComboBox ItemsSource="{Binding ThemeOptions}"
+                            SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}" />
+                </StackPanel>
+              </StackPanel>
+            </Flyout>
+          </Button.Flyout>
+          <StackPanel Spacing="4"
+                      HorizontalAlignment="Center"
+                      VerticalAlignment="Center">
+            <Border Width="18"
+                    Height="2"
+                    CornerRadius="1"
+                    Background="{StaticResource Brush.PrimaryText}" />
+            <Border Width="18"
+                    Height="2"
+                    CornerRadius="1"
+                    Background="{StaticResource Brush.PrimaryText}" />
+            <Border Width="18"
+                    Height="2"
+                    CornerRadius="1"
+                    Background="{StaticResource Brush.PrimaryText}" />
+          </StackPanel>
+        </Button>
+      </Grid>
+    </Border>
+    <ContentControl x:Name="ViewHost" />
+  </DockPanel>
+</Window>

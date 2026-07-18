@@ -35,6 +35,20 @@ public sealed class DateInferenceServiceTests
     }
 
     [Fact]
+    public void Infer_rejects_ambiguous_filename_dates_and_falls_back_to_filesystem_date()
+    {
+        var fileSystemDate = new DateTimeOffset(2024, 5, 6, 7, 8, 9, TimeSpan.Zero);
+
+        var result = service.Infer(new DateInferenceEvidence(
+            OriginalFileName: "IMG_20010101_exported_20020202.jpg",
+            FileCreatedDate: fileSystemDate));
+
+        Assert.Equal(fileSystemDate, result.TakenDate);
+        Assert.Equal(DateConfidence.Low, result.Confidence);
+        Assert.Equal("FileCreatedDate", result.Source);
+    }
+
+    [Fact]
     public void Infer_marks_missing_dates_as_unknown()
     {
         var result = service.Infer(new DateInferenceEvidence(OriginalFileName: "scan.jpg"));

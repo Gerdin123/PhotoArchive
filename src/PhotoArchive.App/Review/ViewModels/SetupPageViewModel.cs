@@ -1,0 +1,748 @@
+using PhotoArchive.App.Diagnostics;
+using System.Collections.ObjectModel;
+using System.Windows.Input;
+
+namespace PhotoArchive.App.Review;
+
+public sealed class SetupPageViewModel : ObservableViewModel
+{
+    private const string UnknownMetric = "-";
+
+    public static readonly string[] ProgressPhases =
+    [
+        "Force clean",
+        "Preparing",
+        "Scanning",
+        "Analyzing",
+        "Planning",
+        "Writing manifest",
+        "Copying",
+        "Writing final manifest",
+        "Thumbnails"
+    ];
+
+    private readonly DirectorySetupSettingsStore settingsStore;
+    private readonly Func<DirectorySetupService> serviceFactory;
+    private readonly Func<DirectorySetupResult, Task> openedAsync;
+    private readonly Action<string> setStatus;
+    private string? inputRoot;
+    private string? outputRoot;
+    private string? databasePath;
+    private bool forceClean;
+    private PreprocessorEngine preprocessorEngine = PreprocessorEngine.CSharpInProcess;
+    private bool isSelectionVisible = true;
+    private bool isProgressVisible;
+    private bool isSummaryVisible;
+    private bool isErrorVisible;
+    private string currentProgressText = "Waiting to start...";
+    private string currentPhase = "Waiting";
+    private string currentDetail = "Waiting to start...";
+    private string currentPercentText = "0%";
+    private double currentPercentage;
+    private string totalFilesText = UnknownMetric;
+    private string totalBytesText = UnknownMetric;
+    private string elapsedText = "00:00";
+    private string etaText = "Unknown";
+    private string errorMessage = string.Empty;
+    private string failurePhase = "Setup";
+    private string failureDetail = string.Empty;
+    private DirectorySetupResult? summary;
+
+    public SetupPageViewModel(
+        string databasePath,
+        DirectorySetupSettingsStore? settingsStore = null,
+        Func<DirectorySetupService>? serviceFactory = null,
+        Func<DirectorySetupResult, Task>? openedAsync = null,
+        Action<string>? setStatus = null)
+    {
+        this.settingsStore = settingsStore ?? new DirectorySetupSettingsStore();
+        this.serviceFactory = serviceFactory ?? (() => new DirectorySetupService());
+        this.openedAsync = openedAsync ?? (_ => Task.CompletedTask);
+        this.setStatus = setStatus ?? (_ => { });
+        StartCommand = new AsyncRelayCommand(_ => OpenOrPreprocessWithUiStateAsync());
+        OpenHomeCommand = new AsyncRelayCommand(async _ =>
+        {
+            if (CompletedResult is not null)
+            {
+                await this.openedAsync(CompletedResult);
+            }
+        });
+        BackToFoldersCommand = new RelayCommand(_ => ShowSelectionStage());
+        BrowseInputFolderCommand = new RelayCommand(_ => { });
+        BrowseOutputFolderCommand = new RelayCommand(_ => { });
+        ChooseDatabasePathCommand = new RelayCommand(_ => { });
+        ProgressItems = new ObservableCollection<SetupProgressItem>(
+            ProgressPhases.Select(phase => new SetupProgressItem(phase)));
+        LoadInitialPaths(databasePath);
+    }
+
+    public string? InputRoot
+    {
+        get => inputRoot;
+        set
+        {
+            if (SetProperty(ref inputRoot, value))
+            {
+                OnPropertyChanged(nameof(SummaryOriginalFolder));
+                OnPropertyChanged(nameof(SummaryOriginalFolderPath));
+                OnPathValidationChanged();
+            }
+        }
+    }
+
+    public string? OutputRoot
+    {
+        get => outputRoot;
+        set
+        {
+            try
+            {
+                ApplyOutputFolder(value ?? string.Empty);
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                SetProperty(ref outputRoot, value, nameof(OutputRoot));
+                OnPathValidationChanged();
+            }
+        }
+    }
+
+    public string? DatabasePath
+    {
+        get => databasePath;
+        set
+        {
+            if (SetProperty(ref databasePath, value))
+            {
+                OnPropertyChanged(nameof(SummaryDatabasePathValue));
+            }
+        }
+    }
+
+    public bool ForceClean
+    {
+        get => forceClean;
+        set => SetProperty(ref forceClean, value);
+    }
+
+    public PreprocessorEngine PreprocessorEngine
+    {
+        get => preprocessorEngine;
+        set
+        {
+            if (SetProperty(ref preprocessorEngine, value))
+            {
+                OnPropertyChanged(nameof(PreprocessorSelectedIndex));
+                OnPropertyChanged(nameof(SummaryPreprocessor));
+            }
+        }
+    }
+
+    public int PreprocessorSelectedIndex
+    {
+        get => (int)PreprocessorEngine;
+        set
+        {
+            var engine = value switch
+            {
+                1 => PreprocessorEngine.CSharpCli,
+                2 => PreprocessorEngine.RustCli,
+                _ => PreprocessorEngine.CSharpInProcess
+            };
+            PreprocessorEngine = engine;
+            OnPropertyChanged();
+        }
+    }
+
+    public DirectorySetupResult? CompletedResult { get; private set; }
+    public ObservableCollection<SetupProgressItem> ProgressItems { get; }
+    public ICommand StartCommand { get; }
+    public ICommand OpenHomeCommand { get; }
+    public ICommand BackToFoldersCommand { get; }
+    public ICommand BrowseInputFolderCommand { get; set; }
+    public ICommand BrowseOutputFolderCommand { get; set; }
+    public ICommand ChooseDatabasePathCommand { get; set; }
+
+    public string LogDirectoryText => $"Logs: {AppLog.Current.LogDirectory}";
+    public IReadOnlyList<string> PreprocessorOptions { get; } =
+    [
+        "C# in-process",
+        "C# CLI",
+        "Rust CLI"
+    ];
+
+    public bool IsSelectionVisible
+    {
+        get => isSelectionVisible;
+        private set => SetProperty(ref isSelectionVisible, value);
+    }
+
+    public bool IsProgressVisible
+    {
+        get => isProgressVisible;
+        private set => SetProperty(ref isProgressVisible, value);
+    }
+
+    public bool IsSummaryVisible
+    {
+        get => isSummaryVisible;
+        private set => SetProperty(ref isSummaryVisible, value);
+    }
+
+    public bool IsErrorVisible
+    {
+        get => isErrorVisible;
+        private set => SetProperty(ref isErrorVisible, value);
+    }
+
+    public string CurrentProgressText
+    {
+        get => currentProgressText;
+        private set => SetProperty(ref currentProgressText, value);
+    }
+
+    public string CurrentPhase
+    {
+        get => currentPhase;
+        private set => SetProperty(ref currentPhase, value);
+    }
+
+    public string CurrentDetail
+    {
+        get => currentDetail;
+        private set => SetProperty(ref currentDetail, value);
+    }
+
+    public string CurrentPercentText
+    {
+        get => currentPercentText;
+        private set => SetProperty(ref currentPercentText, value);
+    }
+
+    public double CurrentPercentage
+    {
+        get => currentPercentage;
+        private set => SetProperty(ref currentPercentage, value);
+    }
+
+    public string TotalFilesText
+    {
+        get => totalFilesText;
+        private set => SetProperty(ref totalFilesText, value);
+    }
+
+    public string TotalBytesText
+    {
+        get => totalBytesText;
+        private set => SetProperty(ref totalBytesText, value);
+    }
+
+    public string ElapsedText
+    {
+        get => elapsedText;
+        private set => SetProperty(ref elapsedText, value);
+    }
+
+    public string EtaText
+    {
+        get => etaText;
+        private set => SetProperty(ref etaText, value);
+    }
+
+    public string ErrorMessage
+    {
+        get => errorMessage;
+        private set => SetProperty(ref errorMessage, value);
+    }
+
+    public string FailurePhase
+    {
+        get => failurePhase;
+        private set => SetProperty(ref failurePhase, value);
+    }
+
+    public string FailureDetail
+    {
+        get => failureDetail;
+        private set => SetProperty(ref failureDetail, value);
+    }
+
+    public bool HasOutputPathError => !string.IsNullOrWhiteSpace(OutputPathErrorDetail);
+    public string OutputPathErrorTitle => "Cleaned output folder is inside the original folder.";
+    public string OutputPathErrorDetail
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(InputRoot) || string.IsNullOrWhiteSpace(OutputRoot))
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                if (!IsSameOrSubPathOf(OutputRoot, InputRoot))
+                {
+                    return string.Empty;
+                }
+            }
+            catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+            {
+                return string.Empty;
+            }
+
+            var sibling = Path.GetFileName(Path.TrimEndingDirectorySeparator(InputRoot)) + "-cleaned";
+            var parent = Path.GetDirectoryName(Path.TrimEndingDirectorySeparator(InputRoot));
+            var suggestion = string.IsNullOrWhiteSpace(parent)
+                ? sibling
+                : Path.Combine(parent, sibling);
+            return $"Choose a sibling folder such as {suggestion} so preprocessing cannot mix source files with managed archive output.";
+        }
+    }
+
+    public DirectorySetupResult? Summary
+    {
+        get => summary;
+        private set
+        {
+            if (SetProperty(ref summary, value))
+            {
+                OnPropertyChanged(nameof(SummaryMessage));
+                OnPropertyChanged(nameof(SummarySupportedMedia));
+                OnPropertyChanged(nameof(SummaryDuplicates));
+                OnPropertyChanged(nameof(SummaryUnsupported));
+                OnPropertyChanged(nameof(SummaryElapsed));
+                OnPropertyChanged(nameof(SummaryOriginalFolder));
+                OnPropertyChanged(nameof(SummaryOutputFolder));
+                OnPropertyChanged(nameof(SummaryDatabasePath));
+                OnPropertyChanged(nameof(SummaryLogDirectory));
+                OnPropertyChanged(nameof(SummaryTotalFiles));
+                OnPropertyChanged(nameof(SummaryTotalBytes));
+                OnPropertyChanged(nameof(SummaryElapsedMetric));
+                OnPropertyChanged(nameof(SummaryImages));
+                OnPropertyChanged(nameof(SummaryVideos));
+                OnPropertyChanged(nameof(SummaryDuplicateCount));
+                OnPropertyChanged(nameof(SummaryUnsupportedCount));
+                OnPropertyChanged(nameof(SummaryPreprocessor));
+                OnPropertyChanged(nameof(SummaryOriginalFolderPath));
+                OnPropertyChanged(nameof(SummaryOutputFolderPath));
+                OnPropertyChanged(nameof(SummaryDatabasePathValue));
+            }
+        }
+    }
+
+    public string SummaryMessage => Summary?.Message ?? string.Empty;
+    public string SummaryTotalFiles => (Summary?.FileCount ?? 0).ToString();
+    public string SummaryTotalBytes => FormatBytes(Summary?.TotalBytes ?? 0);
+    public string SummaryElapsedMetric => FormatDuration(Summary?.Elapsed ?? TimeSpan.Zero);
+    public string SummaryImages => (Summary?.Images ?? 0).ToString();
+    public string SummaryVideos => (Summary?.Videos ?? 0).ToString();
+    public string SummaryDuplicateCount => (Summary?.Duplicates ?? 0).ToString();
+    public string SummaryUnsupportedCount => (Summary?.UnsupportedFiles ?? 0).ToString();
+    public string SummaryPreprocessor => PreprocessorOptions[PreprocessorSelectedIndex];
+    public string SummaryOriginalFolderPath => InputRoot ?? string.Empty;
+    public string SummaryOutputFolderPath => Summary?.OutputRoot ?? string.Empty;
+    public string SummaryDatabasePathValue => Summary?.DatabasePath ?? string.Empty;
+    public string SummarySupportedMedia => $"Supported media: {Summary?.ImagesLeft ?? 0}";
+    public string SummaryDuplicates => $"Duplicates: {Summary?.Duplicates ?? 0}";
+    public string SummaryUnsupported => $"Unsupported files: {Summary?.UnsupportedFiles ?? 0}";
+    public string SummaryElapsed => $"Total time: {FormatDuration(Summary?.Elapsed ?? TimeSpan.Zero)}";
+    public string SummaryOriginalFolder => $"Original folder: {InputRoot}";
+    public string SummaryOutputFolder => $"Cleaned output folder: {Summary?.OutputRoot ?? string.Empty}";
+    public string SummaryDatabasePath => $"SQLite database: {Summary?.DatabasePath ?? string.Empty}";
+    public string SummaryLogDirectory => $"Logs: {AppLog.Current.LogDirectory}";
+
+    public void ApplyInputFolder(string selectedPath)
+    {
+        var defaults = DirectorySetupDefaults.FromInputRoot(selectedPath);
+        InputRoot = defaults.InputRoot;
+        OutputRoot = defaults.OutputRoot;
+        DatabasePath = defaults.DatabasePath;
+    }
+
+    public void ApplyOutputFolder(string selectedPath)
+    {
+        var previousOutputPath = OutputRoot;
+        var fullOutputPath = Path.GetFullPath(selectedPath);
+        SetProperty(ref outputRoot, fullOutputPath, nameof(OutputRoot));
+        OnPropertyChanged(nameof(SummaryOutputFolderPath));
+        if (string.IsNullOrWhiteSpace(DatabasePath)
+            || IsFallbackDatabasePath(DatabasePath)
+            || IsDatabaseUnderOutput(DatabasePath, previousOutputPath))
+        {
+            DatabasePath = Path.Combine(fullOutputPath, DirectorySetupDefaults.DatabaseFileName);
+        }
+
+        OnPathValidationChanged();
+    }
+
+    public void ApplyDatabasePath(string selectedPath)
+    {
+        DatabasePath = Path.GetFullPath(selectedPath);
+    }
+
+    public void ApplyManualSelection(
+        string? inputRoot,
+        string? outputRoot,
+        string? databasePath,
+        bool forceClean,
+        PreprocessorEngine preprocessorEngine)
+    {
+        var previousOutputPath = OutputRoot;
+        var databaseWasOutputDefault = string.IsNullOrWhiteSpace(databasePath)
+            || IsFallbackDatabasePath(databasePath)
+            || IsDatabaseUnderOutput(databasePath, previousOutputPath);
+
+        InputRoot = NormalizePath(inputRoot);
+        OutputRoot = NormalizePath(outputRoot);
+        DatabasePath = databaseWasOutputDefault && !string.IsNullOrWhiteSpace(OutputRoot)
+            ? Path.Combine(OutputRoot, DirectorySetupDefaults.DatabaseFileName)
+            : NormalizePath(databasePath);
+        ForceClean = forceClean;
+        PreprocessorEngine = preprocessorEngine;
+        OnPathValidationChanged();
+    }
+
+    public async Task<DirectorySetupResult> OpenOrPreprocessAsync(IProgress<DirectorySetupProgress> progress)
+    {
+        settingsStore.Save(new DirectorySetupSettings(
+            InputRoot: InputRoot,
+            OutputRoot: OutputRoot,
+            DatabasePath: DatabasePath,
+            PreprocessorEngine: PreprocessorEngine));
+
+        AppLog.Current.Info(nameof(SetupPage), $"Open/preprocess requested for input '{InputRoot}', output '{OutputRoot}', database '{DatabasePath}', preprocessor '{PreprocessorEngine}'.");
+        var result = await serviceFactory().OpenOrPreprocessAsync(
+            InputRoot ?? string.Empty,
+            OutputRoot ?? string.Empty,
+            DatabasePath ?? DirectorySetupDefaults.GetFallbackDatabasePath(),
+            progress,
+            forceClean: ForceClean,
+            preprocessorEngine: PreprocessorEngine);
+
+        CompletedResult = result;
+        return result;
+    }
+
+    public async Task OpenOrPreprocessWithUiStateAsync()
+    {
+        try
+        {
+            setStatus("Opening directory...");
+            ShowProgressStage();
+            await Task.Yield();
+
+            var progress = new Progress<DirectorySetupProgress>(ReportProgress);
+            var result = await Task.Run(() => OpenOrPreprocessAsync(progress));
+
+            setStatus($"{result.Message} {result.FileCount} file(s).");
+            ShowSummaryStage(result);
+        }
+        catch (Exception ex)
+        {
+            AppLog.Current.Error(nameof(SetupPage), "Open/preprocess failed.", ex);
+            setStatus(ex.Message);
+            ShowErrorStage(ex);
+        }
+    }
+
+    private void ShowSelectionStage()
+    {
+        IsSelectionVisible = true;
+        IsProgressVisible = false;
+        IsSummaryVisible = false;
+        IsErrorVisible = false;
+    }
+
+    private void ShowProgressStage()
+    {
+        CurrentProgressText = "Waiting to start...";
+        CurrentPhase = "Waiting";
+        CurrentDetail = "Waiting to start...";
+        CurrentPercentage = 0;
+        CurrentPercentText = "0%";
+        TotalFilesText = UnknownMetric;
+        TotalBytesText = UnknownMetric;
+        ElapsedText = "00:00";
+        EtaText = "Unknown";
+        foreach (var progressItem in ProgressItems)
+        {
+            progressItem.Reset();
+        }
+
+        IsSelectionVisible = false;
+        IsProgressVisible = true;
+        IsSummaryVisible = false;
+        IsErrorVisible = false;
+    }
+
+    private void ShowSummaryStage(DirectorySetupResult result)
+    {
+        Summary = result;
+        TotalFilesText = result.FileCount.ToString();
+        TotalBytesText = FormatBytes(result.TotalBytes);
+        ElapsedText = FormatDuration(result.Elapsed);
+        EtaText = "00:00";
+        CurrentPercentage = 100;
+        CurrentPercentText = "100%";
+        CurrentPhase = "Complete";
+        CurrentDetail = result.Message;
+        foreach (var progressItem in ProgressItems)
+        {
+            if (progressItem.State is not SetupProgressState.Failed)
+            {
+                progressItem.State = SetupProgressState.Done;
+            }
+        }
+
+        IsSelectionVisible = false;
+        IsProgressVisible = false;
+        IsSummaryVisible = true;
+        IsErrorVisible = false;
+    }
+
+    public void ShowErrorStage(Exception exception)
+    {
+        ErrorMessage = exception.Message;
+        FailurePhase = CurrentPhase;
+        FailureDetail = string.IsNullOrWhiteSpace(CurrentDetail) ? exception.Message : CurrentDetail;
+        MarkFailedPhase(FailurePhase, exception.Message);
+        IsSelectionVisible = false;
+        IsProgressVisible = false;
+        IsSummaryVisible = false;
+        IsErrorVisible = true;
+    }
+
+    private void ReportProgress(DirectorySetupProgress progress)
+    {
+        var totalText = progress.TotalFiles?.ToString() ?? "?";
+        var etaText = progress.EstimatedRemaining is null ? "unknown" : FormatDuration(progress.EstimatedRemaining.Value);
+        var totalFiles = progress.TotalFiles ?? progress.FilesFound;
+        CurrentPhase = progress.Phase;
+        CurrentDetail = progress.Message;
+        CurrentPercentage = progress.Percentage;
+        CurrentPercentText = $"{progress.Percentage:0}%";
+        TotalFilesText = totalFiles > 0 ? totalFiles.ToString() : UnknownMetric;
+        TotalBytesText = progress.TotalBytes is > 0 ? FormatBytes(progress.TotalBytes.Value) : TotalBytesText;
+        ElapsedText = FormatDuration(progress.Elapsed);
+        EtaText = progress.EstimatedRemaining is null ? "Unknown" : FormatDuration(progress.EstimatedRemaining.Value);
+        CurrentProgressText =
+            $"{progress.Phase}: {progress.Message}{Environment.NewLine}" +
+            $"Files found: {progress.FilesFound} | Processed: {progress.FilesProcessed}/{totalText} | Elapsed: {FormatDuration(progress.Elapsed)} | ETA: {etaText}";
+        setStatus($"{progress.Phase}: {progress.Percentage:0.0}%");
+
+        var progressItem = ProgressItems.FirstOrDefault(item => item.Phase.Equals(progress.Phase, StringComparison.OrdinalIgnoreCase));
+        progressItem?.Update(
+            progress.Percentage,
+            SetupProgressState.Current,
+            $"{progress.Message}{Environment.NewLine}" +
+            $"Progress: {progress.Percentage:0.0}% | Files found: {progress.FilesFound} | Processed: {progress.FilesProcessed}/{totalText} | Elapsed: {FormatDuration(progress.Elapsed)} | ETA: {etaText}");
+        MarkEarlierPhasesDone(progress.Phase);
+    }
+
+    private void LoadInitialPaths(string databasePath)
+    {
+        var settings = settingsStore.Load();
+        if (!string.IsNullOrWhiteSpace(settings.InputRoot))
+        {
+            InputRoot = settings.InputRoot;
+            OutputRoot = settings.OutputRoot;
+            DatabasePath = settings.DatabasePath ?? databasePath;
+            PreprocessorEngine = settings.PreprocessorEngine;
+            return;
+        }
+
+        DatabasePath = databasePath;
+        var initialInputRoot = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
+        InputRoot = initialInputRoot;
+        if (!string.IsNullOrWhiteSpace(initialInputRoot))
+        {
+            var defaults = DirectorySetupDefaults.FromInputRoot(initialInputRoot);
+            OutputRoot = defaults.OutputRoot;
+            DatabasePath = defaults.DatabasePath;
+        }
+    }
+
+    private static bool IsFallbackDatabasePath(string? databasePath)
+    {
+        return !string.IsNullOrWhiteSpace(databasePath)
+            && string.Equals(
+                Path.GetFullPath(databasePath),
+                DirectorySetupDefaults.GetFallbackDatabasePath(),
+                StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? NormalizePath(string? path)
+    {
+        return string.IsNullOrWhiteSpace(path) ? path : Path.GetFullPath(path);
+    }
+
+    private static bool IsDatabaseUnderOutput(string? databasePath, string? outputPath)
+    {
+        if (string.IsNullOrWhiteSpace(databasePath) || string.IsNullOrWhiteSpace(outputPath))
+        {
+            return false;
+        }
+
+        var fullDatabasePath = Path.GetFullPath(databasePath);
+        var fullOutputPath = Path.TrimEndingDirectorySeparator(Path.GetFullPath(outputPath)) + Path.DirectorySeparatorChar;
+        return fullDatabasePath.StartsWith(fullOutputPath, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private void OnPathValidationChanged()
+    {
+        OnPropertyChanged(nameof(HasOutputPathError));
+        OnPropertyChanged(nameof(OutputPathErrorDetail));
+    }
+
+    private void MarkEarlierPhasesDone(string phase)
+    {
+        var currentIndex = Array.FindIndex(ProgressPhases, item => item.Equals(phase, StringComparison.OrdinalIgnoreCase));
+        if (currentIndex < 0)
+        {
+            if (phase.Equals("Complete", StringComparison.OrdinalIgnoreCase) || phase.Equals("Opened", StringComparison.OrdinalIgnoreCase))
+            {
+                foreach (var item in ProgressItems)
+                {
+                    if (item.State is not SetupProgressState.Failed)
+                    {
+                        item.State = SetupProgressState.Done;
+                    }
+                }
+            }
+
+            return;
+        }
+
+        for (var index = 0; index < ProgressItems.Count; index++)
+        {
+            var item = ProgressItems[index];
+            if (index < currentIndex)
+            {
+                item.State = SetupProgressState.Done;
+            }
+            else if (index > currentIndex && item.State is not SetupProgressState.Done)
+            {
+                item.State = SetupProgressState.Pending;
+            }
+        }
+    }
+
+    private void MarkFailedPhase(string phase, string detail)
+    {
+        var progressItem = ProgressItems.FirstOrDefault(item => item.Phase.Equals(phase, StringComparison.OrdinalIgnoreCase))
+            ?? ProgressItems.FirstOrDefault(item => item.State is SetupProgressState.Current);
+        if (progressItem is null)
+        {
+            return;
+        }
+
+        progressItem.Update(progressItem.Percentage, SetupProgressState.Failed, detail);
+    }
+
+    private static bool IsSameOrSubPathOf(string candidatePath, string parentPath)
+    {
+        var candidate = EnsureTrailingSeparator(Path.GetFullPath(candidatePath));
+        var parent = EnsureTrailingSeparator(Path.GetFullPath(parentPath));
+        return candidate.StartsWith(parent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string EnsureTrailingSeparator(string path)
+    {
+        var trimmed = Path.TrimEndingDirectorySeparator(path);
+        return trimmed + Path.DirectorySeparatorChar;
+    }
+
+    private static string FormatDuration(TimeSpan duration)
+    {
+        if (duration.TotalHours >= 1)
+        {
+            return $"{(int)duration.TotalHours}:{duration.Minutes:00}:{duration.Seconds:00}";
+        }
+
+        return $"{duration.Minutes:00}:{duration.Seconds:00}";
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        string[] units = ["B", "KB", "MB", "GB", "TB"];
+        var size = (double)Math.Max(0, bytes);
+        var unit = 0;
+        while (size >= 1024 && unit < units.Length - 1)
+        {
+            size /= 1024;
+            unit++;
+        }
+
+        return unit == 0 ? $"{size:0} {units[unit]}" : $"{size:0.#} {units[unit]}";
+    }
+}
+
+public sealed class SetupProgressItem : ObservableViewModel
+{
+    private double percentage;
+    private string detail = "Waiting";
+    private SetupProgressState state = SetupProgressState.Pending;
+
+    public SetupProgressItem(string phase)
+    {
+        Phase = phase;
+    }
+
+    public string Phase { get; }
+
+    public double Percentage
+    {
+        get => percentage;
+        private set => SetProperty(ref percentage, value);
+    }
+
+    public string Detail
+    {
+        get => detail;
+        private set => SetProperty(ref detail, value);
+    }
+
+    public SetupProgressState State
+    {
+        get => state;
+        set
+        {
+            if (SetProperty(ref state, value))
+            {
+                OnPropertyChanged(nameof(IsDone));
+                OnPropertyChanged(nameof(IsCurrent));
+                OnPropertyChanged(nameof(IsPending));
+                OnPropertyChanged(nameof(IsFailed));
+            }
+        }
+    }
+
+    public bool IsDone => State is SetupProgressState.Done;
+    public bool IsCurrent => State is SetupProgressState.Current;
+    public bool IsPending => State is SetupProgressState.Pending;
+    public bool IsFailed => State is SetupProgressState.Failed;
+
+    public void Reset()
+    {
+        Percentage = 0;
+        Detail = "Waiting";
+        State = SetupProgressState.Pending;
+    }
+
+    public void Update(double newPercentage, SetupProgressState newState, string newDetail)
+    {
+        Percentage = newPercentage;
+        Detail = newDetail;
+        State = newPercentage >= 100 && newState is SetupProgressState.Current
+            ? SetupProgressState.Done
+            : newState;
+    }
+}
+
+public enum SetupProgressState
+{
+    Pending,
+    Current,
+    Done,
+    Failed
+}

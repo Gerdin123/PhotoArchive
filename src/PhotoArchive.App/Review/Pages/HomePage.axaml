@@ -1,0 +1,150 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:review="clr-namespace:PhotoArchive.App.Review"
+             x:Class="PhotoArchive.App.Review.HomePage"
+             x:CompileBindings="False">
+  <Grid RowDefinitions="Auto,*,Auto"
+        Margin="{StaticResource Space.Page}">
+    <Border Grid.Row="0"
+            Classes="card"
+            Margin="0,0,0,12">
+      <StackPanel Spacing="8">
+        <WrapPanel Orientation="Horizontal">
+          <TextBox x:Name="SearchTextBox"
+                   PlaceholderText="Search"
+                   Text="{Binding SearchText, Mode=TwoWay}"
+                   Width="180"
+                   Margin="0,0,8,8" />
+          <review:SuggestionTextBox x:Name="YearTextBox"
+                                    PlaceholderText="Year"
+                                    Text="{Binding Year, Mode=TwoWay}"
+                                    Width="96"
+                                    Margin="0,0,8,8" />
+          <review:SuggestionTextBox x:Name="DecadeTextBox"
+                                    PlaceholderText="Decade"
+                                    Text="{Binding Decade, Mode=TwoWay}"
+                                    Width="118"
+                                    Margin="0,0,8,8" />
+          <StackPanel Width="270"
+                      Spacing="4"
+                      Margin="0,0,8,8">
+            <ComboBox PlaceholderText="Add tag filter"
+                      ItemsSource="{Binding AvailableTagOptions}"
+                      SelectedItem="{Binding SelectedTagCandidate, Mode=TwoWay}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate>
+                  <TextBlock Text="{Binding DisplayName}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+            <ItemsControl ItemsSource="{Binding SelectedTags}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border BorderBrush="{StaticResource Brush.Border}"
+                          BorderThickness="1"
+                          CornerRadius="4"
+                          Padding="6,2"
+                          Margin="0,0,4,4">
+                    <StackPanel Orientation="Horizontal"
+                                Spacing="4">
+                      <TextBlock Text="{Binding DisplayName}" />
+                      <Button Content="x"
+                              Padding="4,0"
+                              Command="{Binding RemoveCommand}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+          <ComboBox x:Name="SortComboBox"
+                    Width="150"
+                    ItemsSource="{Binding SortOptions}"
+                    SelectedItem="{Binding SelectedSortModeOption, Mode=TwoWay}"
+                    Margin="0,0,8,8" />
+          <Button Content="Apply"
+                  Command="{Binding ApplyFiltersCommand}"
+                  Margin="0,0,8,8" />
+        </WrapPanel>
+
+        <Button Content="{Binding AdvancedFiltersButtonText}"
+                Command="{Binding ToggleAdvancedFiltersCommand}"
+                HorizontalAlignment="Left" />
+
+        <WrapPanel Orientation="Horizontal"
+                   IsVisible="{Binding AreAdvancedFiltersVisible}">
+          <ComboBox x:Name="MediaTypeComboBox"
+                    Width="120"
+                    ItemsSource="{Binding MediaTypeOptions}"
+                    SelectedItem="{Binding SelectedMediaTypeOption, Mode=TwoWay}"
+                    Margin="0,0,8,8" />
+          <CheckBox x:Name="NoTagsCheckBox"
+                    IsChecked="{Binding NoTagsOnly, Mode=TwoWay}"
+                    Content="No tags"
+                    Margin="0,0,8,8" />
+          <ComboBox x:Name="StatusComboBox"
+                    Width="150"
+                    ItemsSource="{Binding StatusOptions}"
+                    SelectedItem="{Binding SelectedStatusOption, Mode=TwoWay}"
+                    Margin="0,0,8,8" />
+          <CheckBox IsChecked="{Binding DuplicatesOnly, Mode=TwoWay}"
+                    Content="Duplicates"
+                    Margin="0,0,8,8" />
+          <CheckBox IsChecked="{Binding IncludeDuplicates, Mode=TwoWay}"
+                    Content="Include duplicates"
+                    Margin="0,0,8,8" />
+          <CheckBox IsChecked="{Binding IncludeUnsupported, Mode=TwoWay}"
+                    Content="Include unsupported"
+                    Margin="0,0,8,8" />
+          <CheckBox IsChecked="{Binding IncludeDeleted, Mode=TwoWay}"
+                    Content="Include deleted"
+                    Margin="0,0,8,8" />
+          <CheckBox IsChecked="{Binding UncertainOrUnprocessedOnly, Mode=TwoWay}"
+                    Content="Needs review"
+                    Margin="0,0,8,8" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer Grid.Row="1"
+                  Background="{StaticResource Brush.SubtleBackground}">
+      <ItemsControl ItemsSource="{Binding PhotoItems}"
+                    Margin="0,4,0,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Button Command="{Binding OpenCommand}"
+                    Padding="0"
+                    Margin="0"
+                    Background="Transparent">
+              <review:PhotoThumbnailCard Photo="{Binding Photo}" />
+            </Button>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+
+    <StackPanel Grid.Row="2"
+                Orientation="Horizontal"
+                Spacing="8"
+                Margin="0,10,0,0">
+      <Button Content="Previous"
+              Command="{Binding PreviousPageCommand}" />
+      <Button Content="Next"
+              Command="{Binding NextPageCommand}" />
+      <Button Content="Edit Selected"
+              Command="{Binding EditSelectedCommand}" />
+      <TextBlock Text="{Binding PageText}"
+                 VerticalAlignment="Center" />
+    </StackPanel>
+  </Grid>
+</UserControl>

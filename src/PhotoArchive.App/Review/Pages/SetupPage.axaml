@@ -1,0 +1,480 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="PhotoArchive.App.Review.SetupPage"
+             x:CompileBindings="False">
+  <ScrollViewer>
+    <StackPanel Margin="{StaticResource Space.Page}"
+                Spacing="12">
+      <Border IsVisible="{Binding IsSelectionVisible}"
+              Classes="card">
+        <StackPanel Spacing="12">
+          <Border Classes="stageHeader">
+            <StackPanel Spacing="4">
+              <TextBlock Text="1. Select Directories"
+                         FontSize="22"
+                         FontWeight="SemiBold" />
+              <TextBlock Text="Choose the original folder, cleaned output folder, and local database. If the selected database is empty, preprocessing runs before Home opens."
+                         TextWrapping="Wrap"
+                         Classes="secondary" />
+            </StackPanel>
+          </Border>
+
+          <TextBlock Text="{Binding LogDirectoryText}"
+                     Classes="secondary"
+                     TextWrapping="Wrap" />
+
+          <StackPanel Spacing="5">
+            <TextBlock Classes="label"
+                       Text="Original folder" />
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8">
+              <TextBox x:Name="InputPathTextBox"
+                       Text="{Binding InputRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <Button Grid.Column="1"
+                      Content="Browse..."
+                      Command="{Binding BrowseInputFolderCommand}" />
+            </Grid>
+          </StackPanel>
+
+          <StackPanel Spacing="5">
+            <TextBlock Classes="label"
+                       Text="Cleaned output folder" />
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8">
+              <TextBox x:Name="OutputPathTextBox"
+                       Text="{Binding OutputRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <Button Grid.Column="1"
+                      Content="Browse..."
+                      Command="{Binding BrowseOutputFolderCommand}" />
+            </Grid>
+            <Border Classes="fieldError"
+                    IsVisible="{Binding HasOutputPathError}">
+              <StackPanel Spacing="4">
+                <TextBlock Text="{Binding OutputPathErrorTitle}"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource Brush.Error}"
+                           TextWrapping="Wrap" />
+                <TextBlock Text="{Binding OutputPathErrorDetail}"
+                           Foreground="{StaticResource Brush.Error}"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <StackPanel Spacing="5">
+            <TextBlock Classes="label"
+                       Text="SQLite database" />
+            <Grid ColumnDefinitions="*,Auto"
+                  ColumnSpacing="8">
+              <TextBox x:Name="DatabasePathTextBox"
+                       Text="{Binding DatabasePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+              <Button Grid.Column="1"
+                      Content="Choose..."
+                      Command="{Binding ChooseDatabasePathCommand}" />
+            </Grid>
+          </StackPanel>
+
+          <StackPanel Spacing="5">
+            <TextBlock Classes="label"
+                       Text="Preprocessor" />
+            <ComboBox x:Name="PreprocessorComboBox"
+                      HorizontalAlignment="Left"
+                      MinWidth="280"
+                      ItemsSource="{Binding PreprocessorOptions}"
+                      SelectedIndex="{Binding PreprocessorSelectedIndex, Mode=TwoWay}" />
+          </StackPanel>
+
+          <CheckBox x:Name="ForceCleanCheckBox"
+                    IsChecked="{Binding ForceClean, Mode=TwoWay}"
+                    Content="Force-clean: discard the previous PhotoArchive database/output and preprocess again" />
+          <TextBlock Classes="warning"
+                     Text="Force-clean removes only PhotoArchive-managed output folders and the selected SQLite database. Original and cleaned folders must not overlap."
+                     TextWrapping="Wrap" />
+
+          <Button Content="Start"
+                  Classes="primary"
+                  Command="{Binding StartCommand}"
+                  HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <StackPanel IsVisible="{Binding IsProgressVisible}"
+                  Spacing="12">
+        <Border Classes="stageHeader">
+          <StackPanel Spacing="4">
+            <TextBlock Text="2. Progress"
+                       FontSize="22"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="Preprocessing is running. The current phase expands with detailed task progress while completed phases collapse into green status cards."
+                       TextWrapping="Wrap"
+                       Classes="secondary" />
+          </StackPanel>
+        </Border>
+
+        <Grid ColumnDefinitions="*,*,*,*"
+              ColumnSpacing="8">
+          <Border Classes="metric">
+            <StackPanel>
+              <TextBlock Text="{Binding TotalFilesText}"
+                         Classes="metricValue" />
+              <TextBlock Text="Total files"
+                         Classes="secondary" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="1"
+                  Classes="metric">
+            <StackPanel>
+              <TextBlock Text="{Binding TotalBytesText}"
+                         Classes="metricValue" />
+              <TextBlock Text="Total bytes"
+                         Classes="secondary" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2"
+                  Classes="metric">
+            <StackPanel>
+              <TextBlock Text="{Binding ElapsedText}"
+                         Classes="metricValue" />
+              <TextBlock Text="Elapsed time"
+                         Classes="secondary" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="3"
+                  Classes="metric">
+            <StackPanel>
+              <TextBlock Text="{Binding EtaText}"
+                         Classes="metricValue" />
+              <TextBlock Text="ETA"
+                         Classes="secondary" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <ItemsControl ItemsSource="{Binding ProgressItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <WrapPanel />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Border Classes="processCard"
+                      Classes.done="{Binding IsDone}"
+                      Classes.current="{Binding IsCurrent}"
+                      Classes.pending="{Binding IsPending}"
+                      Classes.failed="{Binding IsFailed}"
+                      Margin="0,0,8,8">
+                <TextBlock Text="{Binding Phase}"
+                           FontWeight="SemiBold"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           TextAlignment="Center" />
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Classes="processDetail">
+          <StackPanel Spacing="10">
+            <TextBlock Text="{Binding CurrentPhase}"
+                       FontWeight="SemiBold" />
+            <Grid>
+              <ProgressBar Value="{Binding CurrentPercentage}"
+                           Height="24" />
+              <TextBlock Text="{Binding CurrentPercentText}"
+                         HorizontalAlignment="Center"
+                         VerticalAlignment="Center"
+                         Foreground="White"
+                         FontWeight="SemiBold" />
+            </Grid>
+            <TextBlock Text="{Binding CurrentProgressText}"
+                       TextWrapping="Wrap" />
+            <TextBlock Text="{Binding CurrentDetail}"
+                       Classes="secondary"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+
+      <Border IsVisible="{Binding IsSummaryVisible}"
+              Classes="card">
+        <StackPanel Spacing="12">
+          <StackPanel Spacing="4">
+            <TextBlock Text="3. Summary"
+                       FontSize="22"
+                       FontWeight="SemiBold" />
+            <TextBlock Text="Directory setup completed. Review the run metrics, completed phases, archive counts, and saved paths before opening Home."
+                       TextWrapping="Wrap"
+                       Classes="secondary" />
+          </StackPanel>
+
+          <Grid ColumnDefinitions="*,*,*,*"
+                ColumnSpacing="8">
+            <Border Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding SummaryTotalFiles}"
+                           Classes="metricValue" />
+                <TextBlock Text="Total files"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding SummaryTotalBytes}"
+                           Classes="metricValue" />
+                <TextBlock Text="Total bytes"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding SummaryElapsedMetric}"
+                           Classes="metricValue" />
+                <TextBlock Text="Elapsed time"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="3"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="00:00"
+                           Classes="metricValue" />
+                <TextBlock Text="ETA"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <ItemsControl ItemsSource="{Binding ProgressItems}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="processCard"
+                        Classes.done="{Binding IsDone}"
+                        Classes.current="{Binding IsCurrent}"
+                        Classes.pending="{Binding IsPending}"
+                        Classes.failed="{Binding IsFailed}"
+                        Margin="0,0,8,8">
+                  <TextBlock Text="{Binding Phase}"
+                             FontWeight="SemiBold"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             TextAlignment="Center" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Grid ColumnDefinitions="*,*,*,*"
+                ColumnSpacing="8">
+            <Border Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding SummaryImages}"
+                           Classes="metricValue" />
+                <TextBlock Text="Images"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding SummaryVideos}"
+                           Classes="metricValue" />
+                <TextBlock Text="Videos"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding SummaryDuplicateCount}"
+                           Classes="metricValue" />
+                <TextBlock Text="Duplicates"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="3"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding SummaryUnsupportedCount}"
+                           Classes="metricValue" />
+                <TextBlock Text="Unsupported"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <Border Background="{StaticResource Brush.SubtleBackground}"
+                  BorderBrush="{StaticResource Brush.Border}"
+                  BorderThickness="1"
+                  CornerRadius="{StaticResource Radius.Card}"
+                  Padding="14">
+            <StackPanel Spacing="14">
+              <StackPanel Spacing="4">
+                <TextBlock Text="Run Details"
+                           FontSize="16"
+                           FontWeight="SemiBold" />
+                <TextBlock Text="These values are persisted in settings, manifests, operation logs, and the selected SQLite database."
+                           TextWrapping="Wrap"
+                           Classes="secondary" />
+              </StackPanel>
+              <Grid ColumnDefinitions="160,*"
+                    RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                    ColumnSpacing="12"
+                    RowSpacing="10">
+                <TextBlock Text="Preprocessor"
+                           Classes="label secondary" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding SummaryPreprocessor}"
+                           TextWrapping="Wrap" />
+                <TextBlock Grid.Row="1"
+                           Text="Original"
+                           Classes="label secondary" />
+                <TextBlock Grid.Row="1"
+                           Grid.Column="1"
+                           Text="{Binding SummaryOriginalFolderPath}"
+                           TextWrapping="Wrap" />
+                <TextBlock Grid.Row="2"
+                           Text="Cleaned folder"
+                           Classes="label secondary" />
+                <TextBlock Grid.Row="2"
+                           Grid.Column="1"
+                           Text="{Binding SummaryOutputFolderPath}"
+                           TextWrapping="Wrap" />
+                <TextBlock Grid.Row="3"
+                           Text="Database"
+                           Classes="label secondary" />
+                <TextBlock Grid.Row="3"
+                           Grid.Column="1"
+                           Text="{Binding SummaryDatabasePathValue}"
+                           TextWrapping="Wrap" />
+                <TextBlock Grid.Row="4"
+                           Text="Logs"
+                           Classes="label secondary" />
+                <TextBlock Grid.Row="4"
+                           Grid.Column="1"
+                           Text="{Binding SummaryLogDirectory}"
+                           TextWrapping="Wrap" />
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <Button Content="Open Home"
+                  Classes="primary"
+                  Command="{Binding OpenHomeCommand}"
+                  HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <Border IsVisible="{Binding IsErrorVisible}"
+              Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="Directory Setup Failed"
+                     FontSize="22"
+                     FontWeight="SemiBold" />
+          <TextBlock Text="A preprocessing phase failed after setup validation. Completed phases remain green, and the failed phase is marked red with the recorded error."
+                     TextWrapping="Wrap"
+                     Classes="secondary" />
+
+          <Grid ColumnDefinitions="*,*,*,*"
+                ColumnSpacing="8">
+            <Border Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding TotalFilesText}"
+                           Classes="metricValue" />
+                <TextBlock Text="Total files"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="1"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding TotalBytesText}"
+                           Classes="metricValue" />
+                <TextBlock Text="Total bytes"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="2"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding ElapsedText}"
+                           Classes="metricValue" />
+                <TextBlock Text="Elapsed time"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+            <Border Grid.Column="3"
+                    Classes="metric">
+              <StackPanel>
+                <TextBlock Text="{Binding EtaText}"
+                           Classes="metricValue" />
+                <TextBlock Text="ETA"
+                           Classes="secondary" />
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <ItemsControl ItemsSource="{Binding ProgressItems}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Classes="processCard"
+                        Classes.done="{Binding IsDone}"
+                        Classes.current="{Binding IsCurrent}"
+                        Classes.pending="{Binding IsPending}"
+                        Classes.failed="{Binding IsFailed}"
+                        Margin="0,0,8,8">
+                  <TextBlock Text="{Binding Phase}"
+                             FontWeight="SemiBold"
+                             HorizontalAlignment="Center"
+                             VerticalAlignment="Center"
+                             TextAlignment="Center" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <Border Classes="processDetail failed">
+            <StackPanel Spacing="10">
+              <TextBlock Text="{Binding FailurePhase}"
+                         FontWeight="SemiBold"
+                         Foreground="{StaticResource Brush.Error}" />
+              <Grid>
+                <ProgressBar Value="{Binding CurrentPercentage}"
+                             Height="24" />
+                <TextBlock Text="{Binding CurrentPercentText}"
+                           HorizontalAlignment="Center"
+                           VerticalAlignment="Center"
+                           Foreground="White"
+                           FontWeight="SemiBold" />
+              </Grid>
+              <TextBlock Text="{Binding FailureDetail}"
+                         TextWrapping="Wrap" />
+              <TextBlock Text="{Binding ErrorMessage}"
+                         Classes="error"
+                         TextWrapping="Wrap" />
+              <TextBlock Text="No silent overwrite was performed. Review the selected paths or rerun after correcting the reported issue."
+                         Classes="secondary"
+                         TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+
+          <Button Content="Back to Folders"
+                  Command="{Binding BackToFoldersCommand}"
+                  HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

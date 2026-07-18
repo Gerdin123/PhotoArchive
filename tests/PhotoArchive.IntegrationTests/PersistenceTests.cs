@@ -62,7 +62,11 @@ public sealed class PersistenceTests
                     IsDuplicate: false,
                     CanonicalSourcePath: null,
                     DuplicateGroupId: null,
-                    ExecutionResult: "Copied"),
+                    ExecutionResult: "Copied",
+                    CameraMake: "Canon",
+                    CameraModel: "EOS R6",
+                    Width: 6000,
+                    Height: 4000),
                 new PlannedFileOperation(
                     SourcePath: duplicatePath,
                     DestinationPath: Path.Combine(root, "output", "Duplicates", "2010-2019", "2010", "duplicate.jpg"),
@@ -98,6 +102,15 @@ public sealed class PersistenceTests
                 .Where(file => file.OriginalPath == duplicatePath)
                 .Select(file => file.Status)
                 .SingleAsync());
+            var canonicalId = await dbContext.ArchiveFiles
+                .Where(file => file.OriginalPath == canonicalPath)
+                .Select(file => file.Id)
+                .SingleAsync();
+            var metadata = await dbContext.PhotoMetadata.SingleAsync(row => row.ArchiveFileId == canonicalId);
+            Assert.Equal("Canon", metadata.CameraMake);
+            Assert.Equal("EOS R6", metadata.CameraModel);
+            Assert.Equal(6000, metadata.Width);
+            Assert.Equal(4000, metadata.Height);
         }
         finally
         {
