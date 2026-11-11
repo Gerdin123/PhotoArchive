@@ -1,0 +1,301 @@
+mod analysis;
+mod archive;
+mod manifest;
+mod thumbnails;
+
+use crate::manifest::{ExecutionResult, Manifest, ManifestSettings, SCHEMA_VERSION};
+use chrono::Utc;
+use std::env;
+use std::fs::File;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input]";
+
+struct Options {
+    input: PathBuf,
+    output: PathBuf,
+    execute: bool,
+    allow_output_inside_input: bool,
+    preview_replacing_output: bool,
+    manifest_path: Option<PathBuf>,
+    approved_plan: Option<PathBuf>,
+}
+
+fn main() -> ExitCode {
+    let args: Vec<_> = env::args_os().skip(1).collect();
+    if args.len() == 1 && args[0] == "--help" {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    let options = match parse(args) {
+        Ok(options) => options,
+        Err(error) => {
+            eprintln!("{error}\n{USAGE}");
+            return ExitCode::from(1);
+        }
+    };
+    match run(options) {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(3),
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::from(2)
+        }
+    }
+}
+
+fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
+    let mut input = None;
+    let mut output = None;
+    let mut manifest_path = None;
+    let mut approved_plan = None;
+    let mut execute = false;
+    let mut allow_output_inside_input = false;
+    let mut preview_replacing_output = false;
+    let mut arguments = args.into_iter();
+    while let Some(argument) = arguments.next() {
+        let flag = argument
+            .to_str()
+            .ok_or_else(|| invalid("Invalid option encoding."))?;
+        let option = match flag {
+            "--input" => &mut input,
+            "--output" => &mut output,
+            "--manifest" => &mut manifest_path,
+            "--approved-plan" => &mut approved_plan,
+            "--execute" if !execute => {
+                execute = true;
+                continue;
+            }
+            "--allow-output-inside-input" if !allow_output_inside_input => {
+                allow_output_inside_input = true;
+                continue;
+            }
+            "--preview-replacing-output" if !preview_replacing_output => {
+                preview_replacing_output = true;
+                continue;
+            }
+            _ => return Err(invalid(format!("Unknown or repeated option: {flag}"))),
+        };
+        if option.is_some() {
+            return Err(invalid(format!("Repeated option: {flag}")));
+        }
+        let value = arguments
+            .next()
+            .filter(|value| !value.is_empty() && !value.to_string_lossy().starts_with("--"))
+            .ok_or_else(|| invalid(format!("Option {flag} requires a path.")))?;
+        *option = Some(std::path::absolute(value)?);
+    }
+    if approved_plan.is_some() && !execute {
+        return Err(invalid("--approved-plan requires --execute."));
+    }
+    if preview_replacing_output && execute {
+        return Err(invalid(
+            "--preview-replacing-output is only available for a dry run.",
+        ));
+    }
+    Ok(Options {
+        input: input.ok_or_else(|| invalid("--input is required."))?,
+        output: output.ok_or_else(|| invalid("--output is required."))?,
+        execute,
+        allow_output_inside_input,
+        preview_replacing_output,
+        manifest_path,
+        approved_plan,
+    })
+}
+
+fn run(options: Options) -> Result<bool, Box<dyn std::error::Error>> {
+    archive::reject_links(&options.input)?;
+    if !options.input.is_dir() {
+        return Err(invalid(format!(
+            "Input directory does not exist: {}",
+            options.input.display()
+        ))
+        .into());
+    }
+    let input_key = analysis::path_key(&options.input);
+    let output_key = analysis::path_key(&options.output);
+    let output_inside_input = is_descendant(&output_key, &input_key);
+    if input_key == output_key || (output_inside_input && !options.allow_output_inside_input) {
+        return Err(invalid(
+            "Output path cannot be the input path or inside input without explicit approval.",
+        )
+        .into());
+    }
+
+    let run_timestamp = Utc::now();
+    let audit_directory = options.output.join("Manifests");
+    let run_name = format!(
+        "{}-{}",
+        run_timestamp.format("%Y%m%d-%H%M%S-%f"),
+        std::process::id()
+    );
+    let manifest_path = options
+        .manifest_path
+        .unwrap_or_else(|| audit_directory.join(format!("preprocessing-{run_name}.json")));
+    let operation_log = audit_directory.join(format!("operations-{run_name}.log"));
+    if manifest_path.parent() != Some(audit_directory.as_path())
+        || !manifest_path
+            .file_name()
+            .is_some_and(|value| value.to_string_lossy().starts_with("preprocessing-"))
+        || manifest_path
+            .extension()
+            .is_none_or(|value| value != "json")
+    {
+        return Err(invalid(
+            "The manifest path must be a preprocessing JSON file in the output Manifests folder.",
+        )
+        .into());
+    }
+    if manifest_path.exists() || operation_log.exists() {
+        return Err(invalid("A manifest or operation log already exists for this run.").into());
+    }
+
+    let paths = analysis::scan(
+        &options.input,
+        output_inside_input.then_some(options.output.as_path()),
+    )?;
+    let total = paths.len();
+    progress("Scanning", total, total, "Input scanned.");
+    let mut files = Vec::with_capacity(total);
+    for (index, path) in paths.into_iter().enumerate() {
+        files.push(analysis::analyze(path)?);
+        progress("Analyzing", index + 1, total, "File analyzed.");
+    }
+    progress("Planning", 0, 1, "Building the output plan.");
+    let files = archive::plan(files, &options.output);
+    let mut manifest = Manifest {
+        app_version: env!("CARGO_PKG_VERSION").to_owned(),
+        run_timestamp_utc: run_timestamp,
+        input_root: options.input,
+        output_root: options.output,
+        settings: ManifestSettings {
+            execute: options.execute,
+            allow_output_inside_input: options.allow_output_inside_input,
+        },
+        files,
+        schema_version: SCHEMA_VERSION,
+        execution_completed: false,
+    };
+
+    if let Some(approved) = options.approved_plan {
+        validate_approval(&approved, &manifest)?;
+    }
+    archive::validate_destinations(&manifest, options.preview_replacing_output)?;
+    progress("Planning", 1, 1, "Output plan validated.");
+
+    progress("Writing manifest", 0, 1, "Writing the pre-copy manifest.");
+    archive::write_manifest(&manifest_path, &manifest)?;
+    archive::write_log(&operation_log, &manifest)?;
+    progress("Writing manifest", 1, 1, "Pre-copy manifest written.");
+    if options.execute {
+        execute_plan(&mut manifest);
+        progress(
+            "Writing final manifest",
+            0,
+            1,
+            "Writing copy and thumbnail results.",
+        );
+        archive::write_manifest(&manifest_path, &manifest)?;
+        archive::write_log(&operation_log, &manifest)?;
+        progress(
+            "Writing final manifest",
+            1,
+            1,
+            "Copy and thumbnail results written.",
+        );
+    }
+
+    println!("Manifest:      {}", manifest_path.display());
+    println!("Operation log: {}", operation_log.display());
+    let failures: Vec<_> = manifest
+        .files
+        .iter()
+        .filter(|file| file.execution_result == ExecutionResult::Failed)
+        .collect();
+    if !failures.is_empty() {
+        eprintln!(
+            "Completed with {} failed operation(s). See the manifest and operation log.",
+            failures.len()
+        );
+        for file in failures.iter().take(10) {
+            eprintln!(
+                "{}: {}",
+                file.source_path.display(),
+                file.error.as_deref().unwrap_or("Copy failed.")
+            );
+        }
+    }
+    Ok(failures.is_empty())
+}
+
+fn is_descendant(candidate: &str, root: &str) -> bool {
+    candidate
+        .strip_prefix(root.trim_end_matches(['/', '\\']))
+        .is_some_and(|suffix| suffix.starts_with(['/', '\\']))
+}
+
+fn validate_approval(path: &Path, manifest: &Manifest) -> Result<(), Box<dyn std::error::Error>> {
+    let approved: Manifest = serde_json::from_reader(File::open(path)?)?;
+    if approved.schema_version != SCHEMA_VERSION
+        || approved.settings.execute
+        || approved.execution_completed
+        || approved.settings.allow_output_inside_input
+            != manifest.settings.allow_output_inside_input
+        || approved.input_root != manifest.input_root
+        || approved.output_root != manifest.output_root
+        || approved.files != manifest.files
+    {
+        return Err(invalid("The approved plan no longer matches the current files and destinations. Run another dry run.").into());
+    }
+    Ok(())
+}
+
+fn execute_plan(manifest: &mut Manifest) {
+    let total = manifest.files.len();
+    progress("Copying", 0, total, "Copying and verifying files.");
+    for (index, file) in manifest.files.iter_mut().enumerate() {
+        match archive::copy(file) {
+            Ok(()) => file.execution_result = ExecutionResult::Copied,
+            Err(error) => {
+                file.execution_result = ExecutionResult::Failed;
+                file.error = Some(error.to_string());
+            }
+        }
+        progress("Copying", index + 1, total, "Copy operation finished.");
+    }
+    if manifest
+        .files
+        .iter()
+        .all(|file| file.execution_result == ExecutionResult::Copied)
+    {
+        let media: Vec<_> = manifest
+            .files
+            .iter_mut()
+            .filter(|file| archive::is_media(file.media_kind))
+            .collect();
+        let count = media.len();
+        progress("Thumbnails", 0, count, "Generating thumbnails.");
+        for (index, file) in media.into_iter().enumerate() {
+            thumbnails::generate(file, &manifest.output_root);
+            progress(
+                "Thumbnails",
+                index + 1,
+                count,
+                "Thumbnail operation finished.",
+            );
+        }
+    }
+    manifest.execution_completed = true;
+}
+
+fn progress(phase: &str, processed: usize, total: usize, message: &str) {
+    println!("PROGRESS|{phase}|{processed}|{total}|{message}");
+    let _ = io::stdout().flush();
+}
+
+fn invalid(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, message.into())
+}
