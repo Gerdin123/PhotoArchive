@@ -507,6 +507,54 @@ public sealed class DirectorySetupAndPagingTests
     }
 
     [Fact]
+    public async Task PreprocessingThumbnailService_reuses_existing_deterministic_thumbnail()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-thumbnail-reuse-{Guid.NewGuid():N}");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        var sourcePath = Path.Combine(output, "Photos", "2010-2019", "2010", "20100102 - 1.jpg");
+        Directory.CreateDirectory(Path.GetDirectoryName(sourcePath)!);
+        WriteTestImage(sourcePath);
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            var existingThumbnailPath = Path.Combine(output, "Thumbnails", $"{fileId:N}.jpg");
+            Directory.CreateDirectory(Path.GetDirectoryName(existingThumbnailPath)!);
+            WriteTestImage(existingThumbnailPath);
+            var existingThumbnailWriteTime = File.GetLastWriteTimeUtc(existingThumbnailPath);
+
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                AddThumbnailCandidate(dbContext, fileId, sourcePath, "IMG_20100102.jpg", MediaKind.SupportedImage);
+                await dbContext.SaveChangesAsync();
+
+                await new PreprocessingThumbnailService().GenerateAsync(dbContext, output);
+            }
+
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await verification.ArchiveFiles.SingleAsync();
+            var metadata = await verification.PhotoMetadata.SingleAsync();
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.Equal(existingThumbnailPath, file.ThumbnailPath);
+            Assert.Equal(existingThumbnailWriteTime, File.GetLastWriteTimeUtc(existingThumbnailPath));
+            Assert.Matches("^#[0-9A-F]{6}$", metadata.AverageColorHex);
+            Assert.Matches("^[0-9A-F]{16}$", metadata.PerceptualHash);
+            Assert.Equal(0, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+            Assert.Equal(0, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Failed"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
     public async Task PhotoArchiveCli_execute_with_malformed_video_thumbnail_exits_zero_not_failed_operation_code()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-cli-video-thumbnail-{Guid.NewGuid():N}");
@@ -626,6 +674,74 @@ public sealed class DirectorySetupAndPagingTests
             Assert.True(File.Exists(file.ThumbnailPath));
             Assert.Matches("^#[0-9A-F]{6}$", metadata.AverageColorHex);
             Assert.Matches("^[0-9A-F]{16}$", metadata.PerceptualHash);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task DirectorySetupService_reuses_existing_thumbnails_when_opening_existing_database()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-thumbnail-reuse-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        var currentPath = Path.Combine(output, "Photos", "2010-2019", "2010", "20100102 - 1.jpg");
+        Directory.CreateDirectory(input);
+        Directory.CreateDirectory(Path.GetDirectoryName(currentPath)!);
+        WriteTestImage(currentPath);
+
+        try
+        {
+            var fileId = Guid.NewGuid();
+            var existingThumbnailPath = Path.Combine(output, "Thumbnails", $"{fileId:N}.jpg");
+            Directory.CreateDirectory(Path.GetDirectoryName(existingThumbnailPath)!);
+            WriteTestImage(existingThumbnailPath);
+            var existingThumbnailWriteTime = File.GetLastWriteTimeUtc(existingThumbnailPath);
+
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    Id = fileId,
+                    OriginalPath = Path.Combine(input, "IMG_20100102.jpg"),
+                    CurrentPath = currentPath,
+                    OriginalFileName = "IMG_20100102.jpg",
+                    Extension = ".jpg",
+                    FileSizeBytes = new FileInfo(currentPath).Length,
+                    Sha256Hash = "hash",
+                    MediaKind = MediaKind.SupportedImage,
+                    Status = ArchiveFileStatus.Processed,
+                    ThumbnailStatus = ThumbnailStatus.NotCreated
+                });
+                dbContext.PhotoMetadata.Add(new PhotoMetadata
+                {
+                    ArchiveFileId = fileId,
+                    InferredTakenDate = new DateTimeOffset(2010, 1, 2, 0, 0, 0, TimeSpan.Zero),
+                    DateConfidence = DateConfidence.High
+                });
+                await dbContext.SaveChangesAsync();
+            }
+
+            var result = await new DirectorySetupService().OpenOrPreprocessAsync(input, output, databasePath);
+
+            Assert.False(result.Preprocessed);
+            await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
+            var file = await verification.ArchiveFiles.SingleAsync();
+            var metadata = await verification.PhotoMetadata.SingleAsync();
+            Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
+            Assert.Equal(existingThumbnailPath, file.ThumbnailPath);
+            Assert.Equal(existingThumbnailWriteTime, File.GetLastWriteTimeUtc(existingThumbnailPath));
+            Assert.Matches("^#[0-9A-F]{6}$", metadata.AverageColorHex);
+            Assert.Matches("^[0-9A-F]{16}$", metadata.PerceptualHash);
+            Assert.Equal(0, await verification.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
         }
         finally
         {
@@ -957,6 +1073,9 @@ public sealed class DirectorySetupAndPagingTests
             Assert.Contains(reports, report => report.Phase == "Copying" && report.TotalFiles == 2);
             Assert.Contains(reports, report => report.Phase == "Writing final manifest" && report.Percentage == 100d);
             Assert.Contains(reports, report => report.Phase == "Importing" && report.Percentage == 100d);
+            Assert.True(
+                reports.FindIndex(report => report.Phase == "Thumbnails")
+                < reports.FindIndex(report => report.Phase == "Writing final manifest"));
             var complete = Assert.Single(reports, report => report.Phase == "Complete");
             Assert.Equal(2, complete.FilesFound);
             Assert.Equal(1, complete.FilesProcessed);

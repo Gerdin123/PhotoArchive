@@ -21,8 +21,9 @@ public sealed class SetupPageViewModel : ObservableViewModel
         "Planning",
         "Writing manifest",
         "Copying",
-        "Writing final manifest",
-        "Thumbnails"
+        "Importing",
+        "Thumbnails",
+        "Writing final manifest"
     ];
 
     private readonly DirectorySetupSettingsStore settingsStore;
@@ -702,11 +703,11 @@ public sealed class SetupPageViewModel : ObservableViewModel
             new("Planning", 0.005),
             new("Writing manifest", 0.005),
             new("Copying", copyWeight),
-            new("Writing final manifest", 0.005),
             new("Importing", 0.005)
         };
         var thumbnailWeight = Math.Max(0.25, 1d - fixedWeights.Sum(item => item.Weight));
         fixedWeights.Add(new PhaseWeight("Thumbnails", thumbnailWeight));
+        fixedWeights.Add(new PhaseWeight("Writing final manifest", 0.005));
         var totalWeight = fixedWeights.Sum(item => item.Weight);
         return fixedWeights
             .Select(item => item with { Weight = item.Weight / totalWeight })

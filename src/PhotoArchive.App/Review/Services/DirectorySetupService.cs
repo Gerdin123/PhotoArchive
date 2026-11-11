@@ -215,15 +215,11 @@ public sealed class DirectorySetupService
             .Where(metadata => supportedFileIds.Contains(metadata.ArchiveFileId))
             .ToDictionaryAsync(metadata => metadata.ArchiveFileId, cancellationToken);
         await BackfillCameraMetadataAsync(supportedFiles, metadataByFileId, dbContext, cancellationToken);
+        var thumbnailService = new AvaloniaThumbnailService();
+        var thumbnailRoot = Path.Combine(outputRoot, "Thumbnails");
+        await ReuseExistingThumbnailsAsync(dbContext, supportedFiles, metadataByFileId, thumbnailRoot, thumbnailService, cancellationToken);
         var candidates = supportedFiles
-            .Where(file => file.ThumbnailStatus != ThumbnailStatus.Generated
-                || string.IsNullOrWhiteSpace(file.ThumbnailPath)
-                || !File.Exists(file.ThumbnailPath)
-                || !metadataByFileId.TryGetValue(file.Id, out var metadata)
-                || string.IsNullOrWhiteSpace(metadata.AverageColorHex)
-                || string.IsNullOrWhiteSpace(metadata.PerceptualHash)
-                || metadata.Width is null
-                || metadata.Height is null)
+            .Where(file => !HasExistingThumbnail(file, thumbnailRoot))
             .ToList();
 
         if (candidates.Count == 0)
@@ -231,8 +227,6 @@ public sealed class DirectorySetupService
             return;
         }
 
-        var thumbnailService = new AvaloniaThumbnailService();
-        var thumbnailRoot = Path.Combine(outputRoot, "Thumbnails");
         for (var index = 0; index < candidates.Count; index++)
         {
             var file = candidates[index];
@@ -361,6 +355,82 @@ public sealed class DirectorySetupService
         {
             await dbContext.SaveChangesAsync(cancellationToken);
         }
+    }
+
+    private static async Task ReuseExistingThumbnailsAsync(
+        PhotoArchiveDbContext dbContext,
+        IReadOnlyList<ArchiveFile> supportedFiles,
+        IReadOnlyDictionary<Guid, PhotoMetadata> metadataByFileId,
+        string thumbnailRoot,
+        AvaloniaThumbnailService thumbnailService,
+        CancellationToken cancellationToken)
+    {
+        var changed = false;
+
+        foreach (var file in supportedFiles)
+        {
+            var thumbnailPath = ResolveExistingThumbnailPath(file, thumbnailRoot);
+            if (thumbnailPath is null)
+            {
+                continue;
+            }
+
+            if (file.ThumbnailStatus != ThumbnailStatus.Generated || file.ThumbnailPath != thumbnailPath)
+            {
+                file.ThumbnailPath = thumbnailPath;
+                file.ThumbnailStatus = ThumbnailStatus.Generated;
+                changed = true;
+            }
+
+            if (!metadataByFileId.TryGetValue(file.Id, out var metadata) || HasVisualMetadata(metadata))
+            {
+                continue;
+            }
+
+            try
+            {
+                var analysis = await thumbnailService.AnalyzeExistingImageAsync(thumbnailPath, cancellationToken);
+                metadata.AverageColorHex = analysis.AverageColorHex;
+                metadata.PerceptualHash = analysis.PerceptualHash;
+                metadata.Width ??= analysis.Width;
+                metadata.Height ??= analysis.Height;
+                changed = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _ = ex;
+                // Keep the existing thumbnail and avoid regenerating source media solely for optional visual metadata.
+            }
+        }
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static bool HasExistingThumbnail(ArchiveFile file, string thumbnailRoot)
+    {
+        return ResolveExistingThumbnailPath(file, thumbnailRoot) is not null;
+    }
+
+    private static string? ResolveExistingThumbnailPath(ArchiveFile file, string thumbnailRoot)
+    {
+        if (!string.IsNullOrWhiteSpace(file.ThumbnailPath) && File.Exists(file.ThumbnailPath))
+        {
+            return file.ThumbnailPath;
+        }
+
+        var deterministicPath = Path.Combine(thumbnailRoot, $"{file.Id:N}.jpg");
+        return File.Exists(deterministicPath) ? deterministicPath : null;
+    }
+
+    private static bool HasVisualMetadata(PhotoMetadata metadata)
+    {
+        return !string.IsNullOrWhiteSpace(metadata.AverageColorHex)
+            && !string.IsNullOrWhiteSpace(metadata.PerceptualHash)
+            && metadata.Width is not null
+            && metadata.Height is not null;
     }
 
     private void ForceClean(string outputRoot, string databasePath)

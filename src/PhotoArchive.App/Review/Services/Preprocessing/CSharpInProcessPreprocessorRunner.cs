@@ -103,23 +103,35 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
             request.CancellationToken);
         plan = plan with { Operations = executedOperations };
 
-        Report(request, "Writing final manifest", "Writing post-copy manifest and operation log...", allFiles.Count, 0, 1, totalBytes);
-        await new PreprocessingManifestWriter().WriteAsync(plan, request.CancellationToken);
-        await new OperationLogWriter().WriteAsync(plan, request.CancellationToken);
-        Report(request, "Writing final manifest", "Post-copy manifest and operation log written.", allFiles.Count, 1, 1, totalBytes);
-
         await using var dbContext = PhotoArchiveDbContextFactory.Create(request.DatabasePath);
         await dbContext.Database.MigrateAsync(request.CancellationToken);
         Report(request, "Importing", "Importing preprocessing results into database...", allFiles.Count, 0, 1, totalBytes);
         await new PreprocessingPlanImporter().ImportAsync(dbContext, plan, request.CancellationToken);
         Report(request, "Importing", "Preprocessing results imported into database.", allFiles.Count, 1, 1, totalBytes);
 
-        await GenerateThumbnailsAsync(
-            dbContext,
-            request,
-            allFiles.Count,
-            totalFiles,
-            totalBytes);
+        var failedOperations = plan.Operations
+            .Where(operation => operation.ExecutionResult == "Failed")
+            .ToList();
+        if (failedOperations.Count == 0)
+        {
+            await GenerateThumbnailsAsync(
+                dbContext,
+                request,
+                allFiles.Count,
+                totalFiles,
+                totalBytes);
+        }
+
+        Report(request, "Writing final manifest", "Writing post-thumbnail manifest and operation log...", allFiles.Count, 0, 1, totalBytes);
+        await new PreprocessingManifestWriter().WriteAsync(plan, dbContext, request.CancellationToken);
+        await new OperationLogWriter().WriteAsync(plan, request.CancellationToken);
+        Report(request, "Writing final manifest", "Post-thumbnail manifest and operation log written.", allFiles.Count, 1, 1, totalBytes);
+
+        if (failedOperations.Count > 0)
+        {
+            throw new InvalidOperationException($"Completed with {failedOperations.Count} failed operation(s). Skipping thumbnail generation. See operation log.");
+        }
+
         logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Directory preprocessed with {analyzedFiles.Count} file(s).");
         return new PreprocessorRunResult(
             request.DatabasePath,
@@ -147,19 +159,13 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
             .Where(metadata => supportedFileIds.Contains(metadata.ArchiveFileId))
             .ToDictionaryAsync(metadata => metadata.ArchiveFileId, request.CancellationToken);
         await BackfillCameraMetadataAsync(supportedFiles, metadataByFileId, dbContext, request.CancellationToken);
-        var candidates = supportedFiles
-            .Where(file => file.ThumbnailStatus != ThumbnailStatus.Generated
-                || string.IsNullOrWhiteSpace(file.ThumbnailPath)
-                || !File.Exists(file.ThumbnailPath)
-                || !metadataByFileId.TryGetValue(file.Id, out var metadata)
-                || string.IsNullOrWhiteSpace(metadata.AverageColorHex)
-                || string.IsNullOrWhiteSpace(metadata.PerceptualHash)
-                || metadata.Width is null
-                || metadata.Height is null)
-            .ToList();
-
         var thumbnailService = new AvaloniaThumbnailService();
         var thumbnailRoot = Path.Combine(request.OutputRoot, "Thumbnails");
+        await ReuseExistingThumbnailsAsync(dbContext, supportedFiles, metadataByFileId, thumbnailRoot, thumbnailService, request.CancellationToken);
+        var candidates = supportedFiles
+            .Where(file => !HasExistingThumbnail(file, thumbnailRoot))
+            .ToList();
+
         for (var index = 0; index < candidates.Count; index++)
         {
             var file = candidates[index];
@@ -228,6 +234,82 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         {
             logger.Warning(nameof(CSharpInProcessPreprocessorRunner), $"Could not persist thumbnail failure for '{sourcePath}': {ex.Message}");
         }
+    }
+
+    private static async Task ReuseExistingThumbnailsAsync(
+        PhotoArchiveDbContext dbContext,
+        IReadOnlyList<ArchiveFile> supportedFiles,
+        IReadOnlyDictionary<Guid, PhotoMetadata> metadataByFileId,
+        string thumbnailRoot,
+        AvaloniaThumbnailService thumbnailService,
+        CancellationToken cancellationToken)
+    {
+        var changed = false;
+
+        foreach (var file in supportedFiles)
+        {
+            var thumbnailPath = ResolveExistingThumbnailPath(file, thumbnailRoot);
+            if (thumbnailPath is null)
+            {
+                continue;
+            }
+
+            if (file.ThumbnailStatus != ThumbnailStatus.Generated || file.ThumbnailPath != thumbnailPath)
+            {
+                file.ThumbnailPath = thumbnailPath;
+                file.ThumbnailStatus = ThumbnailStatus.Generated;
+                changed = true;
+            }
+
+            if (!metadataByFileId.TryGetValue(file.Id, out var metadata) || HasVisualMetadata(metadata))
+            {
+                continue;
+            }
+
+            try
+            {
+                var analysis = await thumbnailService.AnalyzeExistingImageAsync(thumbnailPath, cancellationToken);
+                metadata.AverageColorHex = analysis.AverageColorHex;
+                metadata.PerceptualHash = analysis.PerceptualHash;
+                metadata.Width ??= analysis.Width;
+                metadata.Height ??= analysis.Height;
+                changed = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _ = ex;
+                // Existing thumbnails are enough to avoid regenerating source media.
+            }
+        }
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static bool HasExistingThumbnail(ArchiveFile file, string thumbnailRoot)
+    {
+        return ResolveExistingThumbnailPath(file, thumbnailRoot) is not null;
+    }
+
+    private static string? ResolveExistingThumbnailPath(ArchiveFile file, string thumbnailRoot)
+    {
+        if (!string.IsNullOrWhiteSpace(file.ThumbnailPath) && File.Exists(file.ThumbnailPath))
+        {
+            return file.ThumbnailPath;
+        }
+
+        var deterministicPath = Path.Combine(thumbnailRoot, $"{file.Id:N}.jpg");
+        return File.Exists(deterministicPath) ? deterministicPath : null;
+    }
+
+    private static bool HasVisualMetadata(PhotoMetadata metadata)
+    {
+        return !string.IsNullOrWhiteSpace(metadata.AverageColorHex)
+            && !string.IsNullOrWhiteSpace(metadata.PerceptualHash)
+            && metadata.Width is not null
+            && metadata.Height is not null;
     }
 
     private static async Task BackfillCameraMetadataAsync(

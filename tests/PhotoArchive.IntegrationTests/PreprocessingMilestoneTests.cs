@@ -2,6 +2,9 @@ using PhotoArchive.Core.Domain;
 using PhotoArchive.Core.Preprocessing;
 using PhotoArchive.Infrastructure;
 using PhotoArchive.Infrastructure.Manifest;
+using PhotoArchive.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Data.Sqlite;
 using System.Text.Json;
 
 namespace PhotoArchive.IntegrationTests;
@@ -48,6 +51,7 @@ public sealed class PreprocessingMilestoneTests
         }
         finally
         {
+            SqliteConnection.ClearAllPools();
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
@@ -95,9 +99,12 @@ public sealed class PreprocessingMilestoneTests
             Assert.Equal("High", file.GetProperty("DateConfidence").GetString());
             Assert.EndsWith(Path.Combine("Photos", "1990-1999", "1999", "19991231 - 1.jpg"), file.GetProperty("PlannedDestination").GetString());
             Assert.Equal("Planned", file.GetProperty("ExecutionResult").GetString());
+            Assert.Equal(JsonValueKind.Null, file.GetProperty("ThumbnailPath").ValueKind);
+            Assert.Equal(JsonValueKind.Null, file.GetProperty("ThumbnailStatus").ValueKind);
         }
         finally
         {
+            SqliteConnection.ClearAllPools();
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);
@@ -169,7 +176,9 @@ public sealed class PreprocessingMilestoneTests
       "DuplicateGroupId": null,
       "CanonicalSourcePath": null,
       "ExecutionResult": "Planned",
-      "Error": null
+      "Error": null,
+      "ThumbnailPath": null,
+      "ThumbnailStatus": null
     },
     {
       "SourcePath": "<root>/input/copy.jpg",
@@ -183,7 +192,9 @@ public sealed class PreprocessingMilestoneTests
       "DuplicateGroupId": "hash-canonical",
       "CanonicalSourcePath": "<root>/input/photo.jpg",
       "ExecutionResult": "Planned",
-      "Error": null
+      "Error": null,
+      "ThumbnailPath": null,
+      "ThumbnailStatus": null
     }
   ]
 }
@@ -193,6 +204,74 @@ public sealed class PreprocessingMilestoneTests
         }
         finally
         {
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task Final_manifest_can_include_database_thumbnail_state()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-manifest-thumbnails-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(input);
+
+        try
+        {
+            var source = Path.Combine(input, "IMG_20100102.jpg");
+            var thumbnailPath = Path.Combine(output, "Thumbnails", "thumb.jpg");
+            await File.WriteAllBytesAsync(source, [0xff, 0xd8, 0xff, 0x01]);
+            var plan = new OutputPlan(
+                new PreprocessingSettings(input, output, Execute: true),
+                new DateTimeOffset(2026, 6, 18, 12, 0, 0, TimeSpan.Zero),
+                [
+                    new PlannedFileOperation(
+                        SourcePath: source,
+                        DestinationPath: Path.Combine(output, "Photos", "2010-2019", "2010", "20100102 - 1.jpg"),
+                        MediaKind: MediaKind.SupportedImage,
+                        Sha256Hash: "hash",
+                        InferredTakenDate: new DateTimeOffset(2010, 1, 2, 0, 0, 0, TimeSpan.Zero),
+                        DateConfidence: DateConfidence.High,
+                        DateSource: "EXIF:DateTimeOriginal",
+                        IsDuplicate: false,
+                        CanonicalSourcePath: null,
+                        DuplicateGroupId: null,
+                        ExecutionResult: "Copied")
+                ]);
+
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.Add(new ArchiveFile
+                {
+                    OriginalPath = source,
+                    CurrentPath = plan.Operations[0].DestinationPath,
+                    OriginalFileName = Path.GetFileName(source),
+                    Extension = ".jpg",
+                    FileSizeBytes = 4,
+                    Sha256Hash = "hash",
+                    MediaKind = MediaKind.SupportedImage,
+                    Status = ArchiveFileStatus.Processed,
+                    ThumbnailPath = thumbnailPath,
+                    ThumbnailStatus = ThumbnailStatus.Generated
+                });
+                await dbContext.SaveChangesAsync();
+
+                var manifestPath = await new PreprocessingManifestWriter().WriteAsync(plan, dbContext);
+                using var document = JsonDocument.Parse(await File.ReadAllTextAsync(manifestPath));
+                var file = document.RootElement.GetProperty("Files")[0];
+
+                Assert.Equal(thumbnailPath, file.GetProperty("ThumbnailPath").GetString());
+                Assert.Equal("Generated", file.GetProperty("ThumbnailStatus").GetString());
+            }
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);

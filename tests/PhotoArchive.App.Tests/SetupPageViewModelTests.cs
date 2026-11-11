@@ -36,6 +36,14 @@ public sealed class SetupPageViewModelTests
     }
 
     [Fact]
+    public void SetupPageViewModel_progress_places_thumbnails_before_final_manifest()
+    {
+        Assert.True(
+            Array.IndexOf(SetupPageViewModel.ProgressPhases, "Thumbnails")
+            < Array.IndexOf(SetupPageViewModel.ProgressPhases, "Writing final manifest"));
+    }
+
+    [Fact]
     public void SetupPageViewModel_tracks_mockup_progress_metrics_and_failure_state_without_controls()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-progress-vm-{Guid.NewGuid():N}");

@@ -14,4 +14,6 @@ public sealed record ManifestFileRecord(
     string? DuplicateGroupId,
     string? CanonicalSourcePath,
     string ExecutionResult,
-    string? Error);
+    string? Error,
+    string? ThumbnailPath = null,
+    ThumbnailStatus? ThumbnailStatus = null);

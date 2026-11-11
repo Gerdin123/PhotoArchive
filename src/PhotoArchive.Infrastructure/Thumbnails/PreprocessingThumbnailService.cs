@@ -30,18 +30,12 @@ public sealed class PreprocessingThumbnailService
         var metadataByFileId = await dbContext.PhotoMetadata
             .Where(metadata => supportedFileIds.Contains(metadata.ArchiveFileId))
             .ToDictionaryAsync(metadata => metadata.ArchiveFileId, cancellationToken);
+        var thumbnailRoot = Path.Combine(outputRoot, "Thumbnails");
+        await ReuseExistingThumbnailsAsync(dbContext, supportedFiles, metadataByFileId, thumbnailRoot, cancellationToken);
         var candidates = supportedFiles
-            .Where(file => file.ThumbnailStatus != ThumbnailStatus.Generated
-                || string.IsNullOrWhiteSpace(file.ThumbnailPath)
-                || !File.Exists(file.ThumbnailPath)
-                || !metadataByFileId.TryGetValue(file.Id, out var metadata)
-                || string.IsNullOrWhiteSpace(metadata.AverageColorHex)
-                || string.IsNullOrWhiteSpace(metadata.PerceptualHash)
-                || metadata.Width is null
-                || metadata.Height is null)
+            .Where(file => !HasExistingThumbnail(file, thumbnailRoot))
             .ToList();
 
-        var thumbnailRoot = Path.Combine(outputRoot, "Thumbnails");
         for (var index = 0; index < candidates.Count; index++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -80,6 +74,82 @@ public sealed class PreprocessingThumbnailService
         }
 
         progress?.Invoke(new ThumbnailGenerationProgress(candidates.Count, candidates.Count, null));
+    }
+
+    private static async Task ReuseExistingThumbnailsAsync(
+        PhotoArchiveDbContext dbContext,
+        IReadOnlyList<ArchiveFile> supportedFiles,
+        IReadOnlyDictionary<Guid, PhotoMetadata> metadataByFileId,
+        string thumbnailRoot,
+        CancellationToken cancellationToken)
+    {
+        var changed = false;
+
+        foreach (var file in supportedFiles)
+        {
+            var thumbnailPath = ResolveExistingThumbnailPath(file, thumbnailRoot);
+            if (thumbnailPath is null)
+            {
+                continue;
+            }
+
+            if (file.ThumbnailStatus != ThumbnailStatus.Generated || file.ThumbnailPath != thumbnailPath)
+            {
+                file.ThumbnailPath = thumbnailPath;
+                file.ThumbnailStatus = ThumbnailStatus.Generated;
+                changed = true;
+            }
+
+            if (!metadataByFileId.TryGetValue(file.Id, out var metadata) || HasVisualMetadata(metadata))
+            {
+                continue;
+            }
+
+            try
+            {
+                using var bitmap = DecodeRaw(thumbnailPath).Bitmap;
+                var analysis = AnalyzeBitmap(thumbnailPath, bitmap);
+                metadata.AverageColorHex = analysis.AverageColorHex;
+                metadata.PerceptualHash = analysis.PerceptualHash;
+                metadata.Width ??= analysis.Width;
+                metadata.Height ??= analysis.Height;
+                changed = true;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _ = ex;
+                // Existing thumbnails are enough to avoid regenerating source media.
+            }
+        }
+
+        if (changed)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    private static bool HasExistingThumbnail(ArchiveFile file, string thumbnailRoot)
+    {
+        return ResolveExistingThumbnailPath(file, thumbnailRoot) is not null;
+    }
+
+    private static string? ResolveExistingThumbnailPath(ArchiveFile file, string thumbnailRoot)
+    {
+        if (!string.IsNullOrWhiteSpace(file.ThumbnailPath) && File.Exists(file.ThumbnailPath))
+        {
+            return file.ThumbnailPath;
+        }
+
+        var deterministicPath = Path.Combine(thumbnailRoot, $"{file.Id:N}.jpg");
+        return File.Exists(deterministicPath) ? deterministicPath : null;
+    }
+
+    private static bool HasVisualMetadata(PhotoMetadata metadata)
+    {
+        return !string.IsNullOrWhiteSpace(metadata.AverageColorHex)
+            && !string.IsNullOrWhiteSpace(metadata.PerceptualHash)
+            && metadata.Width is not null
+            && metadata.Height is not null;
     }
 
     private static async Task RecordThumbnailFailureAsync(

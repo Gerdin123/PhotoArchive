@@ -138,12 +138,8 @@ if (settings.Execute)
             "Copying",
             operationProgress.CompletedOperations,
             operationProgress.TotalOperations,
-            $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s)."));
+                $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s)."));
     plan = plan with { Operations = executedOperations };
-    ReportProgress("Writing final manifest", 0, 1, "Writing post-copy manifest and operation log...");
-    manifestPath = await manifestWriter.WriteAsync(plan);
-    operationLogPath = await operationLogWriter.WriteAsync(plan);
-    ReportProgress("Writing final manifest", 1, 1, "Post-copy manifest and operation log written.");
 }
 
 if (!string.IsNullOrWhiteSpace(options.DatabasePath))
@@ -164,6 +160,14 @@ if (!string.IsNullOrWhiteSpace(options.DatabasePath))
         .ToList();
     if (failedOperations.Count > 0)
     {
+        if (settings.Execute)
+        {
+            ReportProgress("Writing final manifest", 0, 1, "Writing post-copy manifest and operation log...");
+            manifestPath = await manifestWriter.WriteAsync(plan, dbContext);
+            operationLogPath = await operationLogWriter.WriteAsync(plan);
+            ReportProgress("Writing final manifest", 1, 1, "Post-copy manifest and operation log written.");
+        }
+
         PrintRunSummary();
         Console.Error.WriteLine($"Completed with {failedOperations.Count} failed operation(s). Skipping thumbnail generation. See operation log.");
         foreach (var failedOperation in failedOperations.Take(10))
@@ -186,7 +190,19 @@ if (!string.IsNullOrWhiteSpace(options.DatabasePath))
                 thumbnailProgress.CurrentFileName is null
                     ? $"Processed thumbnail generation for {thumbnailProgress.TotalFiles} supported media file(s)."
                     : $"Generated {thumbnailProgress.CompletedFiles} of {thumbnailProgress.TotalFiles} thumbnail(s): {thumbnailProgress.CurrentFileName}"));
+
+        ReportProgress("Writing final manifest", 0, 1, "Writing post-thumbnail manifest and operation log...");
+        manifestPath = await manifestWriter.WriteAsync(plan, dbContext);
+        operationLogPath = await operationLogWriter.WriteAsync(plan);
+        ReportProgress("Writing final manifest", 1, 1, "Post-thumbnail manifest and operation log written.");
     }
+}
+else if (settings.Execute)
+{
+    ReportProgress("Writing final manifest", 0, 1, "Writing post-copy manifest and operation log...");
+    manifestPath = await manifestWriter.WriteAsync(plan);
+    operationLogPath = await operationLogWriter.WriteAsync(plan);
+    ReportProgress("Writing final manifest", 1, 1, "Post-copy manifest and operation log written.");
 }
 
 var remainingFailedOperations = plan.Operations
