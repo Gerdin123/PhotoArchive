@@ -17,9 +17,15 @@ TaskScheduler.UnobservedTaskException += (_, eventArgs) =>
     Console.Error.WriteLine(eventArgs.Exception);
 };
 
-var options = CliOptions.Parse(args);
-if (options is null)
+if (args is ["--help"])
 {
+    CliOptions.PrintUsage();
+    return 0;
+}
+
+if (!CliOptions.TryParse(args, out var options, out var argumentError))
+{
+    Console.Error.WriteLine(argumentError);
     CliOptions.PrintUsage();
     return 1;
 }
@@ -111,7 +117,20 @@ await foreach (var scannedFile in scanner.ScanAsync(settings.InputRoot))
 ReportProgress("Planning", 0, 1, "Building deterministic output plan...");
 var run = new PreprocessingRun(settings, runStartedAtUtc, analyzedFiles);
 var plan = planner.CreatePlan(run);
-var validationErrors = validator.Validate(plan);
+if (options.ApprovedPlanPath is not null)
+{
+    try
+    {
+        await PreprocessingPlanApproval.ValidateAsync(options.ApprovedPlanPath, plan);
+    }
+    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
+    {
+        Console.Error.WriteLine(exception.Message);
+        return 2;
+    }
+}
+
+var validationErrors = validator.Validate(plan, options.PreviewReplacingOutput);
 if (validationErrors.Count > 0)
 {
     Console.Error.WriteLine("Plan validation failed:");
@@ -125,7 +144,13 @@ if (validationErrors.Count > 0)
 ReportProgress("Planning", 1, 1, "Output plan validated.");
 
 ReportProgress("Writing manifest", 0, 1, "Writing pre-copy manifest and operation log...");
-var manifestPath = await manifestWriter.WriteAsync(plan);
+if (options.ManifestPath is not null && File.Exists(options.ManifestPath))
+{
+    Console.Error.WriteLine($"Manifest already exists: {options.ManifestPath}");
+    return 2;
+}
+
+var manifestPath = await manifestWriter.WriteAsync(plan, manifestPath: options.ManifestPath);
 var operationLogPath = await operationLogWriter.WriteAsync(plan);
 ReportProgress("Writing manifest", 1, 1, "Pre-copy manifest and operation log written.");
 
@@ -139,7 +164,22 @@ if (settings.Execute)
             operationProgress.CompletedOperations,
             operationProgress.TotalOperations,
                 $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s)."));
-    plan = plan with { Operations = executedOperations };
+    plan = plan with { Operations = executedOperations, ExecutionCompleted = true };
+    manifestPath = await manifestWriter.WriteAsync(plan, manifestPath: manifestPath);
+    operationLogPath = await operationLogWriter.WriteAsync(plan);
+}
+
+var failedOperations = plan.Operations.Where(operation => operation.ExecutionResult == "Failed").ToList();
+if (failedOperations.Count > 0)
+{
+    PrintRunSummary();
+    Console.Error.WriteLine($"Completed with {failedOperations.Count} failed operation(s). See operation log.");
+    foreach (var failedOperation in failedOperations.Take(10))
+    {
+        Console.Error.WriteLine($"- {failedOperation.SourcePath} -> {failedOperation.DestinationPath}: {failedOperation.ErrorMessage ?? "failed"}");
+    }
+
+    return 3;
 }
 
 if (!string.IsNullOrWhiteSpace(options.DatabasePath))
@@ -155,29 +195,6 @@ if (!string.IsNullOrWhiteSpace(options.DatabasePath))
     Console.WriteLine($"DB duplicates: {importResult.DuplicateGroups}");
     Console.WriteLine($"DB operations: {importResult.OperationLogs}");
 
-    var failedOperations = plan.Operations
-        .Where(operation => operation.ExecutionResult == "Failed")
-        .ToList();
-    if (failedOperations.Count > 0)
-    {
-        if (settings.Execute)
-        {
-            ReportProgress("Writing final manifest", 0, 1, "Writing post-copy manifest and operation log...");
-            manifestPath = await manifestWriter.WriteAsync(plan, dbContext);
-            operationLogPath = await operationLogWriter.WriteAsync(plan);
-            ReportProgress("Writing final manifest", 1, 1, "Post-copy manifest and operation log written.");
-        }
-
-        PrintRunSummary();
-        Console.Error.WriteLine($"Completed with {failedOperations.Count} failed operation(s). Skipping thumbnail generation. See operation log.");
-        foreach (var failedOperation in failedOperations.Take(10))
-        {
-            Console.Error.WriteLine($"- {failedOperation.SourcePath} -> {failedOperation.DestinationPath}: {failedOperation.ErrorMessage ?? "failed"}");
-        }
-
-        return 3;
-    }
-
     if (settings.Execute)
     {
         await new PreprocessingThumbnailService().GenerateAsync(
@@ -192,32 +209,13 @@ if (!string.IsNullOrWhiteSpace(options.DatabasePath))
                     : $"Generated {thumbnailProgress.CompletedFiles} of {thumbnailProgress.TotalFiles} thumbnail(s): {thumbnailProgress.CurrentFileName}"));
 
         ReportProgress("Writing final manifest", 0, 1, "Writing post-thumbnail manifest and operation log...");
-        manifestPath = await manifestWriter.WriteAsync(plan, dbContext);
-        operationLogPath = await operationLogWriter.WriteAsync(plan);
+        manifestPath = await manifestWriter.WriteAsync(plan, dbContext, manifestPath: manifestPath);
         ReportProgress("Writing final manifest", 1, 1, "Post-thumbnail manifest and operation log written.");
     }
 }
 else if (settings.Execute)
 {
-    ReportProgress("Writing final manifest", 0, 1, "Writing post-copy manifest and operation log...");
-    manifestPath = await manifestWriter.WriteAsync(plan);
-    operationLogPath = await operationLogWriter.WriteAsync(plan);
     ReportProgress("Writing final manifest", 1, 1, "Post-copy manifest and operation log written.");
-}
-
-var remainingFailedOperations = plan.Operations
-    .Where(operation => operation.ExecutionResult == "Failed")
-    .ToList();
-if (remainingFailedOperations.Count > 0)
-{
-    PrintRunSummary();
-    Console.Error.WriteLine($"Completed with {remainingFailedOperations.Count} failed operation(s). See operation log.");
-    foreach (var failedOperation in remainingFailedOperations.Take(10))
-    {
-        Console.Error.WriteLine($"- {failedOperation.SourcePath} -> {failedOperation.DestinationPath}: {failedOperation.ErrorMessage ?? "failed"}");
-    }
-
-    return 3;
 }
 
 PrintRunSummary();
@@ -244,82 +242,4 @@ static string EscapeProgressField(string value)
         .Replace("|", "\\|", StringComparison.Ordinal)
         .Replace("\r", "\\r", StringComparison.Ordinal)
         .Replace("\n", "\\n", StringComparison.Ordinal);
-}
-
-internal sealed record CliOptions(
-    string InputRoot,
-    string OutputRoot,
-    bool Execute,
-    bool AllowOutputInsideInput,
-    string? DatabasePath,
-    bool WriteMetadata,
-    bool WriteAllMetadata)
-{
-    public static CliOptions? Parse(string[] args)
-    {
-        var input = GetOption(args, "--input");
-        var output = GetOption(args, "--output");
-        var databasePath = GetOption(args, "--db");
-        var positional = args.Where(arg => !arg.StartsWith("--", StringComparison.Ordinal)).ToList();
-        var writeMetadata = HasFlag(args, "--write-metadata");
-
-        input ??= positional.Count > 0 ? positional[0] : null;
-        if (string.IsNullOrWhiteSpace(input) && !writeMetadata)
-        {
-            return null;
-        }
-
-        output ??= positional.Count > 1 ? positional[1] : CreateDefaultOutputRoot(input ?? ".");
-
-        return new CliOptions(
-            InputRoot: input ?? ".",
-            OutputRoot: output,
-            Execute: HasFlag(args, "--execute"),
-            AllowOutputInsideInput: HasFlag(args, "--allow-output-inside-input"),
-            DatabasePath: databasePath,
-            WriteMetadata: writeMetadata,
-            WriteAllMetadata: HasFlag(args, "--write-all-metadata"));
-    }
-
-    public static void PrintUsage()
-    {
-        Console.WriteLine("Usage:");
-        Console.WriteLine("  PhotoArchive.Cli --input <folder> [--output <folder>] [--db <sqlite-file>] [--execute]");
-        Console.WriteLine("  PhotoArchive.Cli --write-metadata --db <sqlite-file> [--write-all-metadata]");
-        Console.WriteLine();
-        Console.WriteLine("Without --execute, the command writes a dry-run manifest and operation log only.");
-        Console.WriteLine("Metadata write-back writes XMP sidecars and defaults to manually corrected photos only.");
-    }
-
-    private static string CreateDefaultOutputRoot(string input)
-    {
-        var fullInput = Path.GetFullPath(input);
-        var parent = Directory.GetParent(fullInput)?.FullName ?? fullInput;
-        var name = Path.GetFileName(fullInput.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
-        return Path.Combine(parent, $"{name}_archive");
-    }
-
-    private static bool HasFlag(string[] args, string flag)
-    {
-        return args.Any(arg => arg.Equals(flag, StringComparison.OrdinalIgnoreCase));
-    }
-
-    private static string? GetOption(string[] args, string name)
-    {
-        for (var i = 0; i < args.Length; i++)
-        {
-            var arg = args[i];
-            if (arg.Equals(name, StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)
-            {
-                return args[i + 1];
-            }
-
-            if (arg.StartsWith(name + "=", StringComparison.OrdinalIgnoreCase))
-            {
-                return arg[(name.Length + 1)..];
-            }
-        }
-
-        return null;
-    }
 }

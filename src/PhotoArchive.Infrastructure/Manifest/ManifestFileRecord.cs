@@ -1,4 +1,6 @@
 using PhotoArchive.Core.Domain;
+using PhotoArchive.Core.Preprocessing;
+using System.Text.Json.Serialization;
 
 namespace PhotoArchive.Infrastructure.Manifest;
 
@@ -16,4 +18,9 @@ public sealed record ManifestFileRecord(
     string ExecutionResult,
     string? Error,
     string? ThumbnailPath = null,
-    ThumbnailStatus? ThumbnailStatus = null);
+    ThumbnailStatus? ThumbnailStatus = null,
+    long? FileSizeBytes = null,
+    DateInferenceEvidence? DateEvidence = null,
+    string? AverageColorHex = null,
+    string? PerceptualHash = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ThumbnailError = null);

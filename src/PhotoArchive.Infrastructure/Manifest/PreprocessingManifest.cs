@@ -5,5 +5,12 @@ public sealed record PreprocessingManifest(
     DateTimeOffset RunTimestampUtc,
     string InputRoot,
     string OutputRoot,
-    object Settings,
-    IReadOnlyList<ManifestFileRecord> Files);
+    ManifestSettings Settings,
+    IReadOnlyList<ManifestFileRecord> Files,
+    int SchemaVersion = 0,
+    bool ExecutionCompleted = false)
+{
+    public const int CurrentSchemaVersion = 1;
+}
+
+public sealed record ManifestSettings(bool Execute, bool AllowOutputInsideInput);

@@ -9,21 +9,25 @@ namespace PhotoArchive.Infrastructure.Manifest;
 
 public sealed class PreprocessingManifestWriter
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
+    internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true,
-        Converters = { new JsonStringEnumConverter() }
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
     };
 
-    public Task<string> WriteAsync(OutputPlan plan, CancellationToken cancellationToken = default)
+    public Task<string> WriteAsync(
+        OutputPlan plan,
+        CancellationToken cancellationToken = default,
+        string? manifestPath = null)
     {
-        return WriteAsync(plan, thumbnailStates: null, cancellationToken);
+        return WriteAsync(plan, thumbnailStates: null, cancellationToken, manifestPath);
     }
 
     public async Task<string> WriteAsync(
         OutputPlan plan,
         PhotoArchiveDbContext dbContext,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        string? manifestPath = null)
     {
         var sourcePaths = plan.Operations.Select(operation => operation.SourcePath).ToArray();
         var thumbnailRows = await dbContext.ArchiveFiles
@@ -40,24 +44,23 @@ public sealed class PreprocessingManifestWriter
                 file => new ManifestThumbnailState(file.ThumbnailPath, file.ThumbnailStatus),
                 StringComparer.OrdinalIgnoreCase);
 
-        return await WriteAsync(plan, thumbnailStates, cancellationToken);
+        return await WriteAsync(plan, thumbnailStates, cancellationToken, manifestPath);
     }
 
     private async Task<string> WriteAsync(
         OutputPlan plan,
         IReadOnlyDictionary<string, ManifestThumbnailState>? thumbnailStates,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? manifestPath)
     {
         var manifest = new PreprocessingManifest(
             AppVersion: plan.Settings.AppVersion,
             RunTimestampUtc: plan.RunStartedAtUtc,
             InputRoot: plan.Settings.InputRoot,
             OutputRoot: plan.Settings.OutputRoot,
-            Settings: new
-            {
+            Settings: new ManifestSettings(
                 plan.Settings.Execute,
-                plan.Settings.AllowOutputInsideInput
-            },
+                plan.Settings.AllowOutputInsideInput),
             Files: plan.Operations.Select(operation =>
             {
                 ManifestThumbnailState? thumbnailState = null;
@@ -75,17 +78,52 @@ public sealed class PreprocessingManifestWriter
                     CanonicalSourcePath: operation.CanonicalSourcePath,
                     ExecutionResult: operation.ExecutionResult,
                     Error: operation.ErrorMessage,
-                    ThumbnailPath: thumbnailState?.ThumbnailPath,
-                    ThumbnailStatus: thumbnailState?.ThumbnailStatus);
-            }).ToList());
+                    ThumbnailPath: thumbnailState?.ThumbnailPath ?? operation.ThumbnailPath,
+                    ThumbnailStatus: thumbnailState?.ThumbnailStatus ?? operation.ThumbnailStatus,
+                    FileSizeBytes: operation.FileSizeBytes,
+                    DateEvidence: operation.DateEvidence,
+                    AverageColorHex: operation.AverageColorHex,
+                    PerceptualHash: operation.PerceptualHash,
+                    ThumbnailError: operation.ThumbnailError);
+            }).ToList(),
+            SchemaVersion: PreprocessingManifest.CurrentSchemaVersion,
+            ExecutionCompleted: plan.ExecutionCompleted);
 
         var manifestDirectory = Path.Combine(plan.Settings.OutputRoot, "Manifests");
-        Directory.CreateDirectory(manifestDirectory);
+        var fileName = $"preprocessing-{plan.RunStartedAtUtc:yyyyMMdd-HHmmss-fffffff}.json";
+        var path = GetManifestPath(plan.Settings.OutputRoot, manifestPath ?? Path.Combine(manifestDirectory, fileName));
 
-        var fileName = $"preprocessing-{plan.RunStartedAtUtc:yyyyMMdd-HHmmss}.json";
-        var path = Path.Combine(manifestDirectory, fileName);
-        await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, manifest, JsonOptions, cancellationToken);
+        Directory.CreateDirectory(manifestDirectory);
+        var temporaryPath = $"{path}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            await using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                await JsonSerializer.SerializeAsync(stream, manifest, JsonOptions, cancellationToken);
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(temporaryPath);
+        }
+
+        return path;
+    }
+
+    public static string GetManifestPath(string outputRoot, string manifestPath)
+    {
+        var path = Path.GetFullPath(manifestPath);
+        var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+        if (!string.Equals(Path.GetDirectoryName(path), Path.GetFullPath(Path.Combine(outputRoot, "Manifests")), comparison)
+            || !Path.GetFileName(path).StartsWith("preprocessing-", StringComparison.Ordinal)
+            || !Path.GetExtension(path).Equals(".json", comparison))
+        {
+            throw new ArgumentException("The manifest path must be a preprocessing JSON file in the output Manifests folder.", nameof(manifestPath));
+        }
+
         return path;
     }
 }

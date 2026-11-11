@@ -82,7 +82,9 @@ public sealed class OutputPlanner : IOutputPlanner
             CameraMake: file.DateEvidence.CameraMake,
             CameraModel: file.DateEvidence.CameraModel,
             Width: file.DateEvidence.Width,
-            Height: file.DateEvidence.Height);
+            Height: file.DateEvidence.Height,
+            FileSizeBytes: file.ScannedFile.FileSizeBytes,
+            DateEvidence: file.DateEvidence);
     }
 
     private string BuildPhotoDestination(

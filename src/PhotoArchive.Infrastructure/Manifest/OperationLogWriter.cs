@@ -9,7 +9,7 @@ public sealed class OperationLogWriter
         var manifestDirectory = Path.Combine(plan.Settings.OutputRoot, "Manifests");
         Directory.CreateDirectory(manifestDirectory);
 
-        var fileName = $"operations-{plan.RunStartedAtUtc:yyyyMMdd-HHmmss}.log";
+        var fileName = $"operations-{plan.RunStartedAtUtc:yyyyMMdd-HHmmss-fffffff}.log";
         var path = Path.Combine(manifestDirectory, fileName);
 
         await using var stream = File.Create(path);

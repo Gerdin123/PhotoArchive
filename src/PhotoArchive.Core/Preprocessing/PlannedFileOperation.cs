@@ -18,4 +18,11 @@ public sealed record PlannedFileOperation(
     string? CameraMake = null,
     string? CameraModel = null,
     int? Width = null,
-    int? Height = null);
+    int? Height = null,
+    long? FileSizeBytes = null,
+    DateInferenceEvidence? DateEvidence = null,
+    string? ThumbnailPath = null,
+    ThumbnailStatus? ThumbnailStatus = null,
+    string? AverageColorHex = null,
+    string? PerceptualHash = null,
+    string? ThumbnailError = null);

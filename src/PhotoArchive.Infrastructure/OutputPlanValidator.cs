@@ -4,7 +4,7 @@ namespace PhotoArchive.Infrastructure;
 
 public sealed class OutputPlanValidator
 {
-    public IReadOnlyList<string> Validate(OutputPlan plan)
+    public IReadOnlyList<string> Validate(OutputPlan plan, bool previewReplacingOutput = false)
     {
         var errors = new List<string>();
 
@@ -13,7 +13,8 @@ public sealed class OutputPlanValidator
             errors.Add("Output path cannot be inside input path unless --allow-output-inside-input is specified.");
         }
 
-        var existingDestination = plan.Operations.FirstOrDefault(operation => File.Exists(operation.DestinationPath));
+        var existingDestination = previewReplacingOutput && !plan.Settings.Execute
+            ? null : plan.Operations.FirstOrDefault(operation => File.Exists(operation.DestinationPath));
         if (existingDestination is not null)
         {
             errors.Add($"Destination already exists: {existingDestination.DestinationPath}");

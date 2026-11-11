@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\PhotoArchive.Core\PhotoArchive.Core.csproj" />
     <ProjectReference Include="..\..\src\PhotoArchive.Infrastructure\PhotoArchive.Infrastructure.csproj" />
     <ProjectReference Include="..\..\src\PhotoArchive.App\PhotoArchive.App.csproj" />
+    <ProjectReference Include="..\..\src\PhotoArchive.Cli\PhotoArchive.Cli.csproj" />
   </ItemGroup>
 
 </Project>

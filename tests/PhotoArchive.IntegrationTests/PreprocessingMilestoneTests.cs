@@ -178,7 +178,11 @@ public sealed class PreprocessingMilestoneTests
       "ExecutionResult": "Planned",
       "Error": null,
       "ThumbnailPath": null,
-      "ThumbnailStatus": null
+      "ThumbnailStatus": null,
+      "FileSizeBytes": null,
+      "DateEvidence": null,
+      "AverageColorHex": null,
+      "PerceptualHash": null
     },
     {
       "SourcePath": "<root>/input/copy.jpg",
@@ -194,9 +198,15 @@ public sealed class PreprocessingMilestoneTests
       "ExecutionResult": "Planned",
       "Error": null,
       "ThumbnailPath": null,
-      "ThumbnailStatus": null
+      "ThumbnailStatus": null,
+      "FileSizeBytes": null,
+      "DateEvidence": null,
+      "AverageColorHex": null,
+      "PerceptualHash": null
     }
-  ]
+  ],
+  "SchemaVersion": 1,
+  "ExecutionCompleted": false
 }
 """;
 
