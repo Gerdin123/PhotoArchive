@@ -136,6 +136,11 @@
           </StackPanel>
         </Border>
 
+        <Button Content="{x:Static review:SetupPlanText.Cancel}"
+                Command="{Binding CancelPreprocessingCommand}"
+                IsEnabled="{Binding CanCancelPreprocessing}"
+                HorizontalAlignment="Left" />
+
         <Grid ColumnDefinitions="*,*,*,*"
               ColumnSpacing="8">
           <Border Classes="metric">

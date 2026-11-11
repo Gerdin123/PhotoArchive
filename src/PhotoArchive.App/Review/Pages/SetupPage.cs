@@ -28,6 +28,7 @@ public sealed partial class SetupPage : UserControl
         viewModel.BrowseOutputFolderCommand = new AsyncRelayCommand(_ => BrowseOutputFolderAsync());
         viewModel.ChooseDatabasePathCommand = new AsyncRelayCommand(_ => ChooseDatabasePathAsync());
         DataContext = viewModel;
+        DetachedFromVisualTree += (_, _) => viewModel.CancelPreprocessing();
         OutputPathTextBox.PropertyChanged += (_, args) =>
         {
             if (args.Property == TextBox.TextProperty)

@@ -6,11 +6,20 @@ public sealed record DirectorySetupSettings(
     string? InputRoot,
     string? OutputRoot,
     string? DatabasePath,
-    PreprocessorEngine? PreprocessorEngine = null);
+    PreprocessorEngine? PreprocessorEngine = null,
+    int ExternalPreprocessorTimeoutMinutes = DirectorySetupSettings.DefaultExternalPreprocessorTimeoutMinutes)
+{
+    public const int DefaultExternalPreprocessorTimeoutMinutes = 30;
+    public const decimal MaximumExternalPreprocessorTimeoutMinutes = (uint.MaxValue - 1) / 60_000;
+
+    public static bool IsValidExternalPreprocessorTimeout(decimal minutes) =>
+        minutes is >= 1 and <= MaximumExternalPreprocessorTimeoutMinutes && minutes == decimal.Truncate(minutes);
+}
 
 public sealed class DirectorySetupSettingsStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+    private static readonly object FileGate = new();
     private readonly string settingsPath;
 
     public DirectorySetupSettingsStore(string? settingsPath = null)
@@ -20,6 +29,14 @@ public sealed class DirectorySetupSettingsStore
 
     public DirectorySetupSettings Load()
     {
+        lock (FileGate)
+        {
+            return LoadCore();
+        }
+    }
+
+    private DirectorySetupSettings LoadCore()
+    {
         if (!File.Exists(settingsPath))
         {
             return new DirectorySetupSettings(null, null, null);
@@ -27,8 +44,11 @@ public sealed class DirectorySetupSettingsStore
 
         try
         {
-            return JsonSerializer.Deserialize<DirectorySetupSettings>(File.ReadAllText(settingsPath), JsonOptions)
+            var settings = JsonSerializer.Deserialize<DirectorySetupSettings>(File.ReadAllText(settingsPath), JsonOptions)
                 ?? new DirectorySetupSettings(null, null, null);
+            return DirectorySetupSettings.IsValidExternalPreprocessorTimeout(settings.ExternalPreprocessorTimeoutMinutes)
+                ? settings
+                : settings with { ExternalPreprocessorTimeoutMinutes = DirectorySetupSettings.DefaultExternalPreprocessorTimeoutMinutes };
         }
         catch (JsonException)
         {
@@ -41,6 +61,24 @@ public sealed class DirectorySetupSettingsStore
     }
 
     public void Save(DirectorySetupSettings settings)
+    {
+        lock (FileGate)
+        {
+            SaveCore(settings);
+        }
+    }
+
+    public DirectorySetupSettings Update(Func<DirectorySetupSettings, DirectorySetupSettings> update)
+    {
+        lock (FileGate)
+        {
+            var settings = update(LoadCore());
+            SaveCore(settings);
+            return settings;
+        }
+    }
+
+    private void SaveCore(DirectorySetupSettings settings)
     {
         var directory = Path.GetDirectoryName(settingsPath);
         if (!string.IsNullOrWhiteSpace(directory))

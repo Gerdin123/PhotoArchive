@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:review="using:PhotoArchive.App.Review"
         x:Class="PhotoArchive.App.Review.MainWindow"
         x:CompileBindings="False"
         Title="PhotoArchive"
@@ -43,6 +44,18 @@
                              Classes="label" />
                   <ComboBox ItemsSource="{Binding ThemeOptions}"
                             SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Spacing="5">
+                  <TextBlock Text="{x:Static review:ApplicationSettingsText.ExternalTimeout}"
+                             Classes="label" TextWrapping="Wrap" />
+                  <NumericUpDown Value="{Binding Settings.ExternalTimeoutMinutes, Mode=TwoWay}"
+                                 Minimum="1"
+                                 Maximum="{x:Static review:DirectorySetupSettings.MaximumExternalPreprocessorTimeoutMinutes}"
+                                 Increment="1"
+                                 FormatString="0" />
+                  <Button Content="{x:Static review:ApplicationSettingsText.Save}"
+                          Command="{Binding Settings.SaveExternalTimeoutCommand}" />
+                  <TextBlock Text="{Binding Settings.Feedback}" TextWrapping="Wrap" Classes="secondary" />
                 </StackPanel>
               </StackPanel>
             </Flyout>

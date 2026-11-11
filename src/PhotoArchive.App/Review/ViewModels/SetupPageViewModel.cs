@@ -28,7 +28,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     ];
 
     private readonly DirectorySetupSettingsStore settingsStore;
-    private readonly Func<DirectorySetupService> serviceFactory;
+    private readonly Func<DirectorySetupService>? serviceFactory;
     private readonly Func<DirectorySetupResult, Task> openedAsync;
     private readonly Action<string> setStatus;
     private string? inputRoot;
@@ -55,7 +55,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private DirectorySetupResult? summary;
     private PreprocessingPreview? planPreview;
     private TaskCompletionSource<bool>? pendingPlanApproval;
-    private bool opening;
+    private CancellationTokenSource? activeRun;
 
     public SetupPageViewModel(
         string databasePath,
@@ -65,12 +65,13 @@ public sealed class SetupPageViewModel : ObservableViewModel
         Action<string>? setStatus = null)
     {
         this.settingsStore = settingsStore ?? new DirectorySetupSettingsStore();
-        this.serviceFactory = serviceFactory ?? (() => new DirectorySetupService());
+        this.serviceFactory = serviceFactory;
         this.openedAsync = openedAsync ?? (_ => Task.CompletedTask);
         this.setStatus = setStatus ?? (_ => { });
         StartCommand = new AsyncRelayCommand(_ => OpenOrPreprocessWithUiStateAsync());
         ApprovePlanCommand = new RelayCommand(_ => ResolvePlanApproval(approved: true));
         DeclinePlanCommand = new RelayCommand(_ => ResolvePlanApproval(approved: false));
+        CancelPreprocessingCommand = new RelayCommand(_ => CancelPreprocessing());
         OpenHomeCommand = new AsyncRelayCommand(async _ =>
         {
             if (CompletedResult is not null)
@@ -170,6 +171,8 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public ICommand StartCommand { get; }
     public ICommand ApprovePlanCommand { get; }
     public ICommand DeclinePlanCommand { get; }
+    public ICommand CancelPreprocessingCommand { get; }
+    public bool CanCancelPreprocessing => activeRun is { IsCancellationRequested: false };
     public bool IsPlanApprovalVisible => planPreview is not null;
     public string? PlanManifestPath => planPreview?.ManifestPath;
     public IReadOnlyList<ManifestFileRecord>? PlanFiles => planPreview?.Manifest.Files;
@@ -421,22 +424,29 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     public async Task<DirectorySetupResult> OpenOrPreprocessAsync(
         IProgress<DirectorySetupProgress> progress,
-        Func<PreprocessingPreview, CancellationToken, Task<bool>>? approvePlan = null)
+        Func<PreprocessingPreview, CancellationToken, Task<bool>>? approvePlan = null,
+        CancellationToken cancellationToken = default)
     {
-        settingsStore.Save(new DirectorySetupSettings(
-            InputRoot: InputRoot,
-            OutputRoot: OutputRoot,
-            DatabasePath: DatabasePath,
-            PreprocessorEngine: PreprocessorEngine));
+        cancellationToken.ThrowIfCancellationRequested();
+        var settings = settingsStore.Update(previous => previous with
+        {
+            InputRoot = InputRoot,
+            OutputRoot = OutputRoot,
+            DatabasePath = DatabasePath,
+            PreprocessorEngine = PreprocessorEngine
+        });
 
         AppLog.Current.Info(nameof(SetupPage), $"Open/preprocess requested for input '{InputRoot}', output '{OutputRoot}', database '{DatabasePath}', preprocessor '{PreprocessorEngine}'.");
-        var result = await serviceFactory().OpenOrPreprocessAsync(
+        var service = serviceFactory?.Invoke() ?? new DirectorySetupService(
+            externalPreprocessorTimeout: TimeSpan.FromMinutes(settings.ExternalPreprocessorTimeoutMinutes));
+        var result = await service.OpenOrPreprocessAsync(
             InputRoot ?? string.Empty,
             OutputRoot ?? string.Empty,
             DatabasePath ?? DirectorySetupDefaults.GetFallbackDatabasePath(),
             progress,
             forceClean: ForceClean,
             preprocessorEngine: PreprocessorEngine,
+            cancellationToken: cancellationToken,
             approvePlan: approvePlan);
 
         CompletedResult = result;
@@ -445,32 +455,44 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     public async Task OpenOrPreprocessWithUiStateAsync()
     {
-        if (opening)
+        if (activeRun is not null)
         {
             return;
         }
 
-        opening = true;
+        using var run = new CancellationTokenSource();
+        activeRun = run;
+        OnPropertyChanged(nameof(CanCancelPreprocessing));
+        CompletedResult = null;
         try
         {
             setStatus("Opening directory...");
             ShowProgressStage();
             await Task.Yield();
 
-            var progress = new Progress<DirectorySetupProgress>(ReportProgress);
+            var progress = new Progress<DirectorySetupProgress>(update =>
+            {
+                if (ReferenceEquals(activeRun, run) && !run.IsCancellationRequested)
+                {
+                    ReportProgress(update);
+                }
+            });
             IProgress<(PreprocessingPreview Plan, TaskCompletionSource<bool> Response)> approval =
                 new Progress<(PreprocessingPreview Plan, TaskCompletionSource<bool> Response)>(request =>
             {
-                pendingPlanApproval = request.Response;
-                IsProgressVisible = false;
-                SetPlanPreview(request.Plan);
+                if (ReferenceEquals(activeRun, run) && !run.IsCancellationRequested)
+                {
+                    pendingPlanApproval = request.Response;
+                    IsProgressVisible = false;
+                    SetPlanPreview(request.Plan);
+                }
             });
             var result = await Task.Run(() => OpenOrPreprocessAsync(progress, (preview, cancellationToken) =>
             {
                 var response = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 approval.Report((preview, response));
                 return response.Task.WaitAsync(cancellationToken);
-            }));
+            }, run.Token), run.Token);
 
             setStatus($"{result.Message} {result.FileCount} file(s).");
             ShowSummaryStage(result);
@@ -490,8 +512,15 @@ public sealed class SetupPageViewModel : ObservableViewModel
         {
             pendingPlanApproval = null;
             SetPlanPreview(null);
-            opening = false;
+            activeRun = null;
+            OnPropertyChanged(nameof(CanCancelPreprocessing));
         }
+    }
+
+    public void CancelPreprocessing()
+    {
+        activeRun?.Cancel();
+        OnPropertyChanged(nameof(CanCancelPreprocessing));
     }
 
     private void ResolvePlanApproval(bool approved)

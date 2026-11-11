@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     private string statusMessage = string.Empty;
     private string selectedLanguageOption = "English";
     private string selectedThemeOption = "Light";
+    private readonly DirectorySetupSettingsStore settingsStore = new();
 
     public new event PropertyChangedEventHandler? PropertyChanged;
 
@@ -29,6 +30,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         InitializeComponent();
         this.databasePath = databasePath;
         repository = new PhotoReviewRepository(databasePath);
+        Settings = new ApplicationSettingsViewModel(settingsStore);
 
         ShowSetupCommand = new RelayCommand(_ => ShowSetupView());
         ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeViewAsync());
@@ -40,6 +42,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     public ICommand ShowSetupCommand { get; }
     public ICommand ShowHomeCommand { get; }
     public ICommand ShowEditCommand { get; }
+    public ApplicationSettingsViewModel Settings { get; }
     public IReadOnlyList<string> LanguageOptions { get; } = ["English", "Swedish"];
     public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
 
@@ -75,7 +78,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
 
     private void ShowSetupView()
     {
-        ViewHost.Content = new SetupPage(databasePath, OnDirectoryOpenedAsync, SetStatus);
+        ViewHost.Content = new SetupPage(databasePath, OnDirectoryOpenedAsync, SetStatus, settingsStore);
     }
 
     private async Task OnDirectoryOpenedAsync(DirectorySetupResult result)

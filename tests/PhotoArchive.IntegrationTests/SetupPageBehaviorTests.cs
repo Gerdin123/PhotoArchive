@@ -36,8 +36,57 @@ public sealed class SetupPageBehaviorTests
         var buttons = GetButtons(setupPage).Select(button => button.Content).OfType<string>().ToArray();
         Assert.Contains("Start", buttons);
         Assert.Contains(SetupPlanText.Approve, buttons);
+        Assert.Contains(SetupPlanText.Cancel, buttons);
         Assert.Contains("Open Home", buttons);
         Assert.Contains("Back to Folders", buttons);
+    }
+
+    [Fact]
+    public async Task Setup_cancellation_returns_to_selection_without_copying_or_importing()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-cancel-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var database = Path.Combine(root, "archive.db");
+        var source = Path.Combine(input, "20070414.txt");
+        Directory.CreateDirectory(input);
+        await File.WriteAllTextAsync(source, "fixture");
+        try
+        {
+            var store = new DirectorySetupSettingsStore(Path.Combine(root, "settings.json"));
+            store.Save(new DirectorySetupSettings(null, null, null, ExternalPreprocessorTimeoutMinutes: 12));
+            var viewModel = new SetupPageViewModel(database, store);
+            viewModel.ApplyManualSelection(input, output, database, forceClean: false, PreprocessorEngine.CSharpInProcess);
+            var previewReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            viewModel.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(viewModel.IsPlanApprovalVisible) && viewModel.IsPlanApprovalVisible)
+                {
+                    previewReady.TrySetResult();
+                }
+            };
+            var run = viewModel.OpenOrPreprocessWithUiStateAsync();
+            await previewReady.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.True(viewModel.CanCancelPreprocessing);
+
+            viewModel.CancelPreprocessingCommand.Execute(null);
+            await run.WaitAsync(TimeSpan.FromSeconds(15));
+
+            Assert.False(viewModel.CanCancelPreprocessing);
+            Assert.False(viewModel.IsPlanApprovalVisible);
+            Assert.True(viewModel.IsSelectionVisible);
+            Assert.False(viewModel.IsErrorVisible);
+            Assert.Null(viewModel.CompletedResult);
+            Assert.False(File.Exists(database));
+            Assert.False(Directory.Exists(Path.Combine(output, "Unsupported")));
+            Assert.Equal("fixture", await File.ReadAllTextAsync(source));
+            Assert.Equal(12, store.Load().ExternalPreprocessorTimeoutMinutes);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]

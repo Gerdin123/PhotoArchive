@@ -186,6 +186,7 @@ The review UI supports:
 
 - Choose original and cleaned folders, then review and approve a dry-run plan before preprocessing a new archive.
 - Select a preprocessor for new archives. Rust is the default on Windows when its executable is available. Both C# engines remain selectable.
+- Cancel a running setup from its progress view. Set the external preprocessor timeout in the application menu. The default is 30 minutes per external run.
 - Browse a paged home view for the selected directory.
 - Browse by search text, year, decade, tag, duplicate state, and review status.
 - Sort by date, file name, status, and date confidence.
@@ -217,5 +218,5 @@ See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goal
 
 - Full-resolution image viewing with pan/zoom is still pending.
 - Runtime localization/language switching is still pending.
-- Broader failure-path hardening remains useful for external preprocessor cancellation and timeout handling, LibVLC playback, settings recovery, and GUI automation.
+- Broader failure-path hardening remains useful for LibVLC playback, settings recovery, and GUI automation.
 - Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.
