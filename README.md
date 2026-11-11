@@ -28,7 +28,7 @@ Implemented:
 - Avalonia review UI with three views: directory setup/preprocess, paged directory home, and image metadata editing.
 - UI behavior is exposed through bindable viewmodels and application services; Avalonia pages stay focused on XAML rendering and platform-specific adapters.
 - Directory setup opens an existing SQLite archive or preprocesses the selected original folder into the selected cleaned folder when the database is empty.
-- Directory setup can temporarily choose between separate preprocessor runners: the current in-process C# preprocessor, the external C# CLI preprocessor, and the future Rust CLI preprocessor. Each runner implements the same app contract so results and performance can be compared while the Rust implementation is built.
+- Directory setup supports Rust, in-process C#, and the external C# CLI. Both external engines hand setup a versioned manifest, which the app imports into SQLite.
 - The C# CLI preprocessor reports setup progress, imports into SQLite, and generates thumbnails as part of preprocessing.
 - Image and thumbnail decoding applies EXIF orientation consistently. Bulk preprocessing uses deterministic SkiaSharp poster thumbnails for videos instead of native video decoding, so malformed videos cannot crash preprocessing; interactive review playback still uses the in-app video player.
 - Preprocessing validation now reports missing source files without throwing, output planning rejects missing content hashes, and ambiguous filename dates fall back to lower-confidence evidence instead of being silently accepted.
@@ -107,10 +107,19 @@ dotnet run --project src\PhotoArchive.Cli\PhotoArchive.Cli.csproj -- --input "E:
 Persist results to SQLite:
 
 ```powershell
-dotnet run --project src\PhotoArchive.Cli\PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output" --db "E:\Photos\photoarchive.db"
+dotnet run --project src\PhotoArchive.Cli\PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output" --execute --db "E:\Photos\photoarchive.db"
 ```
 
-Without `--execute`, the CLI writes only a manifest and operation log. With `--execute`, it writes the manifest before copying, copies each file, verifies the copied SHA-256 hash, then rewrites the manifest and operation log with execution results. With `--db`, the CLI applies EF Core migrations and imports archive files, metadata, duplicate groups, and operation logs.
+Without `--execute`, the CLI writes a dry-run manifest and operation log. Pass the saved dry-run path as `--approved-plan <manifest>` to revalidate the plan before execution. With `--execute`, the CLI writes the manifest before copying, verifies the copied SHA-256 hashes, then updates the manifest and operation log with execution results. A successful `--execute --db <sqlite-file>` applies EF Core migrations and imports the archive into SQLite.
+
+Build and test the Windows Rust preprocessor, then publish the app with both external engines:
+
+```powershell
+cargo test --manifest-path src\PhotoArchive.Preprocessor\Cargo.toml --locked
+cargo build --manifest-path src\PhotoArchive.Preprocessor\Cargo.toml --release --locked
+dotnet test PhotoArchive.slnx --filter FullyQualifiedName~RustPreprocessorParityTests
+dotnet publish src\PhotoArchive.App\PhotoArchive.App.csproj -c Release -r win-x64 --self-contained false -p:IncludeRustPreprocessor=true
+```
 
 Write corrected metadata to XMP sidecars:
 
@@ -175,8 +184,8 @@ dotnet run --project src\PhotoArchive.App\PhotoArchive.App.csproj -- --db "E:\Ph
 
 The review UI supports:
 
-- Choose original and cleaned folders, then preprocess automatically if the local database has not been populated.
-- Select the temporary preprocessor engine for new empty archives: C# in-process, C# CLI, or Rust CLI when available.
+- Choose original and cleaned folders, then review and approve a dry-run plan before preprocessing a new archive.
+- Select a preprocessor for new archives. Rust is the default on Windows when its executable is available. Both C# engines remain selectable.
 - Browse a paged home view for the selected directory.
 - Browse by search text, year, decade, tag, duplicate state, and review status.
 - Sort by date, file name, status, and date confidence.
@@ -206,8 +215,7 @@ See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goal
 
 ## Open Work
 
-- Rust preprocessor replacement and manifest-only app import are still pending.
 - Full-resolution image viewing with pan/zoom is still pending.
 - Runtime localization/language switching is still pending.
-- Broader failure-path hardening remains useful for CLI option parsing, external preprocessor cancellation/timeout output handling, LibVLC playback edge cases, corrupt settings recovery, and GUI automation/screenshot verification.
+- Broader failure-path hardening remains useful for external preprocessor cancellation and timeout handling, LibVLC playback, settings recovery, and GUI automation.
 - Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.

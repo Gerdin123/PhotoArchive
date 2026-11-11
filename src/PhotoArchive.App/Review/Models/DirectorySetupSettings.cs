@@ -6,7 +6,7 @@ public sealed record DirectorySetupSettings(
     string? InputRoot,
     string? OutputRoot,
     string? DatabasePath,
-    PreprocessorEngine PreprocessorEngine = PreprocessorEngine.CSharpInProcess);
+    PreprocessorEngine? PreprocessorEngine = null);
 
 public sealed class DirectorySetupSettingsStore
 {

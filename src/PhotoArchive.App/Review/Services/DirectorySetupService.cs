@@ -4,6 +4,7 @@ using PhotoArchive.App.Diagnostics;
 using PhotoArchive.Core.Domain;
 using PhotoArchive.Core.Preprocessing;
 using PhotoArchive.Infrastructure;
+using PhotoArchive.Infrastructure.Manifest;
 using PhotoArchive.Infrastructure.Persistence;
 
 namespace PhotoArchive.App.Review;
@@ -32,7 +33,8 @@ public sealed class DirectorySetupService
         IProgress<DirectorySetupProgress>? progress = null,
         bool forceClean = false,
         PreprocessorEngine preprocessorEngine = PreprocessorEngine.CSharpInProcess,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        Func<PreprocessingPreview, CancellationToken, Task<bool>>? approvePlan = null)
     {
         var progressStartedAtUtc = DateTimeOffset.UtcNow;
         var fullInputRoot = Path.GetFullPath(inputRoot);
@@ -48,28 +50,6 @@ public sealed class DirectorySetupService
         if (forceClean)
         {
             ValidateForceCleanPaths(fullInputRoot, fullOutputRoot, fullDatabasePath);
-            SqliteConnection.ClearAllPools();
-            progress?.Report(DirectorySetupProgress.Create(
-                "Force clean",
-                "Removing previous PhotoArchive output and database...",
-                filesFound: 0,
-                filesProcessed: 0,
-                totalFiles: 1,
-                progressStartedAtUtc));
-            ForceClean(fullOutputRoot, fullDatabasePath);
-            progress?.Report(DirectorySetupProgress.Create(
-                "Force clean",
-                "Previous PhotoArchive output and database removed.",
-                filesFound: 0,
-                filesProcessed: 1,
-                totalFiles: 1,
-                progressStartedAtUtc));
-        }
-
-        var databaseDirectory = Path.GetDirectoryName(fullDatabasePath);
-        if (!string.IsNullOrWhiteSpace(databaseDirectory))
-        {
-            Directory.CreateDirectory(databaseDirectory);
         }
 
         logger.Info(nameof(DirectorySetupService), $"Opening input '{fullInputRoot}', output '{fullOutputRoot}', database '{fullDatabasePath}', forceClean={forceClean}, preprocessor={preprocessorEngine}.");
@@ -90,10 +70,7 @@ public sealed class DirectorySetupService
             totalFiles: 1,
             progressStartedAtUtc));
 
-        await using var existingDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
-        await existingDbContext.Database.MigrateAsync(cancellationToken);
-        preprocessorRunner.ValidateAvailable(preprocessorRequest);
-        var existingCount = await existingDbContext.ArchiveFiles.CountAsync(cancellationToken);
+        var existingCount = forceClean ? 0 : await GetExistingFileCountAsync(fullDatabasePath, cancellationToken);
         progress?.Report(DirectorySetupProgress.Create(
             "Preparing",
             "Database opened.",
@@ -103,6 +80,8 @@ public sealed class DirectorySetupService
             progressStartedAtUtc));
         if (existingCount > 0)
         {
+            await using var existingDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
+            await existingDbContext.Database.MigrateAsync(cancellationToken);
             logger.Info(nameof(DirectorySetupService), $"Existing database opened with {existingCount} file(s).");
             progress?.Report(DirectorySetupProgress.Create(
                 "Opened",
@@ -129,11 +108,67 @@ public sealed class DirectorySetupService
                 cancellationToken);
         }
 
-        await existingDbContext.DisposeAsync();
+        preprocessorRunner.ValidateAvailable(preprocessorRequest);
+        if (approvePlan is not null)
+        {
+            var previewRequest = preprocessorRequest with
+            {
+                Execute = false,
+                ManifestPath = Path.ChangeExtension(preprocessorRequest.ManifestPath, "preview.json"),
+                PreviewReplacingOutput = forceClean
+            };
+            await preprocessorRunner.RunAsync(previewRequest);
+            var manifest = await new PreprocessingManifestReader().ReadAsync(previewRequest.ManifestPath, cancellationToken);
+            var preview = new PreprocessingPreview(previewRequest.ManifestPath, manifest, forceClean);
+            if (!await approvePlan(preview, cancellationToken))
+            {
+                throw new OperationCanceledException("Preprocessing plan was declined.", cancellationToken);
+            }
+
+            preprocessorRequest = preprocessorRequest with { ApprovedManifestPath = previewRequest.ManifestPath };
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        ForceCleanBackup? replacement = null;
+        if (forceClean)
+        {
+            progress?.Report(DirectorySetupProgress.Create(
+                "Force clean", "Staging the previous PhotoArchive output and database...", 0, 0, 1, progressStartedAtUtc));
+            replacement = ForceCleanBackup.Stage(fullOutputRoot, fullDatabasePath, logger);
+            progress?.Report(DirectorySetupProgress.Create(
+                "Force clean", "Previous PhotoArchive output and database staged.", 0, 1, 1, progressStartedAtUtc));
+        }
+
+        DirectorySetupResult result;
+        try
+        {
+            result = await ExecuteAndOpenAsync(preprocessorRunner, preprocessorRequest);
+        }
+        catch (Exception exception)
+        {
+            replacement?.RestoreAfterFailure(exception);
+            throw;
+        }
+
+        replacement?.Commit();
+        return result;
+    }
+
+    private async Task<DirectorySetupResult> ExecuteAndOpenAsync(IPreprocessorRunner preprocessorRunner, PreprocessorRunRequest preprocessorRequest)
+    {
+        var (fullOutputRoot, fullDatabasePath, progress, progressStartedAtUtc, cancellationToken) =
+            (preprocessorRequest.OutputRoot, preprocessorRequest.DatabasePath, preprocessorRequest.Progress,
+                preprocessorRequest.ProgressStartedAtUtc, preprocessorRequest.CancellationToken);
         var preprocessorResult = await preprocessorRunner.RunAsync(preprocessorRequest);
         await using var processedDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
         await processedDbContext.Database.MigrateAsync(cancellationToken);
         var processedCount = await processedDbContext.ArchiveFiles.CountAsync(cancellationToken);
+        if (preprocessorRunner.Engine == PreprocessorEngine.CSharpCli)
+        {
+            await GenerateThumbnailsAsync(processedDbContext, fullOutputRoot, progress, processedCount,
+                processedCount, progressStartedAtUtc, cancellationToken);
+        }
+
         logger.Info(nameof(DirectorySetupService), $"Directory preprocessed through {preprocessorRunner.DisplayName} with {processedCount} imported file(s).");
         progress?.Report(DirectorySetupProgress.Create(
             "Complete",
@@ -150,6 +185,32 @@ public sealed class DirectorySetupService
             message: preprocessorResult.Message,
             progressStartedAtUtc,
             cancellationToken);
+    }
+
+    private static async Task<int> GetExistingFileCountAsync(string databasePath, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(databasePath))
+        {
+            return 0;
+        }
+
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = databasePath,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false
+        };
+        await using var connection = new SqliteConnection(connectionString.ToString());
+        await connection.OpenAsync(cancellationToken);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT 1 FROM sqlite_schema WHERE type = 'table' AND name = 'ArchiveFiles'";
+        if (await command.ExecuteScalarAsync(cancellationToken) is null)
+        {
+            return 0;
+        }
+
+        command.CommandText = "SELECT COUNT(*) FROM ArchiveFiles";
+        return Convert.ToInt32(await command.ExecuteScalarAsync(cancellationToken));
     }
 
     private static async Task<DirectorySetupResult> CreateResultAsync(
@@ -433,28 +494,6 @@ public sealed class DirectorySetupService
             && metadata.Height is not null;
     }
 
-    private void ForceClean(string outputRoot, string databasePath)
-    {
-        foreach (var managedDirectory in new[] { "Photos", "Duplicates", "Unsupported", "Manifests", "Thumbnails" })
-        {
-            var path = Path.Combine(outputRoot, managedDirectory);
-            if (Directory.Exists(path))
-            {
-                logger.Warning(nameof(DirectorySetupService), $"Force-clean removing managed output directory '{path}'.");
-                Directory.Delete(path, recursive: true);
-            }
-        }
-
-        foreach (var path in new[] { databasePath, databasePath + "-wal", databasePath + "-shm" })
-        {
-            if (File.Exists(path))
-            {
-                logger.Warning(nameof(DirectorySetupService), $"Force-clean removing database file '{path}'.");
-                File.Delete(path);
-            }
-        }
-    }
-
     private static void ValidateForceCleanPaths(string inputRoot, string outputRoot, string databasePath)
     {
         if (PathsOverlap(inputRoot, outputRoot))
@@ -465,6 +504,11 @@ public sealed class DirectorySetupService
         if (IsSameOrSubPathOf(databasePath, inputRoot))
         {
             throw new InvalidOperationException("Force-clean requires the SQLite database to be outside the original input folder.");
+        }
+
+        if (ForceCleanBackup.ManagedDirectories.Any(name => IsSameOrSubPathOf(databasePath, Path.Combine(outputRoot, name))))
+        {
+            throw new InvalidOperationException("Force-clean requires the SQLite database to be outside the managed media folders.");
         }
     }
 

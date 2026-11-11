@@ -21,4 +21,38 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <Target Name="PublishRustPreprocessor"
+          AfterTargets="ComputeFilesToPublish"
+          Condition="'$(RuntimeIdentifier)' == 'win-x64' and '$(IncludeRustPreprocessor)' == 'true'">
+    <PropertyGroup>
+      <RustPreprocessorProject>$(MSBuildThisFileDirectory)..\PhotoArchive.Preprocessor</RustPreprocessorProject>
+      <CSharpPreprocessorProject>$(MSBuildThisFileDirectory)..\PhotoArchive.Cli\PhotoArchive.Cli.csproj</CSharpPreprocessorProject>
+      <CSharpPreprocessorPublish>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)CSharpCli</CSharpPreprocessorPublish>
+    </PropertyGroup>
+    <Exec Command="cargo build --release --locked --target x86_64-pc-windows-msvc --manifest-path &quot;$(RustPreprocessorProject)\Cargo.toml&quot;" />
+    <Exec Command="dotnet publish &quot;$(CSharpPreprocessorProject)&quot; -c $(Configuration) -r win-x64 --self-contained false -o &quot;$(CSharpPreprocessorPublish)&quot;" />
+    <ItemGroup>
+      <ResolvedFileToPublish Include="$(RustPreprocessorProject)\target\x86_64-pc-windows-msvc\release\Rust-preprocessor.exe">
+        <RelativePath>Rust-preprocessor.exe</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(CSharpPreprocessorPublish)\PhotoArchive.Cli.exe">
+        <RelativePath>PhotoArchive.Cli.exe</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(CSharpPreprocessorPublish)\PhotoArchive.Cli.dll">
+        <RelativePath>PhotoArchive.Cli.dll</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(CSharpPreprocessorPublish)\PhotoArchive.Cli.deps.json">
+        <RelativePath>PhotoArchive.Cli.deps.json</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+      <ResolvedFileToPublish Include="$(CSharpPreprocessorPublish)\PhotoArchive.Cli.runtimeconfig.json">
+        <RelativePath>PhotoArchive.Cli.runtimeconfig.json</RelativePath>
+        <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+      </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
 </Project>

@@ -74,9 +74,14 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         var settings = new PreprocessingSettings(
             InputRoot: request.InputRoot,
             OutputRoot: request.OutputRoot,
-            Execute: true);
+            Execute: request.Execute);
         var plan = new OutputPlanner().CreatePlan(new PreprocessingRun(settings, DateTimeOffset.UtcNow, analyzedFiles));
-        var validationErrors = new OutputPlanValidator().Validate(plan);
+        if (request.ApprovedManifestPath is not null)
+        {
+            await PreprocessingPlanApproval.ValidateAsync(request.ApprovedManifestPath, plan, request.CancellationToken);
+        }
+
+        var validationErrors = new OutputPlanValidator().Validate(plan, request.PreviewReplacingOutput);
         if (validationErrors.Count > 0)
         {
             logger.Warning(nameof(CSharpInProcessPreprocessorRunner), $"Plan validation failed with {validationErrors.Count} error(s).");
@@ -85,9 +90,13 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
 
         Report(request, "Planning", "Output plan validated.", allFiles.Count, 1, 1, totalBytes);
         Report(request, "Writing manifest", "Writing pre-copy manifest and operation log...", allFiles.Count, 0, 1, totalBytes);
-        await new PreprocessingManifestWriter().WriteAsync(plan, request.CancellationToken);
+        await new PreprocessingManifestWriter().WriteAsync(plan, request.CancellationToken, request.ManifestPath);
         await new OperationLogWriter().WriteAsync(plan, request.CancellationToken);
         Report(request, "Writing manifest", "Pre-copy manifest and operation log written.", allFiles.Count, 1, 1, totalBytes);
+        if (!request.Execute)
+        {
+            return new PreprocessorRunResult(request.DatabasePath, request.OutputRoot, 0, "Dry-run plan created.");
+        }
 
         Report(request, "Copying", "Copying and verifying files...", allFiles.Count, 0, plan.Operations.Count, totalBytes);
         var executedOperations = await new ArchiveExecutor(hashService).ExecuteAsync(
@@ -101,7 +110,15 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
                 operationProgress.TotalOperations,
                 totalBytes),
             request.CancellationToken);
-        plan = plan with { Operations = executedOperations };
+        plan = plan with { Operations = executedOperations, ExecutionCompleted = true };
+        var executedManifestPath = await new PreprocessingManifestWriter().WriteAsync(plan, request.CancellationToken, request.ManifestPath);
+        await new OperationLogWriter().WriteAsync(plan, request.CancellationToken);
+
+        var failedCount = plan.Operations.Count(operation => operation.ExecutionResult == "Failed");
+        if (failedCount > 0)
+        {
+            throw new InvalidOperationException($"Completed with {failedCount} failed operation(s). See '{executedManifestPath}'.");
+        }
 
         await using var dbContext = PhotoArchiveDbContextFactory.Create(request.DatabasePath);
         await dbContext.Database.MigrateAsync(request.CancellationToken);
@@ -109,28 +126,11 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         await new PreprocessingPlanImporter().ImportAsync(dbContext, plan, request.CancellationToken);
         Report(request, "Importing", "Preprocessing results imported into database.", allFiles.Count, 1, 1, totalBytes);
 
-        var failedOperations = plan.Operations
-            .Where(operation => operation.ExecutionResult == "Failed")
-            .ToList();
-        if (failedOperations.Count == 0)
-        {
-            await GenerateThumbnailsAsync(
-                dbContext,
-                request,
-                allFiles.Count,
-                totalFiles,
-                totalBytes);
-        }
+        await GenerateThumbnailsAsync(dbContext, request, allFiles.Count, totalFiles, totalBytes);
 
         Report(request, "Writing final manifest", "Writing post-thumbnail manifest and operation log...", allFiles.Count, 0, 1, totalBytes);
-        await new PreprocessingManifestWriter().WriteAsync(plan, dbContext, request.CancellationToken);
-        await new OperationLogWriter().WriteAsync(plan, request.CancellationToken);
+        await new PreprocessingManifestWriter().WriteAsync(plan, dbContext, request.CancellationToken, request.ManifestPath);
         Report(request, "Writing final manifest", "Post-thumbnail manifest and operation log written.", allFiles.Count, 1, 1, totalBytes);
-
-        if (failedOperations.Count > 0)
-        {
-            throw new InvalidOperationException($"Completed with {failedOperations.Count} failed operation(s). Skipping thumbnail generation. See operation log.");
-        }
 
         logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Directory preprocessed with {analyzedFiles.Count} file(s).");
         return new PreprocessorRunResult(

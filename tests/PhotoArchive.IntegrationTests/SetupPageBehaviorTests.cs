@@ -25,6 +25,7 @@ public sealed class SetupPageBehaviorTests
         var text = GetTextBlocks(setupPage).Select(textBlock => textBlock.Text).ToArray();
         Assert.Contains("1. Select Directories", text);
         Assert.Contains("2. Progress", text);
+        Assert.Contains(SetupPlanText.Title, text);
         Assert.Contains("3. Summary", text);
         Assert.Contains("Directory Setup Failed", text);
         Assert.Contains("Total files", text);
@@ -34,6 +35,7 @@ public sealed class SetupPageBehaviorTests
 
         var buttons = GetButtons(setupPage).Select(button => button.Content).OfType<string>().ToArray();
         Assert.Contains("Start", buttons);
+        Assert.Contains(SetupPlanText.Approve, buttons);
         Assert.Contains("Open Home", buttons);
         Assert.Contains("Back to Folders", buttons);
     }
@@ -60,7 +62,22 @@ public sealed class SetupPageBehaviorTests
                 setStatus: statuses.Add);
             viewModel.ApplyManualSelection(input, output, databasePath, forceClean: false, PreprocessorEngine.CSharpInProcess);
 
-            await viewModel.OpenOrPreprocessWithUiStateAsync();
+            var previewReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            viewModel.PropertyChanged += (_, change) =>
+            {
+                if (change.PropertyName == nameof(viewModel.IsPlanApprovalVisible) && viewModel.IsPlanApprovalVisible)
+                {
+                    previewReady.TrySetResult();
+                }
+            };
+            var run = viewModel.OpenOrPreprocessWithUiStateAsync();
+            await previewReady.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.False(run.IsCompleted);
+            Assert.Equal(2, viewModel.PlanFiles!.Count);
+            Assert.False(File.Exists(databasePath));
+            Assert.False(Directory.Exists(Path.Combine(output, "Photos")));
+            viewModel.ApprovePlanCommand.Execute(null);
+            await run.WaitAsync(TimeSpan.FromSeconds(15));
 
             Assert.True(viewModel.IsSummaryVisible);
             Assert.False(viewModel.IsErrorVisible);

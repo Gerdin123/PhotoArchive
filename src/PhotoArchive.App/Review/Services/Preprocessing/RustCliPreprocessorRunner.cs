@@ -14,19 +14,21 @@ public sealed class RustCliPreprocessorRunner : ExternalPreprocessorRunnerBase
 
     public override string DisplayName => "Rust CLI preprocessor";
 
+    internal static PreprocessorEngine DefaultEngine => OperatingSystem.IsWindows() && FindExecutable() is not null
+        ? PreprocessorEngine.RustCli : PreprocessorEngine.CSharpInProcess;
+
     protected override ProcessStartInfo CreateStartInfo(PreprocessorRunRequest request)
+    {
+        var executable = FindExecutable()
+            ?? throw new FileNotFoundException("Rust CLI preprocessor is not available. Build or place Rust-preprocessor beside the app before selecting this option.");
+        return CreateStartInfo(executable, BuildArguments(request));
+    }
+
+    private static string? FindExecutable()
     {
         var executableName = OperatingSystem.IsWindows() ? "Rust-preprocessor.exe" : "Rust-preprocessor";
         var publishedExecutable = Path.Combine(AppContext.BaseDirectory, executableName);
         var repositoryExecutable = FindRepositoryFile(Path.Combine("src", "PhotoArchive.Preprocessor", "target", "release", executableName));
-        var executable = File.Exists(publishedExecutable) ? publishedExecutable : repositoryExecutable;
-        if (string.IsNullOrWhiteSpace(executable) || !File.Exists(executable))
-        {
-            throw new FileNotFoundException("Rust CLI preprocessor is not available yet. Build or place Rust-preprocessor beside the app before selecting this option.");
-        }
-
-        return CreateStartInfo(
-            executable,
-            ["--input", request.InputRoot, "--output", request.OutputRoot, "--db", request.DatabasePath, "--execute"]);
+        return File.Exists(publishedExecutable) ? publishedExecutable : repositoryExecutable;
     }
 }

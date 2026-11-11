@@ -17,7 +17,14 @@ public sealed record PreprocessorRunRequest(
     string DatabasePath,
     IProgress<DirectorySetupProgress>? Progress,
     DateTimeOffset ProgressStartedAtUtc,
-    CancellationToken CancellationToken);
+    CancellationToken CancellationToken)
+{
+    public string ManifestPath { get; init; } = Path.Combine(
+        OutputRoot, "Manifests", $"preprocessing-{ProgressStartedAtUtc:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
+    public bool Execute { get; init; } = true;
+    public bool PreviewReplacingOutput { get; init; }
+    public string? ApprovedManifestPath { get; init; }
+}
 
 public sealed record PreprocessorRunResult(
     string DatabasePath,

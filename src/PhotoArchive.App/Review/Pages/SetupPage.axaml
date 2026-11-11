@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:review="using:PhotoArchive.App.Review"
              x:Class="PhotoArchive.App.Review.SetupPage"
              x:CompileBindings="False">
   <ScrollViewer>
@@ -95,6 +96,30 @@
                   Classes="primary"
                   Command="{Binding StartCommand}"
                   HorizontalAlignment="Left" />
+        </StackPanel>
+      </Border>
+
+      <Border IsVisible="{Binding IsPlanApprovalVisible}" Classes="card">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{x:Static review:SetupPlanText.Title}" FontSize="22" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding PlanReviewText}" TextWrapping="Wrap" />
+          <SelectableTextBlock Text="{Binding PlanManifestPath}" TextWrapping="Wrap" Classes="secondary" />
+          <ListBox ItemsSource="{Binding PlanFiles}" MaxHeight="350">
+            <ListBox.ItemTemplate>
+              <DataTemplate>
+                <StackPanel Spacing="3" Margin="0,4">
+                  <TextBlock Text="{Binding SourcePath}" TextWrapping="Wrap" Classes="secondary" />
+                  <TextBlock Text="{Binding PlannedDestination}" TextWrapping="Wrap" />
+                </StackPanel>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{x:Static review:SetupPlanText.Approve}"
+                    Classes="primary" Command="{Binding ApprovePlanCommand}" />
+            <Button Content="{x:Static review:SetupPlanText.Decline}"
+                    Command="{Binding DeclinePlanCommand}" />
+          </StackPanel>
         </StackPanel>
       </Border>
 

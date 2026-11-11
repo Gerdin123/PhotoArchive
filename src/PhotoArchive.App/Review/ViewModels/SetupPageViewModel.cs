@@ -1,6 +1,7 @@
 using PhotoArchive.App.Diagnostics;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using PhotoArchive.Infrastructure.Manifest;
 
 namespace PhotoArchive.App.Review;
 
@@ -34,7 +35,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private string? outputRoot;
     private string? databasePath;
     private bool forceClean;
-    private PreprocessorEngine preprocessorEngine = PreprocessorEngine.CSharpInProcess;
+    private PreprocessorEngine preprocessorEngine = RustCliPreprocessorRunner.DefaultEngine;
     private bool isSelectionVisible = true;
     private bool isProgressVisible;
     private bool isSummaryVisible;
@@ -52,6 +53,9 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private string failurePhase = "Setup";
     private string failureDetail = string.Empty;
     private DirectorySetupResult? summary;
+    private PreprocessingPreview? planPreview;
+    private TaskCompletionSource<bool>? pendingPlanApproval;
+    private bool opening;
 
     public SetupPageViewModel(
         string databasePath,
@@ -65,6 +69,8 @@ public sealed class SetupPageViewModel : ObservableViewModel
         this.openedAsync = openedAsync ?? (_ => Task.CompletedTask);
         this.setStatus = setStatus ?? (_ => { });
         StartCommand = new AsyncRelayCommand(_ => OpenOrPreprocessWithUiStateAsync());
+        ApprovePlanCommand = new RelayCommand(_ => ResolvePlanApproval(approved: true));
+        DeclinePlanCommand = new RelayCommand(_ => ResolvePlanApproval(approved: false));
         OpenHomeCommand = new AsyncRelayCommand(async _ =>
         {
             if (CompletedResult is not null)
@@ -162,6 +168,12 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public DirectorySetupResult? CompletedResult { get; private set; }
     public ObservableCollection<SetupProgressItem> ProgressItems { get; }
     public ICommand StartCommand { get; }
+    public ICommand ApprovePlanCommand { get; }
+    public ICommand DeclinePlanCommand { get; }
+    public bool IsPlanApprovalVisible => planPreview is not null;
+    public string? PlanManifestPath => planPreview?.ManifestPath;
+    public IReadOnlyList<ManifestFileRecord>? PlanFiles => planPreview?.Manifest.Files;
+    public string PlanReviewText => planPreview?.ReplacingArchive == true ? SetupPlanText.ReviewReplacement : SetupPlanText.Review;
     public ICommand OpenHomeCommand { get; }
     public ICommand BackToFoldersCommand { get; }
     public ICommand BrowseInputFolderCommand { get; set; }
@@ -407,7 +419,9 @@ public sealed class SetupPageViewModel : ObservableViewModel
         OnPathValidationChanged();
     }
 
-    public async Task<DirectorySetupResult> OpenOrPreprocessAsync(IProgress<DirectorySetupProgress> progress)
+    public async Task<DirectorySetupResult> OpenOrPreprocessAsync(
+        IProgress<DirectorySetupProgress> progress,
+        Func<PreprocessingPreview, CancellationToken, Task<bool>>? approvePlan = null)
     {
         settingsStore.Save(new DirectorySetupSettings(
             InputRoot: InputRoot,
@@ -422,7 +436,8 @@ public sealed class SetupPageViewModel : ObservableViewModel
             DatabasePath ?? DirectorySetupDefaults.GetFallbackDatabasePath(),
             progress,
             forceClean: ForceClean,
-            preprocessorEngine: PreprocessorEngine);
+            preprocessorEngine: PreprocessorEngine,
+            approvePlan: approvePlan);
 
         CompletedResult = result;
         return result;
@@ -430,6 +445,12 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     public async Task OpenOrPreprocessWithUiStateAsync()
     {
+        if (opening)
+        {
+            return;
+        }
+
+        opening = true;
         try
         {
             setStatus("Opening directory...");
@@ -437,10 +458,27 @@ public sealed class SetupPageViewModel : ObservableViewModel
             await Task.Yield();
 
             var progress = new Progress<DirectorySetupProgress>(ReportProgress);
-            var result = await Task.Run(() => OpenOrPreprocessAsync(progress));
+            IProgress<(PreprocessingPreview Plan, TaskCompletionSource<bool> Response)> approval =
+                new Progress<(PreprocessingPreview Plan, TaskCompletionSource<bool> Response)>(request =>
+            {
+                pendingPlanApproval = request.Response;
+                IsProgressVisible = false;
+                SetPlanPreview(request.Plan);
+            });
+            var result = await Task.Run(() => OpenOrPreprocessAsync(progress, (preview, cancellationToken) =>
+            {
+                var response = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+                approval.Report((preview, response));
+                return response.Task.WaitAsync(cancellationToken);
+            }));
 
             setStatus($"{result.Message} {result.FileCount} file(s).");
             ShowSummaryStage(result);
+        }
+        catch (OperationCanceledException)
+        {
+            setStatus(SetupPlanText.Cancelled);
+            ShowSelectionStage();
         }
         catch (Exception ex)
         {
@@ -448,6 +486,35 @@ public sealed class SetupPageViewModel : ObservableViewModel
             setStatus(ex.Message);
             ShowErrorStage(ex);
         }
+        finally
+        {
+            pendingPlanApproval = null;
+            SetPlanPreview(null);
+            opening = false;
+        }
+    }
+
+    private void ResolvePlanApproval(bool approved)
+    {
+        var pending = pendingPlanApproval;
+        if (pending is null)
+        {
+            return;
+        }
+
+        pendingPlanApproval = null;
+        SetPlanPreview(null);
+        IsProgressVisible = approved;
+        pending.TrySetResult(approved);
+    }
+
+    private void SetPlanPreview(PreprocessingPreview? preview)
+    {
+        planPreview = preview;
+        OnPropertyChanged(nameof(IsPlanApprovalVisible));
+        OnPropertyChanged(nameof(PlanManifestPath));
+        OnPropertyChanged(nameof(PlanFiles));
+        OnPropertyChanged(nameof(PlanReviewText));
     }
 
     private void ShowSelectionStage()
@@ -553,7 +620,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
             InputRoot = settings.InputRoot;
             OutputRoot = settings.OutputRoot;
             DatabasePath = settings.DatabasePath ?? databasePath;
-            PreprocessorEngine = settings.PreprocessorEngine;
+            PreprocessorEngine = settings.PreprocessorEngine ?? RustCliPreprocessorRunner.DefaultEngine;
             return;
         }
 

@@ -16,20 +16,20 @@ public sealed class CSharpCliPreprocessorRunner : ExternalPreprocessorRunnerBase
 
     protected override ProcessStartInfo CreateStartInfo(PreprocessorRunRequest request)
     {
+        var arguments = BuildArguments(request);
+        var executableName = OperatingSystem.IsWindows() ? "PhotoArchive.Cli.exe" : "PhotoArchive.Cli";
+        var publishedExecutable = Path.Combine(AppContext.BaseDirectory, executableName);
+        if (File.Exists(publishedExecutable))
+        {
+            return CreateStartInfo(publishedExecutable, arguments);
+        }
+
         var projectPath = FindRepositoryFile(Path.Combine("src", "PhotoArchive.Cli", "PhotoArchive.Cli.csproj"));
         if (projectPath is not null)
         {
             return CreateStartInfo(
                 "dotnet",
-                ["run", "--project", projectPath, "--", "--input", request.InputRoot, "--output", request.OutputRoot, "--db", request.DatabasePath, "--execute"]);
-        }
-
-        var publishedExecutable = Path.Combine(AppContext.BaseDirectory, OperatingSystem.IsWindows() ? "PhotoArchive.Cli.exe" : "PhotoArchive.Cli");
-        if (File.Exists(publishedExecutable))
-        {
-            return CreateStartInfo(
-                publishedExecutable,
-                ["--input", request.InputRoot, "--output", request.OutputRoot, "--db", request.DatabasePath, "--execute"]);
+                ["run", "--project", projectPath, "--", .. arguments]);
         }
 
         var builtDll = FindRepositoryFile(Path.Combine("src", "PhotoArchive.Cli", "bin", "Debug", "net10.0", "PhotoArchive.Cli.dll"));
@@ -37,7 +37,7 @@ public sealed class CSharpCliPreprocessorRunner : ExternalPreprocessorRunnerBase
         {
             return CreateStartInfo(
                 "dotnet",
-                [builtDll, "--input", request.InputRoot, "--output", request.OutputRoot, "--db", request.DatabasePath, "--execute"]);
+                [builtDll, .. arguments]);
         }
 
         throw new FileNotFoundException("Could not find PhotoArchive.Cli executable or project file for the C# CLI preprocessor.");

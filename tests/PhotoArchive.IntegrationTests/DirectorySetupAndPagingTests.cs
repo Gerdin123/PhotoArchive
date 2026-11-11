@@ -104,9 +104,9 @@ public sealed class DirectorySetupAndPagingTests
             });
             Assert.Equal(2, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
             var logText = string.Join(Environment.NewLine, Directory.EnumerateFiles(logDirectory, "*.log").Select(File.ReadAllText));
-            Assert.Contains("Launching C# CLI preprocessor: dotnet", logText);
-            Assert.Contains("run --project", logText);
-            Assert.Contains("PhotoArchive.Cli.csproj", logText);
+            Assert.Contains("Launching C# CLI preprocessor:", logText);
+            Assert.Contains("--manifest", logText);
+            Assert.DoesNotContain("--db", logText);
         }
         finally
         {
@@ -152,7 +152,7 @@ public sealed class DirectorySetupAndPagingTests
     }
 
     [Fact]
-    public async Task DirectorySetupService_rust_cli_selection_fails_safely_before_reusing_existing_database_when_unavailable()
+    public async Task DirectorySetupService_reuses_existing_database_with_rust_selected()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-rust-missing-{Guid.NewGuid():N}");
         var input = Path.Combine(root, "input");
@@ -179,14 +179,10 @@ public sealed class DirectorySetupAndPagingTests
                 await dbContext.SaveChangesAsync();
             }
 
-            var exception = await Assert.ThrowsAsync<FileNotFoundException>(() =>
-                new DirectorySetupService().OpenOrPreprocessAsync(
-                    input,
-                    output,
-                    databasePath,
-                    preprocessorEngine: PreprocessorEngine.RustCli));
-
-            Assert.Contains("Rust CLI preprocessor is not available", exception.Message);
+            var result = await new DirectorySetupService().OpenOrPreprocessAsync(
+                input, output, databasePath, preprocessorEngine: PreprocessorEngine.RustCli);
+            Assert.False(result.Preprocessed);
+            Assert.Equal(1, result.FileCount);
         }
         finally
         {

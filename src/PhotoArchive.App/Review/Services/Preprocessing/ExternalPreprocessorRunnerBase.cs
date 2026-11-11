@@ -1,6 +1,7 @@
 using PhotoArchive.App.Diagnostics;
 using System.ComponentModel;
 using System.Diagnostics;
+using PhotoArchive.Infrastructure.Manifest;
 
 namespace PhotoArchive.App.Review;
 
@@ -81,15 +82,44 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
             throw new InvalidOperationException($"{DisplayName} failed with exit code {process.ExitCode}.{diagnosticOutput}");
         }
 
-        Report(request, "Importing", $"{DisplayName} completed and imported preprocessing results.", 1, 1, 1);
+        if (!request.Execute)
+        {
+            return new PreprocessorRunResult(request.DatabasePath, request.OutputRoot, 0, "Dry-run plan created.");
+        }
+
+        Report(request, "Importing", "Importing the completed preprocessing manifest...", 0, 0, 1);
+        var imported = await new PreprocessingManifestImporter().ImportAsync(
+            request.ManifestPath, request.InputRoot, request.OutputRoot, request.DatabasePath, request.CancellationToken);
+        Report(request, "Importing", "Preprocessing manifest imported.", imported.ArchiveFiles, 1, 1);
         return new PreprocessorRunResult(
             request.DatabasePath,
             request.OutputRoot,
-            ImportedFiles: 0,
+            ImportedFiles: imported.ArchiveFiles,
             Message: $"Directory preprocessed and opened with {DisplayName}.");
     }
 
     protected abstract ProcessStartInfo CreateStartInfo(PreprocessorRunRequest request);
+
+    protected static IReadOnlyList<string> BuildArguments(PreprocessorRunRequest request)
+    {
+        List<string> arguments = ["--input", request.InputRoot, "--output", request.OutputRoot, "--manifest", request.ManifestPath];
+        if (request.Execute)
+        {
+            arguments.Add("--execute");
+        }
+
+        if (request.ApprovedManifestPath is not null)
+        {
+            arguments.AddRange(["--approved-plan", request.ApprovedManifestPath]);
+        }
+
+        if (request.PreviewReplacingOutput)
+        {
+            arguments.Add("--preview-replacing-output");
+        }
+
+        return arguments;
+    }
 
     protected static ProcessStartInfo CreateStartInfo(string fileName, IReadOnlyList<string> arguments)
     {
