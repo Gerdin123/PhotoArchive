@@ -11,7 +11,8 @@ namespace PhotoArchive.App.Review;
 
 public sealed class DirectorySetupService
 {
-    private static readonly TimeSpan DefaultExternalPreprocessorTimeout = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan DefaultExternalPreprocessorTimeout =
+        TimeSpan.FromMinutes(DirectorySetupSettings.DefaultExternalPreprocessorTimeoutMinutes);
     private readonly IApplicationLogger logger;
     private readonly IVideoThumbnailService videoThumbnailService;
     private readonly TimeSpan externalPreprocessorTimeout;
@@ -144,7 +145,7 @@ public sealed class DirectorySetupService
         {
             result = await ExecuteAndOpenAsync(preprocessorRunner, preprocessorRequest);
         }
-        catch (Exception exception)
+        catch (Exception exception) when (exception is not PreprocessorShutdownException)
         {
             replacement?.RestoreAfterFailure(exception);
             throw;

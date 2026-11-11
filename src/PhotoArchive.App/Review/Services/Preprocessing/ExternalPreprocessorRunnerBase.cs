@@ -7,6 +7,7 @@ namespace PhotoArchive.App.Review;
 
 public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
 {
+    private static readonly TimeSpan ShutdownTimeout = TimeSpan.FromSeconds(5);
     private readonly IApplicationLogger logger;
     private readonly TimeSpan timeout;
 
@@ -27,67 +28,15 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
 
     public async Task<PreprocessorRunResult> RunAsync(PreprocessorRunRequest request)
     {
-        Report(request, "Preparing", $"Starting {DisplayName}...", 0, 0, 1);
-        var startInfo = CreateStartInfo(request);
-        logger.Info(GetType().Name, $"Launching {DisplayName}: {FormatCommand(startInfo)}");
-        using var process = new Process { StartInfo = startInfo };
-        if (!process.Start())
-        {
-            throw new InvalidOperationException($"Could not start {DisplayName}.");
-        }
-        Report(request, "Preparing", $"{DisplayName} started.", 1, 1, 1);
-
-        var standardOutputLines = new List<string>();
-        var standardErrorLines = new List<string>();
-        var standardOutputTask = ReadOutputLinesAsync(
-            process.StandardOutput,
-            standardOutputLines,
-            line => TryReportExternalProgress(line, request),
-            request.CancellationToken);
-        var standardErrorTask = ReadOutputLinesAsync(
-            process.StandardError,
-            standardErrorLines,
-            line => { },
-            request.CancellationToken);
-        using var timeoutCancellation = CancellationTokenSource.CreateLinkedTokenSource(request.CancellationToken);
-        timeoutCancellation.CancelAfter(timeout);
-
-        try
-        {
-            await process.WaitForExitAsync(timeoutCancellation.Token);
-        }
-        catch (OperationCanceledException) when (!request.CancellationToken.IsCancellationRequested)
-        {
-            TryKillProcessTree(process);
-            throw new TimeoutException($"{DisplayName} did not finish within {timeout.TotalMinutes:0.#} minute(s). The preprocessing run was stopped so the setup can fail visibly.");
-        }
-
-        await Task.WhenAll(standardOutputTask, standardErrorTask);
-        var standardOutput = string.Join(Environment.NewLine, standardOutputLines);
-        var standardError = string.Join(Environment.NewLine, standardErrorLines);
-
-        if (!string.IsNullOrWhiteSpace(standardOutput))
-        {
-            logger.Info(GetType().Name, $"{DisplayName} output:{Environment.NewLine}{standardOutput.Trim()}");
-        }
-
-        if (!string.IsNullOrWhiteSpace(standardError))
-        {
-            logger.Warning(GetType().Name, $"{DisplayName} error output:{Environment.NewLine}{standardError.Trim()}");
-        }
-
-        if (process.ExitCode != 0)
-        {
-            var diagnosticOutput = BuildFailureDiagnostic(standardError, standardOutput);
-            throw new InvalidOperationException($"{DisplayName} failed with exit code {process.ExitCode}.{diagnosticOutput}");
-        }
-
+        await RunProcessAsync(request);
+        request.CancellationToken.ThrowIfCancellationRequested();
         if (!request.Execute)
         {
             return new PreprocessorRunResult(request.DatabasePath, request.OutputRoot, 0, "Dry-run plan created.");
         }
 
         Report(request, "Importing", "Importing the completed preprocessing manifest...", 0, 0, 1);
+        request.CancellationToken.ThrowIfCancellationRequested();
         var imported = await new PreprocessingManifestImporter().ImportAsync(
             request.ManifestPath, request.InputRoot, request.OutputRoot, request.DatabasePath, request.CancellationToken);
         Report(request, "Importing", "Preprocessing manifest imported.", imported.ArchiveFiles, 1, 1);
@@ -97,6 +46,119 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
             ImportedFiles: imported.ArchiveFiles,
             Message: $"Directory preprocessed and opened with {DisplayName}.");
     }
+
+    private async Task RunProcessAsync(PreprocessorRunRequest request)
+    {
+        request.CancellationToken.ThrowIfCancellationRequested();
+        Report(request, "Preparing", $"Starting {DisplayName}...", 0, 0, 1);
+        var startInfo = CreateStartInfo(request);
+        logger.Info(GetType().Name, $"Launching {DisplayName}: {FormatCommand(startInfo)}");
+        using var timeoutCancellation = CancellationTokenSource.CreateLinkedTokenSource(request.CancellationToken);
+        timeoutCancellation.CancelAfter(timeout);
+        using var process = new Process { StartInfo = startInfo };
+        if (!process.Start())
+        {
+            throw new InvalidOperationException($"Could not start {DisplayName}.");
+        }
+
+        using var job = WindowsPreprocessorJob.TryAttach(process, logger);
+        var standardOutput = new PreprocessorOutputTail(line => TryReportExternalProgress(line, request));
+        var standardError = new PreprocessorOutputTail();
+        Task? completion = null;
+        try
+        {
+            Report(request, "Preparing", $"{DisplayName} started.", 1, 1, 1);
+            completion = Task.WhenAll(
+                standardOutput.ReadAsync(process.StandardOutput, timeoutCancellation.Token),
+                standardError.ReadAsync(process.StandardError, timeoutCancellation.Token),
+                process.WaitForExitAsync(timeoutCancellation.Token));
+            await completion.WaitAsync(timeoutCancellation.Token);
+        }
+        catch (Exception failure)
+        {
+            var deadlineReached = timeoutCancellation.IsCancellationRequested;
+            timeoutCancellation.Cancel();
+            await StopProcessAsync(process, job, failure);
+            if (completion is not null)
+            {
+                try
+                {
+                    await completion.WaitAsync(ShutdownTimeout);
+                }
+                catch (Exception error)
+                {
+                    if (!completion.IsCompleted)
+                    {
+                        logger.Warning(GetType().Name, $"The preprocessor output readers could not close promptly: {error.Message}");
+                    }
+                }
+            }
+
+            request.CancellationToken.ThrowIfCancellationRequested();
+            if (failure is OperationCanceledException && deadlineReached)
+            {
+                throw new TimeoutException(
+                    $"{DisplayName} did not finish within {timeout.TotalMinutes:0.##} minute(s). The preprocessing run was stopped so the setup can fail visibly."
+                    + FormatDiagnostics(standardOutput, standardError), failure);
+            }
+
+            throw;
+        }
+        finally
+        {
+            var output = standardOutput.Format("Recent output:");
+            var errors = standardError.Format("Recent errors:");
+            if (output.Length > 0)
+            {
+                logger.Info(GetType().Name, $"{DisplayName} output:{output}");
+            }
+
+            if (errors.Length > 0)
+            {
+                logger.Warning(GetType().Name, $"{DisplayName} error output:{errors}");
+            }
+        }
+
+        await StopProcessAsync(process, job);
+        if (process.ExitCode != 0)
+        {
+            throw new InvalidOperationException(
+                $"{DisplayName} failed with exit code {process.ExitCode}." + FormatDiagnostics(standardOutput, standardError));
+        }
+    }
+
+    private async Task StopProcessAsync(Process process, WindowsPreprocessorJob? job, Exception? runError = null)
+    {
+        using var shutdown = new CancellationTokenSource(ShutdownTimeout);
+        try
+        {
+            if (job is not null)
+            {
+                await job.StopAsync(shutdown.Token);
+            }
+            else if (!process.HasExited)
+            {
+                try
+                {
+                    process.Kill(entireProcessTree: true);
+                }
+                catch (Exception error) when ((error is InvalidOperationException or Win32Exception) && process.HasExited)
+                {
+                }
+            }
+
+            await process.WaitForExitAsync(shutdown.Token);
+        }
+        catch (Exception error) when (error is InvalidOperationException or Win32Exception or OperationCanceledException or NotSupportedException)
+        {
+            throw new PreprocessorShutdownException(
+                $"Could not confirm that {DisplayName} and its child processes stopped. The archive may still be in use.",
+                runError is null ? error : new AggregateException(runError, error));
+        }
+    }
+
+    private static string FormatDiagnostics(PreprocessorOutputTail output, PreprocessorOutputTail errors) =>
+        errors.Format("Recent errors:") + output.Format("Recent output:");
 
     protected abstract ProcessStartInfo CreateStartInfo(PreprocessorRunRequest request);
 
@@ -158,19 +220,6 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
         }
 
         return null;
-    }
-
-    private static async Task ReadOutputLinesAsync(
-        StreamReader reader,
-        List<string> lines,
-        Action<string> lineReceived,
-        CancellationToken cancellationToken)
-    {
-        while (await reader.ReadLineAsync(cancellationToken) is { } line)
-        {
-            lines.Add(line);
-            lineReceived(line);
-        }
     }
 
     private static void TryReportExternalProgress(string line, PreprocessorRunRequest request)
@@ -236,57 +285,6 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
         return result;
     }
 
-    private static void TryKillProcessTree(Process process)
-    {
-        try
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-            }
-        }
-        catch (InvalidOperationException)
-        {
-        }
-        catch (Win32Exception)
-        {
-        }
-        catch (NotSupportedException)
-        {
-        }
-    }
-
-    private static string BuildFailureDiagnostic(string standardError, string standardOutput)
-    {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(standardError))
-        {
-            parts.Add(standardError.Trim());
-        }
-
-        var progressFreeOutput = standardOutput
-            .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
-            .Where(line => !line.StartsWith("PROGRESS|", StringComparison.Ordinal))
-            .TakeLast(20)
-            .ToArray();
-        if (progressFreeOutput.Length > 0)
-        {
-            parts.Add("Recent output:" + Environment.NewLine + string.Join(Environment.NewLine, progressFreeOutput));
-        }
-
-        var lastProgress = standardOutput
-            .Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries)
-            .LastOrDefault(line => line.StartsWith("PROGRESS|", StringComparison.Ordinal));
-        if (!string.IsNullOrWhiteSpace(lastProgress))
-        {
-            parts.Add("Last progress:" + Environment.NewLine + lastProgress);
-        }
-
-        return parts.Count == 0
-            ? string.Empty
-            : Environment.NewLine + string.Join(Environment.NewLine, parts);
-    }
-
     private static string FormatCommand(ProcessStartInfo startInfo)
     {
         var arguments = startInfo.ArgumentList.Count > 0
@@ -321,3 +319,5 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
             request.ProgressStartedAtUtc));
     }
 }
+
+internal sealed class PreprocessorShutdownException(string message, Exception innerException) : IOException(message, innerException);
