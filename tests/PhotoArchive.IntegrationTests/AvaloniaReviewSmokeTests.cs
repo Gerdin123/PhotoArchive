@@ -103,6 +103,7 @@ public sealed class AvaloniaReviewSmokeTests
         {
             var fileId = Guid.NewGuid();
             var tiffId = Guid.NewGuid();
+            var tagId = Guid.NewGuid();
             var tiffPath = Path.Combine(root, "scan.tif");
             await File.WriteAllBytesAsync(tiffPath, new byte[] { 0x49, 0x49, 0x2a, 0x00 });
             await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
@@ -146,6 +147,8 @@ public sealed class AvaloniaReviewSmokeTests
                         InferredTakenDate = new DateTimeOffset(2020, 1, 3, 3, 4, 0, TimeSpan.Zero),
                         DateConfidence = DateConfidence.High
                     });
+                dbContext.Tags.Add(new Tag { Id = tagId, Name = "Family", Type = TagType.Person });
+                dbContext.PhotoTags.Add(new PhotoTag { ArchiveFileId = fileId, TagId = tagId });
                 await dbContext.SaveChangesAsync();
             }
 
@@ -174,18 +177,29 @@ public sealed class AvaloniaReviewSmokeTests
             var tiffPhoto = Assert.Single(homePage.CurrentPhotos, item => item.Id == tiffId);
             Assert.IsType<Grid>(homePage.Content);
             var noTagsCheckBox = GetNamedControl<CheckBox>(homePage, "NoTagsCheckBox");
+            var tagFilterComboBox = GetNamedControl<ComboBox>(homePage, "TagFilterComboBox");
             var mediaTypeComboBox = GetNamedControl<ComboBox>(homePage, "MediaTypeComboBox");
             var sortComboBox = GetNamedControl<ComboBox>(homePage, "SortComboBox");
+            var homeViewModel = Assert.IsType<HomePageViewModel>(homePage.DataContext);
             Assert.Equal("No tags", noTagsCheckBox.Content);
-            Assert.Equal(["All", "Images", "Videos"], mediaTypeComboBox.ItemsSource!.Cast<string>().ToArray());
-            Assert.Equal(Enum.GetValues<ReviewSortMode>(), sortComboBox.ItemsSource!.Cast<ReviewSortMode>().ToArray());
-            mediaTypeComboBox.SelectedItem = "All";
-            sortComboBox.SelectedItem = ReviewSortMode.FileName;
-            mediaTypeComboBox.SelectedItem = "Videos";
-            Assert.Equal("Videos", Assert.IsType<HomePageViewModel>(homePage.DataContext).SelectedMediaTypeOption);
-            Assert.Equal(ReviewSortMode.FileName, Assert.IsType<HomePageViewModel>(homePage.DataContext).SelectedSortModeOption);
+            var tagCandidate = Assert.Single(homeViewModel.AvailableTagOptions);
+            Assert.Equal("Add tag filter", tagFilterComboBox.PlaceholderText);
+            homeViewModel.SelectedTagCandidate = tagCandidate;
+            Assert.Null(homeViewModel.SelectedTagCandidate);
+            Assert.Equal(tagId, Assert.Single(homeViewModel.SelectedTags).Id);
+            Assert.Contains(homeViewModel.AvailableTagOptions, item => item.Tag.Id == tagId);
+            Assert.Contains(homeViewModel.ActiveFilterItems, item => item.Label == "Family (Person)");
+            Assert.Equal(["All supported media", "Images only", "Videos only"], mediaTypeComboBox.ItemsSource!.Cast<string>().ToArray());
+            Assert.Equal(
+                ["Date ascending", "Date descending", "Name", "Review status", "Date confidence"],
+                sortComboBox.ItemsSource!.Cast<SortPickerItem>().Select(item => item.Label).ToArray());
+            mediaTypeComboBox.SelectedItem = "All supported media";
+            sortComboBox.SelectedItem = homeViewModel.SortOptions.Single(item => item.Mode == ReviewSortMode.FileName);
+            mediaTypeComboBox.SelectedItem = "Videos only";
+            Assert.Equal("Videos only", homeViewModel.SelectedMediaTypeOption);
+            Assert.Equal(ReviewSortMode.FileName, Assert.IsType<SortPickerItem>(homeViewModel.SelectedSortModeOption).Mode);
             sortComboBox.SelectedItem = null;
-            await Assert.IsType<HomePageViewModel>(homePage.DataContext).ApplyFiltersAsync();
+            await homeViewModel.ApplyFiltersAsync();
             Assert.False(homePage.AreAdvancedFiltersVisible);
 
             var editPage = new EditPage(repository, photo, homePage.CurrentPhotos, statuses.Add, () => Task.CompletedTask);

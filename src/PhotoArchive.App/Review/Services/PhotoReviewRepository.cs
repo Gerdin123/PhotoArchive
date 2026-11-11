@@ -19,6 +19,8 @@ public sealed class PhotoReviewRepository
         this.logger = logger ?? AppLog.Current;
     }
 
+    public string DatabasePath => databasePath;
+
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await using var dbContext = CreateDbContext();
@@ -753,7 +755,12 @@ public sealed class PhotoReviewRepository
     {
         var archiveFiles = await dbContext.ArchiveFiles.CountAsync(cancellationToken);
         var supportedImages = await dbContext.ArchiveFiles.CountAsync(
-            file => (file.MediaKind == MediaKind.SupportedImage || file.MediaKind == MediaKind.SupportedVideo)
+            file => file.MediaKind == MediaKind.SupportedImage
+                && file.Status != ArchiveFileStatus.Duplicate
+                && file.Status != ArchiveFileStatus.Deleted,
+            cancellationToken);
+        var supportedVideos = await dbContext.ArchiveFiles.CountAsync(
+            file => file.MediaKind == MediaKind.SupportedVideo
                 && file.Status != ArchiveFileStatus.Duplicate
                 && file.Status != ArchiveFileStatus.Deleted,
             cancellationToken);
@@ -770,6 +777,7 @@ public sealed class PhotoReviewRepository
         return new ReviewPhotoPageSummary(
             archiveFiles,
             supportedImages,
+            supportedVideos,
             duplicateFiles,
             unsupportedFiles,
             deletedFiles);

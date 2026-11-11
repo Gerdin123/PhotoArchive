@@ -4,14 +4,16 @@
              x:CompileBindings="False"
              Width="190"
              Margin="6">
-  <Border Classes="card"
-          Padding="8">
+  <Border x:Name="CardBorder"
+          Classes="photoCard">
     <StackPanel Width="180"
-                Spacing="4">
+                Spacing="7">
       <Border Width="168"
               Height="126"
               Background="{StaticResource Brush.Border}"
-              CornerRadius="{StaticResource Radius.Small}">
+              CornerRadius="{StaticResource Radius.Small}"
+              BorderBrush="#BEC8D2"
+              BorderThickness="1">
         <Grid>
           <Image x:Name="PreviewImage"
                  Width="168"
@@ -25,13 +27,28 @@
                      Foreground="{StaticResource Brush.SecondaryText}" />
         </Grid>
       </Border>
-      <TextBlock x:Name="DisplayNameTextBlock"
-                 FontWeight="SemiBold"
-                 TextWrapping="Wrap"
-                 MaxHeight="42" />
+
+      <Grid ColumnDefinitions="*,Auto"
+            ColumnSpacing="6">
+        <TextBlock x:Name="DisplayNameTextBlock"
+                   FontWeight="SemiBold"
+                   TextWrapping="Wrap"
+                   MaxHeight="42" />
+        <Border x:Name="BadgeBorder"
+                Grid.Column="1"
+                Classes="badge"
+                VerticalAlignment="Top">
+          <TextBlock x:Name="BadgeTextBlock"
+                     FontSize="11"
+                     FontWeight="SemiBold"
+                     Foreground="{StaticResource Brush.SecondaryText}" />
+        </Border>
+      </Grid>
+
       <TextBlock x:Name="DisplayDateTextBlock"
                  FontSize="11"
-                 Foreground="{StaticResource Brush.SecondaryText}" />
+                 Foreground="{StaticResource Brush.SecondaryText}"
+                 TextWrapping="Wrap" />
       <TextBlock x:Name="TagsTextBlock"
                  FontSize="11"
                  Foreground="{StaticResource Brush.SecondaryText}"

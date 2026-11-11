@@ -7,6 +7,14 @@ namespace PhotoArchive.App.Review;
 public sealed class HomePageViewModel : ObservableViewModel
 {
     private const int DefaultPageSize = 24;
+    private static readonly IReadOnlyList<SortPickerItem> DefaultSortOptions =
+    [
+        new(ReviewSortMode.DateAscending, "Date ascending"),
+        new(ReviewSortMode.DateDescending, "Date descending"),
+        new(ReviewSortMode.FileName, "Name"),
+        new(ReviewSortMode.Status, "Review status"),
+        new(ReviewSortMode.DateConfidence, "Date confidence")
+    ];
 
     private readonly PhotoReviewRepository repository;
     private readonly int pageSize;
@@ -28,9 +36,18 @@ public sealed class HomePageViewModel : ObservableViewModel
     private bool includeUnsupported;
     private bool includeDeleted;
     private bool uncertainOrUnprocessedOnly;
-    private string selectedMediaTypeOption = "All";
-    private object? selectedSortModeOption = ReviewSortMode.DateAscending;
+    private string selectedMediaTypeOption = "All supported media";
+    private object? selectedSortModeOption = DefaultSortOptions[0];
     private string pageText = string.Empty;
+    private string pageTitle = "Page 1 of 1";
+    private string pageSummaryText = "0 visible on this page - 0 matching files - sorted by date ascending";
+    private string pagerSummaryText = "Showing 0-0 of 0 matching files. Archive totals include hidden categories only when their filters are enabled.";
+    private string visibleCountText = "0";
+    private string imageCountText = "0";
+    private string videoCountText = "0";
+    private string duplicateCountText = "0";
+    private string unsupportedCountText = "0";
+    private string deletedCountText = "0";
 
     public HomePageViewModel(
         PhotoReviewRepository repository,
@@ -45,18 +62,23 @@ public sealed class HomePageViewModel : ObservableViewModel
         ApplyFiltersCommand = new AsyncRelayCommand(_ => ApplyFiltersAsync());
         PreviousPageCommand = new AsyncRelayCommand(_ => PreviousPageAsync());
         NextPageCommand = new AsyncRelayCommand(_ => NextPageAsync());
+        FirstPageCommand = new AsyncRelayCommand(_ => FirstPageAsync());
+        LastPageCommand = new AsyncRelayCommand(_ => LastPageAsync());
         EditSelectedCommand = new AsyncRelayCommand(_ => this.editAsync(SelectedPhoto));
         ToggleAdvancedFiltersCommand = new RelayCommand(_ => AreAdvancedFiltersVisible = !AreAdvancedFiltersVisible);
+        ResetFiltersCommand = new AsyncRelayCommand(_ => ResetFiltersAsync());
     }
 
     public ObservableCollection<PhotoCardItem> PhotoItems { get; } = [];
     public ObservableCollection<TagPickerItem> AvailableTagOptions { get; } = [];
     public ObservableCollection<TagChipItem> SelectedTagItems { get; } = [];
+    public ObservableCollection<ActiveFilterChipItem> ActiveFilterItems { get; } = [];
     public IReadOnlyList<object> StatusOptions { get; } =
         new object[] { "Any status" }.Concat(Enum.GetValues<ArchiveFileStatus>().Cast<object>()).ToArray();
-    public IReadOnlyList<ReviewSortMode> SortOptions { get; } = Enum.GetValues<ReviewSortMode>();
-    public IReadOnlyList<string> MediaTypeOptions { get; } = ["All", "Images", "Videos"];
+    public IReadOnlyList<SortPickerItem> SortOptions { get; } = DefaultSortOptions;
+    public IReadOnlyList<string> MediaTypeOptions { get; } = ["All supported media", "Images only", "Videos only"];
     public int PageNumber { get; private set; } = 1;
+    public int TotalPages { get; private set; } = 1;
     public IReadOnlyList<TagOption> TagOptions => tagOptions;
     public IReadOnlyList<TagOption> SelectedTags => selectedTags;
     public IReadOnlyList<int> AvailableYears { get; private set; } = [];
@@ -64,8 +86,14 @@ public sealed class HomePageViewModel : ObservableViewModel
     public ICommand ApplyFiltersCommand { get; }
     public ICommand PreviousPageCommand { get; }
     public ICommand NextPageCommand { get; }
+    public ICommand FirstPageCommand { get; }
+    public ICommand LastPageCommand { get; }
     public ICommand EditSelectedCommand { get; }
     public ICommand ToggleAdvancedFiltersCommand { get; }
+    public ICommand ResetFiltersCommand { get; }
+
+    public string ArchiveRootText => Path.GetDirectoryName(repository.DatabasePath) ?? repository.DatabasePath;
+    public string DatabasePathText => repository.DatabasePath;
 
     public IReadOnlyList<ReviewPhoto> CurrentPhotos
     {
@@ -84,6 +112,62 @@ public sealed class HomePageViewModel : ObservableViewModel
         get => pageText;
         private set => SetProperty(ref pageText, value);
     }
+
+    public string PageTitle
+    {
+        get => pageTitle;
+        private set => SetProperty(ref pageTitle, value);
+    }
+
+    public string PageSummaryText
+    {
+        get => pageSummaryText;
+        private set => SetProperty(ref pageSummaryText, value);
+    }
+
+    public string PagerSummaryText
+    {
+        get => pagerSummaryText;
+        private set => SetProperty(ref pagerSummaryText, value);
+    }
+
+    public string VisibleCountText
+    {
+        get => visibleCountText;
+        private set => SetProperty(ref visibleCountText, value);
+    }
+
+    public string ImageCountText
+    {
+        get => imageCountText;
+        private set => SetProperty(ref imageCountText, value);
+    }
+
+    public string VideoCountText
+    {
+        get => videoCountText;
+        private set => SetProperty(ref videoCountText, value);
+    }
+
+    public string DuplicateCountText
+    {
+        get => duplicateCountText;
+        private set => SetProperty(ref duplicateCountText, value);
+    }
+
+    public string UnsupportedCountText
+    {
+        get => unsupportedCountText;
+        private set => SetProperty(ref unsupportedCountText, value);
+    }
+
+    public string DeletedCountText
+    {
+        get => deletedCountText;
+        private set => SetProperty(ref deletedCountText, value);
+    }
+
+    public bool HasActiveFilters => ActiveFilterItems.Count > 0;
 
     public string AdvancedFiltersButtonText => AreAdvancedFiltersVisible ? "Hide advanced filters" : "Advanced filters";
 
@@ -176,11 +260,18 @@ public sealed class HomePageViewModel : ObservableViewModel
         get => selectedTagCandidate;
         set
         {
+            if (value is null)
+            {
+                selectedTagCandidate = null;
+                OnPropertyChanged();
+                return;
+            }
+
             selectedTagCandidate = value;
-            if (value is not null && AddSelectedTag(value.Tag))
+            if (AddSelectedTag(value.Tag))
             {
                 RenderActiveTags();
-                RefreshAvailableTagOptions();
+                RenderActiveFilters();
             }
 
             selectedTagCandidate = null;
@@ -248,6 +339,39 @@ public sealed class HomePageViewModel : ObservableViewModel
         RenderLoadedPageState();
     }
 
+    public async Task FirstPageAsync()
+    {
+        PageNumber = 1;
+        await LoadPhotoPageAsync(BuildFilterState());
+        RenderLoadedPageState();
+    }
+
+    public async Task LastPageAsync()
+    {
+        PageNumber = TotalPages;
+        await LoadPhotoPageAsync(BuildFilterState());
+        RenderLoadedPageState();
+    }
+
+    public async Task ResetFiltersAsync()
+    {
+        SearchText = null;
+        Year = null;
+        Decade = null;
+        SelectedStatusOption = "Any status";
+        NoTagsOnly = false;
+        DuplicatesOnly = false;
+        IncludeDuplicates = false;
+        IncludeUnsupported = false;
+        IncludeDeleted = false;
+        UncertainOrUnprocessedOnly = false;
+        SelectedMediaTypeOption = MediaTypeOptions[0];
+        SelectedSortModeOption = SortOptions[0];
+        selectedTags.Clear();
+        PageNumber = 1;
+        await RefreshAsync();
+    }
+
     public IReadOnlyList<TagOption> GetAvailableTagOptions()
     {
         var selectedIds = selectedTags.Select(tag => tag.Id).ToHashSet();
@@ -300,12 +424,13 @@ public sealed class HomePageViewModel : ObservableViewModel
         }
 
         OnPropertyChanged(nameof(PhotoItems));
+        RenderActiveFilters();
     }
 
     private void RefreshAvailableTagOptions()
     {
         AvailableTagOptions.Clear();
-        foreach (var tag in GetAvailableTagOptions())
+        foreach (var tag in tagOptions)
         {
             AvailableTagOptions.Add(new TagPickerItem(tag));
         }
@@ -323,10 +448,75 @@ public sealed class HomePageViewModel : ObservableViewModel
                 RemoveSelectedTag(tag.Id);
                 RenderActiveTags();
                 RefreshAvailableTagOptions();
+                RenderActiveFilters();
             })));
         }
 
         OnPropertyChanged(nameof(SelectedTagItems));
+    }
+
+    private void RenderActiveFilters()
+    {
+        ActiveFilterItems.Clear();
+        AddTextFilterChip("Search", SearchText, () => SearchText = null);
+        AddTextFilterChip("Year", Year, () => Year = null);
+        AddTextFilterChip("Decade", Decade, () => Decade = null);
+        foreach (var tag in selectedTags.ToArray())
+        {
+            ActiveFilterItems.Add(new ActiveFilterChipItem(tag.DisplayName, new AsyncRelayCommand(async _ =>
+            {
+                RemoveSelectedTag(tag.Id);
+                RenderActiveTags();
+                RefreshAvailableTagOptions();
+                await ApplyFiltersAsync();
+            })));
+        }
+
+        if (SelectedStatusOption is ArchiveFileStatus status)
+        {
+            ActiveFilterItems.Add(new ActiveFilterChipItem($"Status: {status}", new AsyncRelayCommand(async _ =>
+            {
+                SelectedStatusOption = "Any status";
+                await ApplyFiltersAsync();
+            })));
+        }
+
+        AddBoolFilterChip("No tags", NoTagsOnly, () => NoTagsOnly = false);
+        AddBoolFilterChip("Duplicate only", DuplicatesOnly, () => DuplicatesOnly = false);
+        AddBoolFilterChip("Include duplicates", IncludeDuplicates, () => IncludeDuplicates = false);
+        AddBoolFilterChip("Include unsupported", IncludeUnsupported, () => IncludeUnsupported = false);
+        AddBoolFilterChip("Include deleted", IncludeDeleted, () => IncludeDeleted = false);
+        AddBoolFilterChip("Uncertain dates", UncertainOrUnprocessedOnly, () => UncertainOrUnprocessedOnly = false);
+        OnPropertyChanged(nameof(ActiveFilterItems));
+        OnPropertyChanged(nameof(HasActiveFilters));
+    }
+
+    private void AddTextFilterChip(string label, string? value, Action clear)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return;
+        }
+
+        ActiveFilterItems.Add(new ActiveFilterChipItem($"{label}: {value.Trim()}", new AsyncRelayCommand(async _ =>
+        {
+            clear();
+            await ApplyFiltersAsync();
+        })));
+    }
+
+    private void AddBoolFilterChip(string label, bool enabled, Action clear)
+    {
+        if (!enabled)
+        {
+            return;
+        }
+
+        ActiveFilterItems.Add(new ActiveFilterChipItem(label, new AsyncRelayCommand(async _ =>
+        {
+            clear();
+            await ApplyFiltersAsync();
+        })));
     }
 
     private async Task LoadSuggestionsAsync()
@@ -359,12 +549,24 @@ public sealed class HomePageViewModel : ObservableViewModel
         }
 
         CurrentPhotos = page.Photos;
+        TotalPages = page.TotalPages;
         if (SelectedPhoto is not null && CurrentPhotos.All(photo => photo.Id != SelectedPhoto.Id))
         {
             SelectedPhoto = null;
         }
 
         PageText = BuildPageText(page);
+        PageTitle = $"Page {page.PageNumber} of {page.TotalPages}";
+        PageSummaryText = $"{page.Photos.Count} visible on this page - {page.TotalCount} matching files - sorted by {FormatSortMode(BuildFilterState().SortMode)}";
+        var start = page.TotalCount == 0 ? 0 : ((page.PageNumber - 1) * page.PageSize) + 1;
+        var end = page.TotalCount == 0 ? 0 : Math.Min(page.TotalCount, start + page.Photos.Count - 1);
+        PagerSummaryText = $"Showing {start}-{end} of {page.TotalCount} matching files. Archive totals include hidden categories only when their filters are enabled.";
+        VisibleCountText = page.TotalCount.ToString();
+        ImageCountText = page.Summary.SupportedImages.ToString();
+        VideoCountText = page.Summary.SupportedVideos.ToString();
+        DuplicateCountText = page.Summary.DuplicateFiles.ToString();
+        UnsupportedCountText = page.Summary.UnsupportedFiles.ToString();
+        DeletedCountText = page.Summary.DeletedFiles.ToString();
     }
 
     private HomeFilterState BuildFilterState()
@@ -407,17 +609,20 @@ public sealed class HomePageViewModel : ObservableViewModel
     {
         return SelectedMediaTypeOption switch
         {
-            "Images" => ReviewMediaTypeFilter.Images,
-            "Videos" => ReviewMediaTypeFilter.Videos,
+            "Images" or "Images only" => ReviewMediaTypeFilter.Images,
+            "Videos" or "Videos only" => ReviewMediaTypeFilter.Videos,
             _ => ReviewMediaTypeFilter.All
         };
     }
 
     private ReviewSortMode ResolveSortMode()
     {
-        return SelectedSortModeOption is ReviewSortMode sortMode
-            ? sortMode
-            : ReviewSortMode.DateAscending;
+        return SelectedSortModeOption switch
+        {
+            SortPickerItem item => item.Mode,
+            ReviewSortMode sortMode => sortMode,
+            _ => ReviewSortMode.DateAscending
+        };
     }
 
     private static (DateTimeOffset? From, DateTimeOffset? To) ResolveDateFilter(string? yearText, string? decadeText)
@@ -441,10 +646,22 @@ public sealed class HomePageViewModel : ObservableViewModel
     private static string BuildPageText(ReviewPhotoPage page)
     {
         return $"Page {page.PageNumber} of {page.TotalPages} ({page.TotalCount} visible; "
-            + $"{page.Summary.SupportedImages} supported, "
+            + $"{page.Summary.SupportedMedia} supported, "
             + $"{page.Summary.DuplicateFiles} duplicates hidden by default, "
             + $"{page.Summary.UnsupportedFiles} unsupported hidden by default, "
             + $"{page.Summary.DeletedFiles} hidden/deleted)";
+    }
+
+    private static string FormatSortMode(ReviewSortMode sortMode)
+    {
+        return sortMode switch
+        {
+            ReviewSortMode.DateDescending => "date descending",
+            ReviewSortMode.FileName => "name",
+            ReviewSortMode.Status => "review status",
+            ReviewSortMode.DateConfidence => "date confidence",
+            _ => "date ascending"
+        };
     }
 }
 
@@ -455,10 +672,20 @@ public sealed record TagPickerItem(TagOption Tag)
     public string DisplayName => Tag.DisplayName;
 }
 
+public sealed record SortPickerItem(ReviewSortMode Mode, string Label)
+{
+    public override string ToString()
+    {
+        return Label;
+    }
+}
+
 public sealed record TagChipItem(TagOption Tag, ICommand RemoveCommand)
 {
     public string DisplayName => Tag.DisplayName;
 }
+
+public sealed record ActiveFilterChipItem(string Label, ICommand RemoveCommand);
 
 public sealed record HomeFilterState(
     string? SearchText,

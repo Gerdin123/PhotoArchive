@@ -51,9 +51,9 @@ public sealed class ViewModelSeparationTests
             Assert.Equal(2, viewModel.PhotoItems.Count);
             Assert.Equal([2020, 2021], viewModel.AvailableYears);
             var tag = Assert.Single(viewModel.GetAvailableTagOptions());
-            Assert.True(viewModel.AddSelectedTag(tag));
-            viewModel.RenderViewState();
+            viewModel.SelectedTagCandidate = Assert.Single(viewModel.AvailableTagOptions);
             Assert.Single(viewModel.SelectedTagItems);
+            Assert.Contains(viewModel.AvailableTagOptions, item => item.Tag.Id == tag.Id);
 
             await viewModel.ApplyFiltersAsync(DefaultHomeFilter());
 
@@ -64,6 +64,103 @@ public sealed class ViewModelSeparationTests
             viewModel.SelectPhoto(photo);
             Assert.Equal(taggedId, viewModel.SelectedPhoto?.Id);
             Assert.Contains("Page 1 of 1", viewModel.PageText);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            if (Directory.Exists(root))
+            {
+                Directory.Delete(root, recursive: true);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task HomePageViewModel_exposes_mockup_header_filters_and_pager_state_without_controls()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-home-mockup-vm-{Guid.NewGuid():N}");
+        var databasePath = Path.Combine(root, "photoarchive.db");
+        Directory.CreateDirectory(root);
+
+        try
+        {
+            var imageId = Guid.NewGuid();
+            var videoId = Guid.NewGuid();
+            var duplicateId = Guid.NewGuid();
+            var deletedId = Guid.NewGuid();
+            var tagId = Guid.NewGuid();
+            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
+            {
+                await dbContext.Database.MigrateAsync();
+                dbContext.ArchiveFiles.AddRange(
+                    CreateArchiveFile(imageId, root, "image.jpg"),
+                    CreateArchiveFile(videoId, root, "clip.mp4", MediaKind.SupportedVideo, ArchiveFileStatus.Processed),
+                    CreateArchiveFile(duplicateId, root, "copy.jpg", MediaKind.Duplicate, ArchiveFileStatus.Duplicate),
+                    CreateArchiveFile(deletedId, root, "deleted.jpg", MediaKind.SupportedImage, ArchiveFileStatus.Deleted));
+                dbContext.PhotoMetadata.AddRange(
+                    new PhotoMetadata
+                    {
+                        ArchiveFileId = imageId,
+                        InferredTakenDate = new DateTimeOffset(2020, 5, 1, 0, 0, 0, TimeSpan.Zero),
+                        DateConfidence = DateConfidence.High
+                    },
+                    new PhotoMetadata
+                    {
+                        ArchiveFileId = videoId,
+                        InferredTakenDate = new DateTimeOffset(2020, 5, 2, 0, 0, 0, TimeSpan.Zero),
+                        DateConfidence = DateConfidence.Low
+                    },
+                    new PhotoMetadata
+                    {
+                        ArchiveFileId = duplicateId,
+                        InferredTakenDate = new DateTimeOffset(2020, 5, 3, 0, 0, 0, TimeSpan.Zero),
+                        DateConfidence = DateConfidence.High
+                    },
+                    new PhotoMetadata
+                    {
+                        ArchiveFileId = deletedId,
+                        InferredTakenDate = new DateTimeOffset(2020, 5, 4, 0, 0, 0, TimeSpan.Zero),
+                        DateConfidence = DateConfidence.High
+                    });
+                dbContext.Tags.Add(new Tag { Id = tagId, Name = "Vacation", Type = TagType.Event });
+                dbContext.PhotoTags.Add(new PhotoTag { ArchiveFileId = imageId, TagId = tagId });
+                await dbContext.SaveChangesAsync();
+            }
+
+            var viewModel = new HomePageViewModel(new PhotoReviewRepository(databasePath));
+            await viewModel.InitializeAsync(DefaultHomeFilter());
+
+            Assert.Equal(root, viewModel.ArchiveRootText);
+            Assert.Equal(databasePath, viewModel.DatabasePathText);
+            Assert.Equal("2", viewModel.VisibleCountText);
+            Assert.Equal("1", viewModel.ImageCountText);
+            Assert.Equal("1", viewModel.VideoCountText);
+            Assert.Equal("1", viewModel.DuplicateCountText);
+            Assert.Equal("0", viewModel.UnsupportedCountText);
+            Assert.Equal("1", viewModel.DeletedCountText);
+            Assert.Equal("Page 1 of 1", viewModel.PageTitle);
+            Assert.Contains("2 visible on this page - 2 matching files - sorted by date ascending", viewModel.PageSummaryText);
+            Assert.Contains("Showing 1-2 of 2 matching files", viewModel.PagerSummaryText);
+
+            var tag = Assert.Single(viewModel.GetAvailableTagOptions());
+            viewModel.SearchText = "image";
+            viewModel.Year = "2020";
+            viewModel.UncertainOrUnprocessedOnly = true;
+            viewModel.SelectedTagCandidate = Assert.Single(viewModel.AvailableTagOptions);
+            await viewModel.ApplyFiltersAsync();
+
+            Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Search: image");
+            Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Year: 2020");
+            Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Vacation (Event)");
+            Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Uncertain dates");
+
+            await viewModel.ResetFiltersAsync();
+
+            Assert.Empty(viewModel.ActiveFilterItems);
+            Assert.Null(viewModel.SearchText);
+            Assert.Null(viewModel.Year);
+            Assert.False(viewModel.UncertainOrUnprocessedOnly);
+            Assert.Empty(viewModel.SelectedTags);
         }
         finally
         {
@@ -202,7 +299,12 @@ public sealed class ViewModelSeparationTests
         return new ReviewFilter(SortMode: ReviewSortMode.DateAscending);
     }
 
-    private static ArchiveFile CreateArchiveFile(Guid id, string root, string fileName)
+    private static ArchiveFile CreateArchiveFile(
+        Guid id,
+        string root,
+        string fileName,
+        MediaKind mediaKind = MediaKind.SupportedImage,
+        ArchiveFileStatus status = ArchiveFileStatus.Processed)
     {
         return new ArchiveFile
         {
@@ -213,8 +315,8 @@ public sealed class ViewModelSeparationTests
             Extension = Path.GetExtension(fileName),
             FileSizeBytes = 1,
             Sha256Hash = $"hash-{id:N}",
-            MediaKind = MediaKind.SupportedImage,
-            Status = ArchiveFileStatus.Processed
+            MediaKind = mediaKind,
+            Status = status
         };
     }
 }

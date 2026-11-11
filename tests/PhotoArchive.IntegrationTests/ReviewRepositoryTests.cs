@@ -193,7 +193,9 @@ public sealed class ReviewRepositoryTests
             Assert.Contains(withDuplicates.Photos, photo => photo.Id == duplicateId);
             Assert.Equal([duplicateId], duplicatesOnly.Photos.Select(photo => photo.Id).ToArray());
             Assert.Equal(6, defaultPage.Summary.ArchiveFiles);
-            Assert.Equal(2, defaultPage.Summary.SupportedImages);
+            Assert.Equal(1, defaultPage.Summary.SupportedImages);
+            Assert.Equal(1, defaultPage.Summary.SupportedVideos);
+            Assert.Equal(2, defaultPage.Summary.SupportedMedia);
             Assert.Equal(1, defaultPage.Summary.DuplicateFiles);
             Assert.Equal(2, defaultPage.Summary.UnsupportedFiles);
             Assert.Equal(1, defaultPage.Summary.DeletedFiles);

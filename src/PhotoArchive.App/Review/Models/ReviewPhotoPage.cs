@@ -14,9 +14,12 @@ public sealed record ReviewPhotoPage(
 public sealed record ReviewPhotoPageSummary(
     int ArchiveFiles,
     int SupportedImages,
+    int SupportedVideos,
     int DuplicateFiles,
     int UnsupportedFiles,
     int DeletedFiles)
 {
-    public static ReviewPhotoPageSummary Empty { get; } = new(0, 0, 0, 0, 0);
+    public int SupportedMedia => SupportedImages + SupportedVideos;
+
+    public static ReviewPhotoPageSummary Empty { get; } = new(0, 0, 0, 0, 0, 0);
 }
