@@ -1,5 +1,6 @@
 <Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PhotoArchive.App.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:review="using:PhotoArchive.App.Review"
         x:Class="PhotoArchive.App.Review.MainWindow"
         x:CompileBindings="False"
@@ -18,44 +19,41 @@
             ColumnSpacing="8"
             Margin="12">
         <Button Grid.Column="0"
-                Content="Home"
+                Content="{loc:Loc Text='Home'}"
                 Command="{Binding ShowHomeCommand}" />
         <Button Grid.Column="1"
-                Content="Directory"
+                Content="{loc:Loc Text='Directory'}"
                 Classes="primary"
                 Command="{Binding ShowSetupCommand}" />
         <Button Grid.Column="3"
                 Width="40"
                 Padding="8"
                 HorizontalAlignment="Right"
-                ToolTip.Tip="Open application menu">
+                ToolTip.Tip="{loc:Loc Text='Open application menu'}">
           <Button.Flyout>
             <Flyout Placement="BottomEdgeAlignedRight">
               <StackPanel Width="240"
                           Spacing="10">
+                <loc:LanguagePicker DataContext="{Binding LanguageSettings}" />
                 <StackPanel Spacing="5">
-                  <TextBlock Text="Language"
-                             Classes="label" />
-                  <ComboBox ItemsSource="{Binding LanguageOptions}"
-                            SelectedItem="{Binding SelectedLanguageOption, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Spacing="5">
-                  <TextBlock Text="Theme"
+                  <TextBlock Text="{loc:Loc Text='Theme'}"
                              Classes="label" />
                   <ComboBox ItemsSource="{Binding ThemeOptions}"
-                            SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}" />
+                            SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}" >
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="5">
-                  <TextBlock Text="{x:Static review:ApplicationSettingsText.ExternalTimeout}"
+                  <TextBlock Text="{loc:Loc Value={x:Static review:ApplicationSettingsText.ExternalTimeout}}"
                              Classes="label" TextWrapping="Wrap" />
                   <NumericUpDown Value="{Binding Settings.ExternalTimeoutMinutes, Mode=TwoWay}"
                                  Minimum="1"
                                  Maximum="{x:Static review:DirectorySetupSettings.MaximumExternalPreprocessorTimeoutMinutes}"
                                  Increment="1"
                                  FormatString="0" />
-                  <Button Content="{x:Static review:ApplicationSettingsText.Save}"
+                  <Button Content="{loc:Loc Value={x:Static review:ApplicationSettingsText.Save}}"
                           Command="{Binding Settings.SaveExternalTimeoutCommand}" />
-                  <TextBlock Text="{Binding Settings.Feedback}" TextWrapping="Wrap" Classes="secondary" />
+                  <TextBlock Text="{loc:Loc Value={Binding Settings.Feedback}}" TextWrapping="Wrap" Classes="secondary" />
                 </StackPanel>
               </StackPanel>
             </Flyout>

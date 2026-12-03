@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="PhotoArchive.App.Review.PreviewPlaceholder"
              x:CompileBindings="False"
@@ -7,7 +8,7 @@
   <StackPanel VerticalAlignment="Center"
               HorizontalAlignment="Center"
               Spacing="6">
-    <TextBlock Text="{Binding Title}"
+    <TextBlock Text="{loc:Loc Value={Binding Title}}"
                FontWeight="SemiBold"
                HorizontalAlignment="Center" />
     <TextBlock Text="{Binding FileName}"

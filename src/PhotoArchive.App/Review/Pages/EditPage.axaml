@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:review="clr-namespace:PhotoArchive.App.Review"
              x:Class="PhotoArchive.App.Review.EditPage"
@@ -18,7 +19,7 @@
       </Border>
       <TextBlock
                  Grid.Row="1"
-                 Text="{Binding MetadataText}"
+                 Text="{loc:Loc Value={Binding MetadataText}}"
                  TextWrapping="Wrap" />
     </Grid>
 
@@ -35,20 +36,20 @@
       <ScrollViewer>
         <StackPanel Spacing="8">
           <TextBlock Classes="sectionTitle"
-                     Text="Metadata" />
+                     Text="{loc:Loc Text='Metadata'}" />
           <TextBox x:Name="TitleTextBox"
                    Text="{Binding TitleText, Mode=TwoWay}"
-                   PlaceholderText="Title" />
-          <Button Content="Save Title"
+                   PlaceholderText="{loc:Loc Text='Title'}" />
+          <Button Content="{loc:Loc Text='Save Title'}"
                   Command="{Binding SaveTitleCommand}" />
           <TextBox x:Name="DateTextBox"
                    Text="{Binding DateText, Mode=TwoWay}"
                    PlaceholderText="yyyy-MM-dd HH:mm" />
-          <Button Content="Save Date"
+          <Button Content="{loc:Loc Text='Save Date'}"
                   Command="{Binding SaveDateCommand}" />
 
           <TextBlock Classes="label"
-                     Text="Tags" />
+                     Text="{loc:Loc Text='Tags'}" />
           <ListBox ItemsSource="{Binding CurrentTags}">
             <ListBox.ItemTemplate>
               <DataTemplate>
@@ -58,7 +59,7 @@
                   <TextBlock Text="{Binding Name}"
                              VerticalAlignment="Center" />
                   <Button Grid.Column="1"
-                          Content="Remove"
+                          Content="{loc:Loc Text='Remove'}"
                           Padding="8,2"
                           Command="{Binding RemoveCommand}" />
                 </Grid>
@@ -67,18 +68,20 @@
           </ListBox>
           <TextBox x:Name="TagNameTextBox"
                    Text="{Binding TagNameText, Mode=TwoWay}"
-                   PlaceholderText="Tag" />
+                   PlaceholderText="{loc:Loc Text='Tag'}" />
           <ComboBox x:Name="TagTypeComboBox"
                     ItemsSource="{Binding TagTypes}"
-                    SelectedItem="{Binding SelectedTagType, Mode=TwoWay}" />
-          <Button Content="Add Tag"
+                    SelectedItem="{Binding SelectedTagType, Mode=TwoWay}" >
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+          <Button Content="{loc:Loc Text='Add Tag'}"
                   Command="{Binding AddTagCommand}"
                   HorizontalAlignment="Left" />
-          <Button Content="Write title and tags to image"
+          <Button Content="{loc:Loc Text='Write title and tags to image'}"
                   Command="{Binding WriteImageMetadataCommand}" />
 
           <TextBlock Classes="label"
-                     Text="Nearby Dates" />
+                     Text="{loc:Loc Text='Nearby Dates'}" />
           <ListBox ItemsSource="{Binding NearbyPhotos}"
                    Height="180">
             <ListBox.ItemTemplate>
@@ -89,7 +92,7 @@
           </ListBox>
 
           <TextBlock Classes="label"
-                     Text="Similar / Related" />
+                     Text="{loc:Loc Text='Similar / Related'}" />
           <ListBox ItemsSource="{Binding RelatedPhotos}"
                    Height="240">
             <ListBox.ItemTemplate>
@@ -100,7 +103,7 @@
           </ListBox>
 
           <TextBlock Classes="label"
-                     Text="Duplicate Group" />
+                     Text="{loc:Loc Text='Duplicate Group'}" />
           <ListBox ItemsSource="{Binding DuplicateGroup}"
                    Height="160">
             <ListBox.ItemTemplate>
@@ -111,7 +114,7 @@
           </ListBox>
 
           <TextBlock Classes="label"
-                     Text="Mark as duplicate of" />
+                     Text="{loc:Loc Text='Mark as duplicate of'}" />
           <ComboBox x:Name="CanonicalComboBox"
                     ItemsSource="{Binding CanonicalOptions}"
                     SelectedItem="{Binding SelectedCanonicalPhoto, Mode=TwoWay}">
@@ -123,9 +126,9 @@
           </ComboBox>
           <StackPanel Orientation="Horizontal"
                       Spacing="8">
-            <Button Content="Mark Duplicate"
+            <Button Content="{loc:Loc Text='Mark Duplicate'}"
                     Command="{Binding MarkDuplicateCommand}" />
-            <Button Content="Delete"
+            <Button Content="{loc:Loc Text='Delete'}"
                     Command="{Binding SoftDeleteCommand}" />
           </StackPanel>
         </StackPanel>

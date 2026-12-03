@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PhotoArchive.App.Localization"
+             x:Class="PhotoArchive.App.Localization.LanguagePicker"
+             x:CompileBindings="False">
+  <StackPanel Spacing="5">
+    <TextBlock Text="{loc:Loc Text=Language}" Classes="label" />
+    <ComboBox ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}">
+      <ComboBox.ItemTemplate>
+        <DataTemplate><TextBlock Text="{Binding Name}" /></DataTemplate>
+      </ComboBox.ItemTemplate>
+    </ComboBox>
+    <TextBlock Text="{loc:Loc Value={Binding Feedback}}" Classes="error" TextWrapping="Wrap" />
+  </StackPanel>
+</UserControl>

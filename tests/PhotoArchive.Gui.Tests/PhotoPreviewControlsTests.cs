@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using Avalonia;
 using Avalonia.Controls;
 using PhotoArchive.App;
@@ -9,10 +10,8 @@ namespace PhotoArchive.IntegrationTests;
 
 public sealed class PhotoPreviewControlsTests
 {
-    private static bool avaloniaInitialized;
-    private static readonly object AvaloniaLock = new();
 
-    [Fact]
+    [AvaloniaFact]
     public async Task AvaloniaThumbnailService_reports_decoder_failures_without_null_reference()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-thumbnail-{Guid.NewGuid():N}");
@@ -40,7 +39,7 @@ public sealed class PhotoPreviewControlsTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task AvaloniaThumbnailService_generates_thumbnail_and_visual_analysis_for_valid_images()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-thumbnail-valid-{Guid.NewGuid():N}");
@@ -68,7 +67,7 @@ public sealed class PhotoPreviewControlsTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task LoadPreviewBitmap_returns_null_for_supported_image_that_decoder_rejects()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-preview-{Guid.NewGuid():N}");
@@ -105,7 +104,7 @@ public sealed class PhotoPreviewControlsTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task LoadPreviewBitmap_uses_generated_thumbnail_for_supported_video()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-video-preview-{Guid.NewGuid():N}");
@@ -131,7 +130,6 @@ public sealed class PhotoPreviewControlsTests
                 Title: null,
                 Tags: string.Empty);
 
-            EnsureAvaloniaInitialized();
             using var bitmap = PhotoPreviewControls.LoadPreviewBitmap(photo, decodeWidth: 180);
 
             Assert.NotNull(bitmap);
@@ -145,7 +143,7 @@ public sealed class PhotoPreviewControlsTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void PhotoThumbnailCard_shows_thumbnail_and_bound_text()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-card-preview-{Guid.NewGuid():N}");
@@ -155,7 +153,6 @@ public sealed class PhotoPreviewControlsTests
         {
             var imagePath = Path.Combine(root, "photo.jpg");
             WriteTestImage(imagePath);
-            EnsureAvaloniaInitialized();
             var photo = new ReviewPhoto(
                 Id: Guid.NewGuid(),
                 OriginalPath: imagePath,
@@ -187,11 +184,10 @@ public sealed class PhotoPreviewControlsTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void LoadPreviewBitmap_applies_exif_orientation()
     {
         var imagePath = Path.Combine(FindRepositoryRoot(), "tests", "SampleImages", "20220910 - 1.jpg");
-        EnsureAvaloniaInitialized();
         var photo = new ReviewPhoto(
             Id: Guid.NewGuid(),
             OriginalPath: imagePath,
@@ -259,34 +255,6 @@ public sealed class PhotoPreviewControlsTests
             case Decorator { Child: Control child }:
                 Collect(child, result);
                 break;
-        }
-    }
-
-    private static void EnsureAvaloniaInitialized()
-    {
-        lock (AvaloniaLock)
-        {
-            if (avaloniaInitialized || Application.Current is not null)
-            {
-                avaloniaInitialized = true;
-                return;
-            }
-
-            try
-            {
-                AppBuilder.Configure<PhotoArchiveApplication>()
-                    .UsePlatformDetect()
-                    .SetupWithoutStarting();
-            }
-            catch (InvalidOperationException ex) when (
-                ex.Message.Contains("Setup was already called", StringComparison.OrdinalIgnoreCase)
-                || ex.Message.Contains("different thread owns", StringComparison.OrdinalIgnoreCase))
-            {
-                // Some UI smoke tests construct Avalonia controls before this helper runs.
-                // In that case the dispatcher/platform is already established for the test process.
-            }
-
-            avaloniaInitialized = true;
         }
     }
 

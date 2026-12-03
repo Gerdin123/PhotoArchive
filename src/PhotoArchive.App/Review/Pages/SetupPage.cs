@@ -28,6 +28,7 @@ public sealed partial class SetupPage : UserControl
         viewModel.BrowseOutputFolderCommand = new AsyncRelayCommand(_ => BrowseOutputFolderAsync());
         viewModel.ChooseDatabasePathCommand = new AsyncRelayCommand(_ => ChooseDatabasePathAsync());
         DataContext = viewModel;
+        SetupLanguagePicker.DataContext = new Localization.LanguageSettingsViewModel(settingsStore ?? new DirectorySetupSettingsStore());
         DetachedFromVisualTree += (_, _) => viewModel.CancelPreprocessing();
         OutputPathTextBox.PropertyChanged += (_, args) =>
         {
@@ -48,7 +49,7 @@ public sealed partial class SetupPage : UserControl
 
         var folders = await storageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Select original photo folder",
+            Title = Localization.LanguageStore.Current.Translate("Select original photo folder"),
             AllowMultiple = false
         });
 
@@ -69,7 +70,7 @@ public sealed partial class SetupPage : UserControl
 
         var folders = await storageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {
-            Title = "Select cleaned output folder",
+            Title = Localization.LanguageStore.Current.Translate("Select cleaned output folder"),
             AllowMultiple = false
         });
 
@@ -90,12 +91,12 @@ public sealed partial class SetupPage : UserControl
 
         var file = await storageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
         {
-            Title = "Choose PhotoArchive database",
+            Title = Localization.LanguageStore.Current.Translate("Choose PhotoArchive database"),
             SuggestedFileName = DirectorySetupDefaults.DatabaseFileName,
             DefaultExtension = "db",
             FileTypeChoices =
             [
-                new FilePickerFileType("SQLite database")
+                new FilePickerFileType(Localization.LanguageStore.Current.Translate("SQLite database"))
                 {
                     Patterns = ["*.db", "*.sqlite", "*.sqlite3"]
                 }

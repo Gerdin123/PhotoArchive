@@ -1,8 +1,20 @@
 # Handoff For Next Session
 
-Last verified: 2026-07-16.
+Last verified: 2026-12-03.
 
-Documentation updated: 2026-07-16.
+Documentation updated: 2026-12-03.
+
+## Approved Implementation Checkpoint
+
+This checkpoint supersedes older pending-work descriptions below. The local, ignored `docs/implementation-plan-temporary.md` contains the complete approved implementation sequence and product decisions.
+
+- Versioned and legacy manifest import, strict CLI parsing, the Windows Rust executable, dry-run approval for all three engines, and external-runner cancellation/timeout hardening are implemented. External engines hand back manifests for app-side transactional import. Force-clean stages the old archive and restores it on failure while retaining audit artifacts.
+- Full-resolution inline image inspection is implemented with pan, zoom, fit, physical 1:1, orientation handling, and a separate bounded-memory decoder backed by a disk pixel cache. All supported extensions have region-read tests, including synthetic HEIC/HEIF fixtures.
+- English/Swedish runtime localization is implemented. Setup and the application menu persist and share the language choice; first launch uses supported system language or English. Open pages, filters, unsaved edits, and media remain in place when switching.
+- GUI tests now live in `tests/PhotoArchive.Gui.Tests`, using Avalonia headless controls on their UI dispatcher. Existing application/core/integration tests remain in their original test projects.
+- Latest full verification: 279 .NET tests passed, with no skipped tests or build warnings. NuGet advisory checks found no vulnerable direct or transitive packages. Changed source and documentation passed the privacy scan.
+- Next approved task: translate `design/edit-page-mockup.html` into the Avalonia Edit view, preserve behavior, integrate the approved zoom controls, and verify feature parity at narrow and wide sizes. Remaining tasks include video failure handling, settings recovery, screenshot/interaction coverage, safe embedded metadata writes, archive tag management, date ranges, restore/original protection, and the 50,000-file Home benchmark.
+- Rust image thumbnail decoding still needs HEIC/HEIF coverage; image inspection already supports these formats.
 
 ## Current Status
 

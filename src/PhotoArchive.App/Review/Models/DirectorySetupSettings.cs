@@ -7,7 +7,8 @@ public sealed record DirectorySetupSettings(
     string? OutputRoot,
     string? DatabasePath,
     PreprocessorEngine? PreprocessorEngine = null,
-    int ExternalPreprocessorTimeoutMinutes = DirectorySetupSettings.DefaultExternalPreprocessorTimeoutMinutes)
+    int ExternalPreprocessorTimeoutMinutes = DirectorySetupSettings.DefaultExternalPreprocessorTimeoutMinutes,
+    string? Language = null)
 {
     public const int DefaultExternalPreprocessorTimeoutMinutes = 30;
     public const decimal MaximumExternalPreprocessorTimeoutMinutes = (uint.MaxValue - 1) / 60_000;

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="PhotoArchive.App.Review.PhotoListItem"
              x:CompileBindings="False"
@@ -18,7 +19,7 @@
                Stretch="UniformToFill"
                IsVisible="False" />
         <TextBlock x:Name="PlaceholderText"
-                   Text="No preview"
+                   Text="{loc:Loc Text='No preview'}"
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center"
                    Foreground="{StaticResource Brush.SecondaryText}" />
@@ -27,9 +28,9 @@
     <StackPanel Grid.Column="1"
                 Spacing="2"
                 VerticalAlignment="Center">
-      <TextBlock Text="{Binding DisplayDate}"
+      <TextBlock Text="{loc:Loc Value={Binding DisplayDate}}"
                  FontWeight="SemiBold" />
-      <TextBlock Text="{Binding StatusLine}" />
+      <TextBlock Text="{loc:Loc Value={Binding StatusLine}}" />
       <TextBlock Text="{Binding Tags}"
                  TextWrapping="Wrap" />
       <TextBlock Text="{Binding DisplayName}"

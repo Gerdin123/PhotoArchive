@@ -14,7 +14,6 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     private HomePage? homePage;
     private ReviewPhoto? selectedPhoto;
     private string statusMessage = string.Empty;
-    private string selectedLanguageOption = "English";
     private string selectedThemeOption = "Light";
     private readonly DirectorySetupSettingsStore settingsStore = new();
 
@@ -31,6 +30,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         this.databasePath = databasePath;
         repository = new PhotoReviewRepository(databasePath);
         Settings = new ApplicationSettingsViewModel(settingsStore);
+        LanguageSettings = new Localization.LanguageSettingsViewModel(settingsStore);
 
         ShowSetupCommand = new RelayCommand(_ => ShowSetupView());
         ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeViewAsync());
@@ -43,14 +43,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     public ICommand ShowHomeCommand { get; }
     public ICommand ShowEditCommand { get; }
     public ApplicationSettingsViewModel Settings { get; }
-    public IReadOnlyList<string> LanguageOptions { get; } = ["English", "Swedish"];
+    public Localization.LanguageSettingsViewModel LanguageSettings { get; }
     public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];
-
-    public string SelectedLanguageOption
-    {
-        get => selectedLanguageOption;
-        set => SetProperty(ref selectedLanguageOption, value);
-    }
 
     public string SelectedThemeOption
     {

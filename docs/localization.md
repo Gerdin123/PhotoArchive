@@ -1,0 +1,11 @@
+# UI localization
+
+PhotoArchive ships English and Swedish. The system UI language selects Swedish on first launch when its language code is `sv`; other languages fall back to English. A saved `en` or `sv` preference overrides the system language. Setup and the application menu share the same live language store. Settings updates preserve archive paths, the engine choice, and the external timeout.
+
+`src/PhotoArchive.App/Localization/sv.json` is the language catalog. Its English source keys also define the English text. Keep these keys stable: they are presentation identifiers, separate from database values, enum values, and preprocessor protocol identifiers.
+
+Use `{loc:Loc Text='English source key'}` for fixed XAML text. Use `{loc:Loc Value={Binding OwnedMessage}}` for application-owned messages. These bindings refresh when the language changes without reconstructing the page, loading media again, querying the archive, or saving edits. Use the `LanguagePicker` XAML component with `LanguageSettingsViewModel` for language preferences.
+
+Messages from existing viewmodels and preprocessing progress use catalog templates with numbered placeholders. Templates match complete messages or complete lines; captured paths, names, and other data are preserved verbatim. Only explicitly listed enum/phase arguments in `LanguageStore` are translated. Keep delimiters unambiguous. Do not bind arbitrary user text through the translator: titles, filenames, paths, tags, and editable values should use ordinary bindings. The tag display template translates its final type suffix while retaining the tag name. Related-photo reasons use the explicit `Terms=True` option. External diagnostics without a catalog entry remain verbatim for troubleshooting.
+
+Add both the English key and Swedish value for new captions, instructions, tooltips, validation, and status messages. Keep placeholder numbers and counts identical. `LocalizationTests` check catalog arguments, fallback, preference persistence, save failure, and unlocalized XAML prose. `PhotoArchive.Gui.Tests` runs controls with Avalonia's headless UI dispatcher and tests live switching with an open archive, retained edits and filters, progress, image controls, and unchanged SQLite contents.

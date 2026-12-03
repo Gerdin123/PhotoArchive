@@ -38,11 +38,11 @@ public sealed partial class PhotoListItem : UserControl
 
         if (Photo is null)
         {
-            PlaceholderText.Text = "No preview";
+            Localization.LocalizedText.Set(PlaceholderText, "No preview");
             return;
         }
 
-        PlaceholderText.Text = Photo.MediaKind == MediaKind.SupportedVideo ? "Video" : "No preview";
+        Localization.LocalizedText.Set(PlaceholderText, Photo.MediaKind == MediaKind.SupportedVideo ? "Video" : "No preview");
         Bitmap? bitmap = PhotoPreviewControls.LoadPreviewBitmap(Photo, decodeWidth: 180);
         if (bitmap is null)
         {

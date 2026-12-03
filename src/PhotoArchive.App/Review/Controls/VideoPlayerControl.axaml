@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="PhotoArchive.App.Review.VideoPlayerControl"
              x:CompileBindings="False"
@@ -9,7 +10,7 @@
           RowSpacing="8"
           IsVisible="{Binding IsPlayerVisible}">
       <TextBlock Grid.Row="0"
-                 Text="Video player"
+                 Text="{loc:Loc Text='Video player'}"
                  FontWeight="SemiBold" />
       <Grid Grid.Row="1">
         <Image x:Name="VideoImage"
@@ -39,7 +40,7 @@
                      HorizontalAlignment="Right" />
         </Grid>
         <TextBlock x:Name="StatusTextBlock"
-                   Text="{Binding StatusText}"
+                   Text="{loc:Loc Value={Binding StatusText}}"
                    Foreground="{StaticResource Brush.SecondaryText}"
                    TextWrapping="Wrap"
                    VerticalAlignment="Center" />
@@ -53,11 +54,11 @@
       <StackPanel VerticalAlignment="Center"
                   HorizontalAlignment="Center"
                   Spacing="8">
-        <TextBlock Text="Video player"
+        <TextBlock Text="{loc:Loc Text='Video player'}"
                    FontWeight="SemiBold"
                    HorizontalAlignment="Center" />
         <TextBlock x:Name="FallbackMessageTextBlock"
-                   Text="{Binding FallbackMessage}"
+                   Text="{loc:Loc Value={Binding FallbackMessage}}"
                    Foreground="{StaticResource Brush.SecondaryText}"
                    TextWrapping="Wrap"
                    HorizontalAlignment="Center" />

@@ -7,6 +7,8 @@ public sealed partial class SuggestionTextBox : UserControl
 {
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<SuggestionTextBox, string?>(nameof(Text));
+    public static readonly StyledProperty<string?> PlaceholderTextProperty =
+        AvaloniaProperty.Register<SuggestionTextBox, string?>(nameof(PlaceholderText));
 
     private IReadOnlyList<string> values = [];
     private bool syncingText;
@@ -44,6 +46,10 @@ public sealed partial class SuggestionTextBox : UserControl
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
+        if (change.Property == PlaceholderTextProperty)
+        {
+            InputBox.PlaceholderText = change.NewValue as string;
+        }
         if (change.Property == TextProperty)
         {
             syncingText = true;
@@ -61,8 +67,8 @@ public sealed partial class SuggestionTextBox : UserControl
 
     public string? PlaceholderText
     {
-        get => InputBox.PlaceholderText;
-        set => InputBox.PlaceholderText = value;
+        get => GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
     }
 
     public void SetValues(IEnumerable<int> newValues)

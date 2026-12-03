@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:review="clr-namespace:PhotoArchive.App.Review"
              x:Class="PhotoArchive.App.Review.HomePage"
@@ -12,14 +13,14 @@
             ColumnSpacing="16">
         <StackPanel Spacing="8">
           <StackPanel>
-            <TextBlock Text="Current archive"
+            <TextBlock Text="{loc:Loc Text='Current archive'}"
                        Classes="eyebrow" />
             <TextBlock Text="{Binding ArchiveRootText}"
                        FontSize="22"
                        FontWeight="SemiBold"
                        TextWrapping="Wrap" />
           </StackPanel>
-          <TextBlock Text="{Binding DatabasePathText, StringFormat='Database: {0}'}"
+          <TextBlock Text="{loc:Loc Value={Binding DatabasePathText, StringFormat='Database: {0}'}}"
                      Classes="secondary"
                      TextWrapping="Wrap" />
         </StackPanel>
@@ -32,7 +33,7 @@
             <StackPanel>
               <TextBlock Text="{Binding VisibleCountText}"
                          Classes="metricValue compact" />
-              <TextBlock Text="Visible"
+              <TextBlock Text="{loc:Loc Text='Visible'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -41,7 +42,7 @@
             <StackPanel>
               <TextBlock Text="{Binding ImageCountText}"
                          Classes="metricValue compact" />
-              <TextBlock Text="Images"
+              <TextBlock Text="{loc:Loc Text='Images'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -50,7 +51,7 @@
             <StackPanel>
               <TextBlock Text="{Binding VideoCountText}"
                          Classes="metricValue compact" />
-              <TextBlock Text="Videos"
+              <TextBlock Text="{loc:Loc Text='Videos'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -59,7 +60,7 @@
             <StackPanel>
               <TextBlock Text="{Binding DuplicateCountText}"
                          Classes="metricValue compact" />
-              <TextBlock Text="Duplicates"
+              <TextBlock Text="{loc:Loc Text='Duplicates'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -68,7 +69,7 @@
             <StackPanel>
               <TextBlock Text="{Binding UnsupportedCountText}"
                          Classes="metricValue compact" />
-              <TextBlock Text="Unsupported"
+              <TextBlock Text="{loc:Loc Text='Unsupported'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -76,7 +77,7 @@
             <StackPanel>
               <TextBlock Text="{Binding DeletedCountText}"
                          Classes="metricValue compact" />
-              <TextBlock Text="Deleted"
+              <TextBlock Text="{loc:Loc Text='Deleted'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -92,45 +93,45 @@
                       Width="320"
                       Spacing="4"
                       Margin="0,0,8,8">
-            <TextBlock Text="Search"
+            <TextBlock Text="{loc:Loc Text='Search'}"
                        Classes="filterLabel" />
             <TextBox x:Name="SearchTextBox"
-                     PlaceholderText="Filename, tag, camera, path"
+                     PlaceholderText="{loc:Loc Text='Filename, tag, camera, path'}"
                      Text="{Binding SearchText, Mode=TwoWay}" />
           </StackPanel>
 
           <StackPanel Width="126"
                       Spacing="4"
                       Margin="0,0,8,8">
-            <TextBlock Text="Year"
+            <TextBlock Text="{loc:Loc Text='Year'}"
                        Classes="filterLabel" />
             <review:SuggestionTextBox x:Name="YearTextBox"
-                                      PlaceholderText="Year"
+                                      PlaceholderText="{loc:Loc Text='Year'}"
                                       Text="{Binding Year, Mode=TwoWay}" />
           </StackPanel>
 
           <StackPanel Width="140"
                       Spacing="4"
                       Margin="0,0,8,8">
-            <TextBlock Text="Decade"
+            <TextBlock Text="{loc:Loc Text='Decade'}"
                        Classes="filterLabel" />
             <review:SuggestionTextBox x:Name="DecadeTextBox"
-                                      PlaceholderText="Decade"
+                                      PlaceholderText="{loc:Loc Text='Decade'}"
                                       Text="{Binding Decade, Mode=TwoWay}" />
           </StackPanel>
 
           <StackPanel Width="230"
                       Spacing="4"
                       Margin="0,0,8,8">
-            <TextBlock Text="Tags"
+            <TextBlock Text="{loc:Loc Text='Tags'}"
                        Classes="filterLabel" />
             <ComboBox x:Name="TagFilterComboBox"
-                      PlaceholderText="Add tag filter"
+                      PlaceholderText="{loc:Loc Text='Add tag filter'}"
                       ItemsSource="{Binding AvailableTagOptions}"
                       SelectedItem="{Binding SelectedTagCandidate, Mode=TwoWay}">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding DisplayName}" />
+                  <TextBlock Text="{loc:Loc Value={Binding DisplayName}}" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
@@ -139,37 +140,39 @@
           <StackPanel Width="170"
                       Spacing="4"
                       Margin="0,0,8,8">
-            <TextBlock Text="Media"
+            <TextBlock Text="{loc:Loc Text='Media'}"
                        Classes="filterLabel" />
             <ComboBox x:Name="MediaTypeComboBox"
                       ItemsSource="{Binding MediaTypeOptions}"
-                      SelectedItem="{Binding SelectedMediaTypeOption, Mode=TwoWay}" />
+                      SelectedItem="{Binding SelectedMediaTypeOption, Mode=TwoWay}" >
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
 
           <StackPanel Width="150"
                       Spacing="4"
                       Margin="0,0,8,8">
-            <TextBlock Text="Sort"
+            <TextBlock Text="{loc:Loc Text='Sort'}"
                        Classes="filterLabel" />
             <ComboBox x:Name="SortComboBox"
                       ItemsSource="{Binding SortOptions}"
                       SelectedItem="{Binding SelectedSortModeOption, Mode=TwoWay}">
               <ComboBox.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding Label}" />
+                  <TextBlock Text="{loc:Loc Value={Binding Label}}" />
                 </DataTemplate>
               </ComboBox.ItemTemplate>
             </ComboBox>
           </StackPanel>
 
-          <Button Content="Apply"
+          <Button Content="{loc:Loc Text='Apply'}"
                   Classes="primary"
                   Command="{Binding ApplyFiltersCommand}"
                   VerticalAlignment="Bottom"
                   Margin="0,0,8,8" />
         </WrapPanel>
 
-        <Button Content="{Binding AdvancedFiltersButtonText}"
+        <Button Content="{loc:Loc Value={Binding AdvancedFiltersButtonText}}"
                 Command="{Binding ToggleAdvancedFiltersCommand}"
                 HorizontalAlignment="Left" />
 
@@ -178,35 +181,37 @@
           <StackPanel Width="170"
                       Spacing="4"
                       Margin="0,0,8,8">
-            <TextBlock Text="Status"
+            <TextBlock Text="{loc:Loc Text='Status'}"
                        Classes="filterLabel" />
             <ComboBox x:Name="StatusComboBox"
                       ItemsSource="{Binding StatusOptions}"
-                      SelectedItem="{Binding SelectedStatusOption, Mode=TwoWay}" />
+                      SelectedItem="{Binding SelectedStatusOption, Mode=TwoWay}" >
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
           <CheckBox IsChecked="{Binding UncertainOrUnprocessedOnly, Mode=TwoWay}"
-                    Content="Needs review"
+                    Content="{loc:Loc Text='Needs review'}"
                     Margin="0,22,8,8" />
           <CheckBox x:Name="NoTagsCheckBox"
                     IsChecked="{Binding NoTagsOnly, Mode=TwoWay}"
-                    Content="No tags"
+                    Content="{loc:Loc Text='No tags'}"
                     Margin="0,22,8,8" />
           <CheckBox IsChecked="{Binding DuplicatesOnly, Mode=TwoWay}"
-                    Content="Duplicate only"
+                    Content="{loc:Loc Text='Duplicate only'}"
                     Margin="0,22,8,8" />
           <CheckBox IsChecked="{Binding IncludeDuplicates, Mode=TwoWay}"
-                    Content="Include duplicates"
+                    Content="{loc:Loc Text='Include duplicates'}"
                     Margin="0,22,8,8" />
           <CheckBox IsChecked="{Binding IncludeUnsupported, Mode=TwoWay}"
-                    Content="Include unsupported"
+                    Content="{loc:Loc Text='Include unsupported'}"
                     Margin="0,22,8,8" />
           <CheckBox IsChecked="{Binding IncludeDeleted, Mode=TwoWay}"
-                    Content="Include deleted"
+                    Content="{loc:Loc Text='Include deleted'}"
                     Margin="0,22,8,8" />
         </WrapPanel>
 
         <WrapPanel Orientation="Horizontal">
-          <TextBlock Text="Active filters"
+          <TextBlock Text="{loc:Loc Text='Active filters'}"
                      Classes="secondary"
                      VerticalAlignment="Center"
                      Margin="0,0,8,8" />
@@ -222,7 +227,7 @@
                         Margin="0,0,6,8">
                   <StackPanel Orientation="Horizontal"
                               Spacing="5">
-                    <TextBlock Text="{Binding Label}" />
+                    <TextBlock Text="{loc:Loc Value={Binding Label}}" />
                     <Button Content="x"
                             Padding="4,0"
                             MinHeight="22"
@@ -232,7 +237,7 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <Button Content="Reset"
+          <Button Content="{loc:Loc Text='Reset'}"
                   Command="{Binding ResetFiltersCommand}"
                   Margin="0,0,0,8" />
         </WrapPanel>
@@ -244,10 +249,10 @@
       <Grid RowDefinitions="Auto,*">
         <StackPanel Grid.Row="0"
                     Margin="0,0,0,10">
-          <TextBlock Text="{Binding PageTitle}"
+          <TextBlock Text="{loc:Loc Value={Binding PageTitle}}"
                      FontSize="16"
                      FontWeight="SemiBold" />
-          <TextBlock Text="{Binding PageSummaryText}"
+          <TextBlock Text="{loc:Loc Value={Binding PageSummaryText}}"
                      Classes="secondary"
                      TextWrapping="Wrap" />
         </StackPanel>
@@ -280,20 +285,20 @@
       <Grid ColumnDefinitions="Auto,*"
             ColumnSpacing="12">
         <WrapPanel Orientation="Horizontal">
-          <Button Content="First"
+          <Button Content="{loc:Loc Text='First'}"
                   Command="{Binding FirstPageCommand}"
                   Margin="0,0,8,0" />
-          <Button Content="Previous"
+          <Button Content="{loc:Loc Text='Previous'}"
                   Command="{Binding PreviousPageCommand}"
                   Margin="0,0,8,0" />
-          <Button Content="Next"
+          <Button Content="{loc:Loc Text='Next'}"
                   Command="{Binding NextPageCommand}"
                   Margin="0,0,8,0" />
-          <Button Content="Last"
+          <Button Content="{loc:Loc Text='Last'}"
                   Command="{Binding LastPageCommand}" />
         </WrapPanel>
         <TextBlock Grid.Column="1"
-                   Text="{Binding PagerSummaryText}"
+                   Text="{loc:Loc Value={Binding PagerSummaryText}}"
                    Classes="secondary"
                    VerticalAlignment="Center"
                    TextWrapping="Wrap" />

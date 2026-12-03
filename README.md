@@ -216,6 +216,6 @@ See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goal
 
 ## Open Work
 
-- Runtime localization/language switching is still pending.
+- English and Swedish can be switched immediately from setup or the application menu. The choice is saved locally; first launch follows the system language when supported and otherwise uses English. Switching preserves open archive state and unsaved edits.
 - Broader failure-path hardening remains useful for LibVLC playback, settings recovery, and GUI automation.
 - Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.

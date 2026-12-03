@@ -1,11 +1,12 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:review="clr-namespace:PhotoArchive.App.Review"
              x:Class="PhotoArchive.App.Review.RelatedPhotoListItem"
              x:CompileBindings="False">
   <StackPanel Spacing="2">
     <review:PhotoListItem Photo="{Binding Photo}" />
-    <TextBlock Text="{Binding Reasons}"
+    <TextBlock Text="{loc:Loc Value={Binding Reasons}, Terms=True}"
                Foreground="{StaticResource Brush.SecondaryText}"
                FontSize="11"
                Margin="116,0,0,4"

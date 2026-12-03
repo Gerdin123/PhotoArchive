@@ -1,3 +1,4 @@
+using Avalonia.Headless.XUnit;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
@@ -13,17 +14,15 @@ namespace PhotoArchive.IntegrationTests;
 
 public sealed class AvaloniaReviewSmokeTests
 {
-    [Fact]
+    [AvaloniaFact]
     public void Application_uses_light_theme_for_high_contrast_on_light_surfaces()
     {
-        var application = new PhotoArchiveApplication();
-
-        application.Initialize();
+        var application = Avalonia.Application.Current!;
 
         Assert.Equal(ThemeVariant.Light, application.RequestedThemeVariant);
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void SetupPage_can_return_to_folder_selection_after_error_without_reusing_visual_parent()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-ui-error-{Guid.NewGuid():N}");
@@ -56,7 +55,7 @@ public sealed class AvaloniaReviewSmokeTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public void SetupPage_updates_default_database_path_when_output_path_text_is_edited()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-ui-output-edit-{Guid.NewGuid():N}");
@@ -92,7 +91,7 @@ public sealed class AvaloniaReviewSmokeTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Review_pages_construct_and_initialize_for_directory_home_and_edit_flow()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-ui-smoke-{Guid.NewGuid():N}");
@@ -240,7 +239,7 @@ public sealed class AvaloniaReviewSmokeTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Home_photo_card_click_opens_edit_for_that_image()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-ui-click-edit-{Guid.NewGuid():N}");
@@ -303,7 +302,7 @@ public sealed class AvaloniaReviewSmokeTests
         }
     }
 
-    [Fact]
+    [AvaloniaFact]
     public async Task Edit_page_shows_video_preview_action_for_supported_video()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-ui-video-{Guid.NewGuid():N}");

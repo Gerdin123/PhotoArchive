@@ -35,8 +35,8 @@ public sealed partial class PhotoThumbnailCard : UserControl
         PreviewImage.IsVisible = false;
         PlaceholderText.IsVisible = true;
         DisplayNameTextBlock.Text = string.Empty;
-        DisplayDateTextBlock.Text = string.Empty;
-        BadgeTextBlock.Text = string.Empty;
+        Localization.LocalizedText.Set(DisplayDateTextBlock, string.Empty);
+        Localization.LocalizedText.Set(BadgeTextBlock, string.Empty);
         BadgeBorder.IsVisible = false;
         ResetBadgeClasses();
         TagsTextBlock.Text = string.Empty;
@@ -44,17 +44,18 @@ public sealed partial class PhotoThumbnailCard : UserControl
 
         if (Photo is null)
         {
-            PlaceholderText.Text = "No preview";
+            Localization.LocalizedText.Set(PlaceholderText, "No preview");
             return;
         }
 
-        PlaceholderText.Text = Photo.MediaKind == MediaKind.SupportedVideo ? "Video" : "No preview";
+        Localization.LocalizedText.Set(PlaceholderText, Photo.MediaKind == MediaKind.SupportedVideo ? "Video" : "No preview");
         DisplayNameTextBlock.Text = Photo.DisplayName;
-        DisplayDateTextBlock.Text = BuildMetadataLine(Photo);
-        BadgeTextBlock.Text = BuildBadgeText(Photo);
+        Localization.LocalizedText.Set(DisplayDateTextBlock, BuildMetadataLine(Photo));
+        Localization.LocalizedText.Set(BadgeTextBlock, BuildBadgeText(Photo));
         BadgeBorder.IsVisible = true;
         ApplyBadgeClasses(Photo);
-        TagsTextBlock.Text = string.IsNullOrWhiteSpace(Photo.Tags) ? "No tags" : Photo.Tags;
+        if (string.IsNullOrWhiteSpace(Photo.Tags)) Localization.LocalizedText.Set(TagsTextBlock, "No tags");
+        else TagsTextBlock.Text = Photo.Tags;
         TagsTextBlock.IsVisible = true;
         Bitmap? bitmap = PhotoPreviewControls.LoadPreviewBitmap(Photo, decodeWidth: 260);
         if (bitmap is null)

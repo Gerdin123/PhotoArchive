@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:review="using:PhotoArchive.App.Review"
              x:Class="PhotoArchive.App.Review.SetupPage"
@@ -9,53 +10,54 @@
       <Border IsVisible="{Binding IsSelectionVisible}"
               Classes="card">
         <StackPanel Spacing="12">
+          <loc:LanguagePicker x:Name="SetupLanguagePicker" HorizontalAlignment="Left" MinWidth="180" />
           <Border Classes="stageHeader">
             <StackPanel Spacing="4">
-              <TextBlock Text="1. Select Directories"
+              <TextBlock Text="{loc:Loc Text='1. Select Directories'}"
                          FontSize="22"
                          FontWeight="SemiBold" />
-              <TextBlock Text="Choose the original folder, cleaned output folder, and local database. If the selected database is empty, preprocessing runs before Home opens."
+              <TextBlock Text="{loc:Loc Text='Choose the original folder, cleaned output folder, and local database. If the selected database is empty, preprocessing runs before Home opens.'}"
                          TextWrapping="Wrap"
                          Classes="secondary" />
             </StackPanel>
           </Border>
 
-          <TextBlock Text="{Binding LogDirectoryText}"
+          <TextBlock Text="{loc:Loc Value={Binding LogDirectoryText}}"
                      Classes="secondary"
                      TextWrapping="Wrap" />
 
           <StackPanel Spacing="5">
             <TextBlock Classes="label"
-                       Text="Original folder" />
+                       Text="{loc:Loc Text='Original folder'}" />
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="8">
               <TextBox x:Name="InputPathTextBox"
                        Text="{Binding InputRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
               <Button Grid.Column="1"
-                      Content="Browse..."
+                      Content="{loc:Loc Text='Browse...'}"
                       Command="{Binding BrowseInputFolderCommand}" />
             </Grid>
           </StackPanel>
 
           <StackPanel Spacing="5">
             <TextBlock Classes="label"
-                       Text="Cleaned output folder" />
+                       Text="{loc:Loc Text='Cleaned output folder'}" />
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="8">
               <TextBox x:Name="OutputPathTextBox"
                        Text="{Binding OutputRoot, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
               <Button Grid.Column="1"
-                      Content="Browse..."
+                      Content="{loc:Loc Text='Browse...'}"
                       Command="{Binding BrowseOutputFolderCommand}" />
             </Grid>
             <Border Classes="fieldError"
                     IsVisible="{Binding HasOutputPathError}">
               <StackPanel Spacing="4">
-                <TextBlock Text="{Binding OutputPathErrorTitle}"
+                <TextBlock Text="{loc:Loc Value={Binding OutputPathErrorTitle}}"
                            FontWeight="SemiBold"
                            Foreground="{StaticResource Brush.Error}"
                            TextWrapping="Wrap" />
-                <TextBlock Text="{Binding OutputPathErrorDetail}"
+                <TextBlock Text="{loc:Loc Value={Binding OutputPathErrorDetail}}"
                            Foreground="{StaticResource Brush.Error}"
                            TextWrapping="Wrap" />
               </StackPanel>
@@ -64,35 +66,37 @@
 
           <StackPanel Spacing="5">
             <TextBlock Classes="label"
-                       Text="SQLite database" />
+                       Text="{loc:Loc Text='SQLite database'}" />
             <Grid ColumnDefinitions="*,Auto"
                   ColumnSpacing="8">
               <TextBox x:Name="DatabasePathTextBox"
                        Text="{Binding DatabasePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
               <Button Grid.Column="1"
-                      Content="Choose..."
+                      Content="{loc:Loc Text='Choose...'}"
                       Command="{Binding ChooseDatabasePathCommand}" />
             </Grid>
           </StackPanel>
 
           <StackPanel Spacing="5">
             <TextBlock Classes="label"
-                       Text="Preprocessor" />
+                       Text="{loc:Loc Text='Preprocessor'}" />
             <ComboBox x:Name="PreprocessorComboBox"
                       HorizontalAlignment="Left"
                       MinWidth="280"
                       ItemsSource="{Binding PreprocessorOptions}"
-                      SelectedIndex="{Binding PreprocessorSelectedIndex, Mode=TwoWay}" />
+                      SelectedIndex="{Binding PreprocessorSelectedIndex, Mode=TwoWay}" >
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
           </StackPanel>
 
           <CheckBox x:Name="ForceCleanCheckBox"
                     IsChecked="{Binding ForceClean, Mode=TwoWay}"
-                    Content="Force-clean: discard the previous PhotoArchive database/output and preprocess again" />
+                    Content="{loc:Loc Text='Force-clean: discard the previous PhotoArchive database/output and preprocess again'}" />
           <TextBlock Classes="warning"
-                     Text="Force-clean removes only PhotoArchive-managed output folders and the selected SQLite database. Original and cleaned folders must not overlap."
+                     Text="{loc:Loc Text='Force-clean removes only PhotoArchive-managed output folders and the selected SQLite database. Original and cleaned folders must not overlap.'}"
                      TextWrapping="Wrap" />
 
-          <Button Content="Start"
+          <Button Content="{loc:Loc Text='Start'}"
                   Classes="primary"
                   Command="{Binding StartCommand}"
                   HorizontalAlignment="Left" />
@@ -101,8 +105,8 @@
 
       <Border IsVisible="{Binding IsPlanApprovalVisible}" Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Text="{x:Static review:SetupPlanText.Title}" FontSize="22" FontWeight="SemiBold" />
-          <TextBlock Text="{Binding PlanReviewText}" TextWrapping="Wrap" />
+          <TextBlock Text="{loc:Loc Value={x:Static review:SetupPlanText.Title}}" FontSize="22" FontWeight="SemiBold" />
+          <TextBlock Text="{loc:Loc Value={Binding PlanReviewText}}" TextWrapping="Wrap" />
           <SelectableTextBlock Text="{Binding PlanManifestPath}" TextWrapping="Wrap" Classes="secondary" />
           <ListBox ItemsSource="{Binding PlanFiles}" MaxHeight="350">
             <ListBox.ItemTemplate>
@@ -115,9 +119,9 @@
             </ListBox.ItemTemplate>
           </ListBox>
           <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Content="{x:Static review:SetupPlanText.Approve}"
+            <Button Content="{loc:Loc Value={x:Static review:SetupPlanText.Approve}}"
                     Classes="primary" Command="{Binding ApprovePlanCommand}" />
-            <Button Content="{x:Static review:SetupPlanText.Decline}"
+            <Button Content="{loc:Loc Value={x:Static review:SetupPlanText.Decline}}"
                     Command="{Binding DeclinePlanCommand}" />
           </StackPanel>
         </StackPanel>
@@ -127,16 +131,16 @@
                   Spacing="12">
         <Border Classes="stageHeader">
           <StackPanel Spacing="4">
-            <TextBlock Text="2. Progress"
+            <TextBlock Text="{loc:Loc Text='2. Progress'}"
                        FontSize="22"
                        FontWeight="SemiBold" />
-            <TextBlock Text="Preprocessing is running. The current phase expands with detailed task progress while completed phases collapse into green status cards."
+            <TextBlock Text="{loc:Loc Text='Preprocessing is running. The current phase expands with detailed task progress while completed phases collapse into green status cards.'}"
                        TextWrapping="Wrap"
                        Classes="secondary" />
           </StackPanel>
         </Border>
 
-        <Button Content="{x:Static review:SetupPlanText.Cancel}"
+        <Button Content="{loc:Loc Value={x:Static review:SetupPlanText.Cancel}}"
                 Command="{Binding CancelPreprocessingCommand}"
                 IsEnabled="{Binding CanCancelPreprocessing}"
                 HorizontalAlignment="Left" />
@@ -147,7 +151,7 @@
             <StackPanel>
               <TextBlock Text="{Binding TotalFilesText}"
                          Classes="metricValue" />
-              <TextBlock Text="Total files"
+              <TextBlock Text="{loc:Loc Text='Total files'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -156,7 +160,7 @@
             <StackPanel>
               <TextBlock Text="{Binding TotalBytesText}"
                          Classes="metricValue" />
-              <TextBlock Text="Total bytes"
+              <TextBlock Text="{loc:Loc Text='Total bytes'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -165,16 +169,16 @@
             <StackPanel>
               <TextBlock Text="{Binding ElapsedText}"
                          Classes="metricValue" />
-              <TextBlock Text="Elapsed time"
+              <TextBlock Text="{loc:Loc Text='Elapsed time'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
           <Border Grid.Column="3"
                   Classes="metric">
             <StackPanel>
-              <TextBlock Text="{Binding EtaText}"
+              <TextBlock Text="{loc:Loc Value={Binding EtaText}}"
                          Classes="metricValue" />
-              <TextBlock Text="ETA"
+              <TextBlock Text="{loc:Loc Text='ETA'}"
                          Classes="secondary" />
             </StackPanel>
           </Border>
@@ -194,7 +198,7 @@
                       Classes.pending="{Binding IsPending}"
                       Classes.failed="{Binding IsFailed}"
                       Margin="0,0,8,8">
-                <TextBlock Text="{Binding Phase}"
+                <TextBlock Text="{loc:Loc Value={Binding Phase}}"
                            FontWeight="SemiBold"
                            HorizontalAlignment="Center"
                            VerticalAlignment="Center"
@@ -206,7 +210,7 @@
 
         <Border Classes="processDetail">
           <StackPanel Spacing="10">
-            <TextBlock Text="{Binding CurrentPhase}"
+            <TextBlock Text="{loc:Loc Value={Binding CurrentPhase}}"
                        FontWeight="SemiBold" />
             <Grid>
               <ProgressBar Value="{Binding CurrentPercentage}"
@@ -217,7 +221,7 @@
                          Foreground="White"
                          FontWeight="SemiBold" />
             </Grid>
-            <TextBlock Text="{Binding CurrentProgressText}"
+            <TextBlock Text="{loc:Loc Value={Binding CurrentProgressText}}"
                        TextWrapping="Wrap" />
           </StackPanel>
         </Border>
@@ -227,10 +231,10 @@
               Classes="card">
         <StackPanel Spacing="12">
           <StackPanel Spacing="4">
-            <TextBlock Text="3. Summary"
+            <TextBlock Text="{loc:Loc Text='3. Summary'}"
                        FontSize="22"
                        FontWeight="SemiBold" />
-            <TextBlock Text="Directory setup completed. Review the run metrics, completed phases, archive counts, and saved paths before opening Home."
+            <TextBlock Text="{loc:Loc Text='Directory setup completed. Review the run metrics, completed phases, archive counts, and saved paths before opening Home.'}"
                        TextWrapping="Wrap"
                        Classes="secondary" />
           </StackPanel>
@@ -241,7 +245,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding SummaryTotalFiles}"
                            Classes="metricValue" />
-                <TextBlock Text="Total files"
+                <TextBlock Text="{loc:Loc Text='Total files'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -250,7 +254,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding SummaryTotalBytes}"
                            Classes="metricValue" />
-                <TextBlock Text="Total bytes"
+                <TextBlock Text="{loc:Loc Text='Total bytes'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -259,7 +263,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding SummaryElapsedMetric}"
                            Classes="metricValue" />
-                <TextBlock Text="Elapsed time"
+                <TextBlock Text="{loc:Loc Text='Elapsed time'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -268,7 +272,7 @@
               <StackPanel>
                 <TextBlock Text="00:00"
                            Classes="metricValue" />
-                <TextBlock Text="ETA"
+                <TextBlock Text="{loc:Loc Text='ETA'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -288,7 +292,7 @@
                         Classes.pending="{Binding IsPending}"
                         Classes.failed="{Binding IsFailed}"
                         Margin="0,0,8,8">
-                  <TextBlock Text="{Binding Phase}"
+                  <TextBlock Text="{loc:Loc Value={Binding Phase}}"
                              FontWeight="SemiBold"
                              HorizontalAlignment="Center"
                              VerticalAlignment="Center"
@@ -304,7 +308,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding SummaryImages}"
                            Classes="metricValue" />
-                <TextBlock Text="Images"
+                <TextBlock Text="{loc:Loc Text='Images'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -313,7 +317,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding SummaryVideos}"
                            Classes="metricValue" />
-                <TextBlock Text="Videos"
+                <TextBlock Text="{loc:Loc Text='Videos'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -322,7 +326,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding SummaryDuplicateCount}"
                            Classes="metricValue" />
-                <TextBlock Text="Duplicates"
+                <TextBlock Text="{loc:Loc Text='Duplicates'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -331,7 +335,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding SummaryUnsupportedCount}"
                            Classes="metricValue" />
-                <TextBlock Text="Unsupported"
+                <TextBlock Text="{loc:Loc Text='Unsupported'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -344,10 +348,10 @@
                   Padding="14">
             <StackPanel Spacing="14">
               <StackPanel Spacing="4">
-                <TextBlock Text="Run Details"
+                <TextBlock Text="{loc:Loc Text='Run Details'}"
                            FontSize="16"
                            FontWeight="SemiBold" />
-                <TextBlock Text="These values are persisted in settings, manifests, operation logs, and the selected SQLite database."
+                <TextBlock Text="{loc:Loc Text='These values are persisted in settings, manifests, operation logs, and the selected SQLite database.'}"
                            TextWrapping="Wrap"
                            Classes="secondary" />
               </StackPanel>
@@ -355,34 +359,34 @@
                     RowDefinitions="Auto,Auto,Auto,Auto,Auto"
                     ColumnSpacing="12"
                     RowSpacing="10">
-                <TextBlock Text="Preprocessor"
+                <TextBlock Text="{loc:Loc Text='Preprocessor'}"
                            Classes="label secondary" />
                 <TextBlock Grid.Column="1"
                            Text="{Binding SummaryPreprocessor}"
                            TextWrapping="Wrap" />
                 <TextBlock Grid.Row="1"
-                           Text="Original"
+                           Text="{loc:Loc Text='Original'}"
                            Classes="label secondary" />
                 <TextBlock Grid.Row="1"
                            Grid.Column="1"
                            Text="{Binding SummaryOriginalFolderPath}"
                            TextWrapping="Wrap" />
                 <TextBlock Grid.Row="2"
-                           Text="Cleaned folder"
+                           Text="{loc:Loc Text='Cleaned folder'}"
                            Classes="label secondary" />
                 <TextBlock Grid.Row="2"
                            Grid.Column="1"
                            Text="{Binding SummaryOutputFolderPath}"
                            TextWrapping="Wrap" />
                 <TextBlock Grid.Row="3"
-                           Text="Database"
+                           Text="{loc:Loc Text='Database'}"
                            Classes="label secondary" />
                 <TextBlock Grid.Row="3"
                            Grid.Column="1"
                            Text="{Binding SummaryDatabasePathValue}"
                            TextWrapping="Wrap" />
                 <TextBlock Grid.Row="4"
-                           Text="Logs"
+                           Text="{loc:Loc Text='Logs'}"
                            Classes="label secondary" />
                 <TextBlock Grid.Row="4"
                            Grid.Column="1"
@@ -392,7 +396,7 @@
             </StackPanel>
           </Border>
 
-          <Button Content="Open Home"
+          <Button Content="{loc:Loc Text='Open Home'}"
                   Classes="primary"
                   Command="{Binding OpenHomeCommand}"
                   HorizontalAlignment="Left" />
@@ -402,10 +406,10 @@
       <Border IsVisible="{Binding IsErrorVisible}"
               Classes="card">
         <StackPanel Spacing="12">
-          <TextBlock Text="Directory Setup Failed"
+          <TextBlock Text="{loc:Loc Text='Directory Setup Failed'}"
                      FontSize="22"
                      FontWeight="SemiBold" />
-          <TextBlock Text="A preprocessing phase failed after setup validation. Completed phases remain green, and the failed phase is marked red with the recorded error."
+          <TextBlock Text="{loc:Loc Text='A preprocessing phase failed after setup validation. Completed phases remain green, and the failed phase is marked red with the recorded error.'}"
                      TextWrapping="Wrap"
                      Classes="secondary" />
 
@@ -415,7 +419,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding TotalFilesText}"
                            Classes="metricValue" />
-                <TextBlock Text="Total files"
+                <TextBlock Text="{loc:Loc Text='Total files'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -424,7 +428,7 @@
               <StackPanel>
                 <TextBlock Text="{Binding TotalBytesText}"
                            Classes="metricValue" />
-                <TextBlock Text="Total bytes"
+                <TextBlock Text="{loc:Loc Text='Total bytes'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -433,16 +437,16 @@
               <StackPanel>
                 <TextBlock Text="{Binding ElapsedText}"
                            Classes="metricValue" />
-                <TextBlock Text="Elapsed time"
+                <TextBlock Text="{loc:Loc Text='Elapsed time'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
             <Border Grid.Column="3"
                     Classes="metric">
               <StackPanel>
-                <TextBlock Text="{Binding EtaText}"
+                <TextBlock Text="{loc:Loc Value={Binding EtaText}}"
                            Classes="metricValue" />
-                <TextBlock Text="ETA"
+                <TextBlock Text="{loc:Loc Text='ETA'}"
                            Classes="secondary" />
               </StackPanel>
             </Border>
@@ -462,7 +466,7 @@
                         Classes.pending="{Binding IsPending}"
                         Classes.failed="{Binding IsFailed}"
                         Margin="0,0,8,8">
-                  <TextBlock Text="{Binding Phase}"
+                  <TextBlock Text="{loc:Loc Value={Binding Phase}}"
                              FontWeight="SemiBold"
                              HorizontalAlignment="Center"
                              VerticalAlignment="Center"
@@ -474,7 +478,7 @@
 
           <Border Classes="processDetail failed">
             <StackPanel Spacing="10">
-              <TextBlock Text="{Binding FailurePhase}"
+              <TextBlock Text="{loc:Loc Value={Binding FailurePhase}}"
                          FontWeight="SemiBold"
                          Foreground="{StaticResource Brush.Error}" />
               <Grid>
@@ -486,18 +490,18 @@
                            Foreground="White"
                            FontWeight="SemiBold" />
               </Grid>
-              <TextBlock Text="{Binding FailureDetail}"
+              <TextBlock Text="{loc:Loc Value={Binding FailureDetail}}"
                          TextWrapping="Wrap" />
-              <TextBlock Text="{Binding ErrorMessage}"
+              <TextBlock Text="{loc:Loc Value={Binding ErrorMessage}}"
                          Classes="error"
                          TextWrapping="Wrap" />
-              <TextBlock Text="No silent overwrite was performed. Review the selected paths or rerun after correcting the reported issue."
+              <TextBlock Text="{loc:Loc Text='No silent overwrite was performed. Review the selected paths or rerun after correcting the reported issue.'}"
                          Classes="secondary"
                          TextWrapping="Wrap" />
             </StackPanel>
           </Border>
 
-          <Button Content="Back to Folders"
+          <Button Content="{loc:Loc Text='Back to Folders'}"
                   Command="{Binding BackToFoldersCommand}"
                   HorizontalAlignment="Left" />
         </StackPanel>
