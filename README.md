@@ -194,6 +194,7 @@ The review UI supports:
 - Filter for unprocessed or uncertain-date images.
 - View photo preview, paths, inferred date, date confidence, dimensions, camera fields, and hash.
 - Use the inline Edit preview to fit an image, zoom to 1:1, and pan or zoom with the pointer. Large image data is cached in a temporary directory by a separate decoding process.
+- Click a video's poster to play or pause; seek with its slider and click again after completion to replay. Corrupt videos, unavailable codecs, and failed seeks keep the poster visible with an inline error and a click-to-retry action.
 - View nearby photos by date, related photos by heuristic score, and exact duplicate group members.
 - Correct taken date, which writes `ManualCorrection` and `OperationLog` rows.
 - Add and remove tags.
@@ -217,5 +218,5 @@ See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goal
 ## Open Work
 
 - English and Swedish can be switched immediately from setup or the application menu. The choice is saved locally; first launch follows the system language when supported and otherwise uses English. Switching preserves open archive state and unsaved edits.
-- Broader failure-path hardening remains useful for LibVLC playback, settings recovery, and GUI automation.
+- Broader failure-path hardening remains useful for settings recovery and GUI automation.
 - Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.

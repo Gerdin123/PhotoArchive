@@ -301,5 +301,14 @@
   "Confidence": "Tillförlitlighet",
   "Camera": "Kamera",
   "Size": "Storlek",
-  "Hash": "Hashvärde"
+  "Hash": "Hashvärde",
+  "Opening video…": "Öppnar video…",
+  "Click video to play or pause": "Klicka på videon för att spela eller pausa",
+  "Click the video to retry.": "Klicka på videon för att försöka igen.",
+  "Video preview unavailable": "Videoförhandsvisning saknas",
+  "Video file is missing. Click the video to retry.": "Videofilen saknas. Klicka på videon för att försöka igen.",
+  "Video playback failed. Click the video to retry.": "Videouppspelningen misslyckades. Klicka på videon för att försöka igen.",
+  "Video playback is unavailable. The file may be corrupt or require an unavailable codec. Click the video to retry.": "Videouppspelning är inte tillgänglig. Filen kan vara skadad eller kräva en kodek som saknas. Klicka på videon för att försöka igen.",
+  "No video frames were received. The file may be corrupt or require an unavailable codec. Click the video to retry.": "Inga videobildrutor togs emot. Filen kan vara skadad eller kräva en kodek som saknas. Klicka på videon för att försöka igen.",
+  "The video could not seek to that position. Click the video to retry.": "Det gick inte att söka till den positionen i videon. Klicka på videon för att försöka igen."
 }

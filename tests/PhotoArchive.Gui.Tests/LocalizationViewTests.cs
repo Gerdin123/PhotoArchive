@@ -10,10 +10,10 @@ using PhotoArchive.Infrastructure.Persistence;
 
 namespace PhotoArchive.IntegrationTests;
 
-[CollectionDefinition("Language switching", DisableParallelization = true)]
-public sealed class LanguageSwitchingCollection;
+[CollectionDefinition("Avalonia GUI", DisableParallelization = true)]
+public sealed class AvaloniaGuiCollection;
 
-[Collection("Language switching")]
+[Collection("Avalonia GUI")]
 public sealed class LocalizationViewTests
 {
     [AvaloniaFact]

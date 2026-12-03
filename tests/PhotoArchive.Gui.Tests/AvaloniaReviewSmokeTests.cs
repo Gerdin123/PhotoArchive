@@ -12,6 +12,7 @@ using SkiaSharp;
 
 namespace PhotoArchive.IntegrationTests;
 
+[Collection("Avalonia GUI")]
 public sealed class AvaloniaReviewSmokeTests
 {
     [AvaloniaFact]

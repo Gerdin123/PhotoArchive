@@ -1,297 +1,98 @@
+using System.ComponentModel;
+using System.Runtime.InteropServices;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Markup.Xaml;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform;
-using LibVLCSharp.Shared;
-using System.ComponentModel;
-using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
-using System.Windows.Input;
 
 namespace PhotoArchive.App.Review;
 
-public sealed partial class VideoPlayerControl : UserControl, IDisposable, INotifyPropertyChanged
+public sealed partial class VideoPlayerControl : UserControl, IDisposable
 {
-    private readonly string videoPath;
-    private readonly string? thumbnailPath;
-    private LibVlcFrameRenderer? renderer;
+    private readonly Bitmap? poster;
     private WriteableBitmap? videoBitmap;
-    private Bitmap? posterBitmap;
     private bool updatingSeekSlider;
     private bool disposed;
-    private bool isPlayerVisible;
-    private bool isFallbackVisible;
-    private string statusText = string.Empty;
-    private string durationText = "00:00 / --:--";
-    private string fallbackMessage = string.Empty;
 
-    public VideoPlayerControl()
-        : this(string.Empty, null)
-    {
-    }
+    public VideoPlayerControl() : this(string.Empty) { }
 
-    public VideoPlayerControl(string videoPath, string? thumbnailPath = null)
+    public VideoPlayerControl(string videoPath, string? thumbnailPath = null,
+        Func<string, IVideoPlaybackSession>? createSession = null)
     {
         InitializeComponent();
-        this.videoPath = videoPath;
-        this.thumbnailPath = thumbnailPath;
-        TogglePlaybackCommand = new RelayCommand(_ => TogglePlayback());
-        DataContext = this;
-        StatusTextBlock.Text = StatusText;
-        DurationTextBlock.Text = DurationText;
-        FallbackMessageTextBlock.Text = FallbackMessage;
+        ViewModel = new VideoPlayerViewModel(videoPath, createSession);
+        DataContext = ViewModel;
+        poster = VideoPosterLoader.Load(thumbnailPath);
+        ShowPoster(this, EventArgs.Empty);
+        ViewModel.FrameAvailable += DisplayFrame;
+        ViewModel.PosterRequested += ShowPoster;
+        ViewModel.PropertyChanged += ViewModelPropertyChanged;
         SeekSlider.ValueChanged += SeekSliderValueChanged;
         DetachedFromVisualTree += (_, _) => Dispose();
-        InitializePlayer();
     }
 
-    public new event PropertyChangedEventHandler? PropertyChanged;
+    public VideoPlayerViewModel ViewModel { get; }
 
-    public ICommand TogglePlaybackCommand { get; }
-
-    public bool IsPlayerVisible
+    private void DisplayFrame(object? sender, VideoDisplayFrame frame)
     {
-        get => isPlayerVisible;
-        private set => SetProperty(ref isPlayerVisible, value);
-    }
-
-    public bool IsFallbackVisible
-    {
-        get => isFallbackVisible;
-        private set => SetProperty(ref isFallbackVisible, value);
-    }
-
-    public string StatusText
-    {
-        get => statusText;
-        private set
+        if (disposed) return;
+        if (frame.Width is <= 0 or > 4096 || frame.Height is <= 0 or > 4096
+            || frame.Pixels.Length != checked(frame.Width * frame.Height * 4))
+            throw new InvalidDataException("Invalid video frame dimensions or buffer length.");
+        if (videoBitmap is null || videoBitmap.PixelSize != new PixelSize(frame.Width, frame.Height))
         {
-            if (SetProperty(ref statusText, value) && StatusTextBlock is not null)
-            {
-                StatusTextBlock.Text = value;
-            }
+            videoBitmap?.Dispose();
+            videoBitmap = new WriteableBitmap(new PixelSize(frame.Width, frame.Height), new Vector(96, 96),
+                PixelFormat.Bgra8888, AlphaFormat.Opaque);
         }
+        using (var buffer = videoBitmap.Lock())
+        {
+            for (var row = 0; row < frame.Height; row++)
+                Marshal.Copy(frame.Pixels, row * frame.Width * 4, buffer.Address + row * buffer.RowBytes, frame.Width * 4);
+        }
+        VideoImage.Source = videoBitmap;
+        NoPosterText.IsVisible = false;
+        VideoImage.InvalidateVisual();
     }
 
-    public string DurationText
+    private void ShowPoster(object? sender, EventArgs args)
     {
-        get => durationText;
-        private set
-        {
-            if (SetProperty(ref durationText, value) && DurationTextBlock is not null)
-            {
-                DurationTextBlock.Text = value;
-            }
-        }
-    }
-
-    public string FallbackMessage
-    {
-        get => fallbackMessage;
-        private set
-        {
-            if (SetProperty(ref fallbackMessage, value) && FallbackMessageTextBlock is not null)
-            {
-                FallbackMessageTextBlock.Text = value;
-            }
-        }
-    }
-
-    public void Dispose()
-    {
-        if (disposed)
-        {
-            return;
-        }
-
-        disposed = true;
-        renderer?.Dispose();
+        if (disposed) return;
+        VideoImage.Source = poster;
+        NoPosterText.IsVisible = poster is null;
         videoBitmap?.Dispose();
-        posterBitmap?.Dispose();
+        videoBitmap = null;
     }
 
-    private void InitializePlayer()
+    private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
     {
-        if (!File.Exists(videoPath))
-        {
-            ShowFallback("Video file is missing.");
-            return;
-        }
-
+        if (disposed || args.PropertyName is not (nameof(ViewModel.DurationMilliseconds) or nameof(ViewModel.CurrentMilliseconds))) return;
+        updatingSeekSlider = true;
         try
         {
-            renderer = new LibVlcFrameRenderer(videoPath, width: 640, height: 360);
-            renderer.FrameReady += (_, _) => UpdateFrame();
-            renderer.PlaybackEnded += (_, _) => UpdateEndedState();
-            renderer.PositionChanged += (_, position) => UpdatePosition(position);
-            videoBitmap = new WriteableBitmap(
-                new PixelSize(renderer.Width, renderer.Height),
-                new Vector(96, 96),
-                PixelFormat.Bgra8888,
-                AlphaFormat.Premul);
-            posterBitmap = LoadPosterBitmap(thumbnailPath);
-            VideoImage.Source = posterBitmap ?? videoBitmap;
-            StatusText = Path.GetFileName(videoPath);
-            IsPlayerVisible = true;
-            IsFallbackVisible = false;
+            SeekSlider.Maximum = Math.Max(1, ViewModel.DurationMilliseconds);
+            SeekSlider.Value = Math.Clamp(ViewModel.CurrentMilliseconds, 0, SeekSlider.Maximum);
         }
-        catch (Exception exception) when (exception is VLCException
-            or DllNotFoundException
-            or InvalidOperationException
-            or NotSupportedException)
-        {
-            ShowFallback("Video playback is unavailable in this environment.");
-        }
-    }
-
-    private void ShowFallback(string message)
-    {
-        FallbackMessage = message;
-        IsPlayerVisible = false;
-        IsFallbackVisible = true;
-    }
-
-    private void TogglePlayback()
-    {
-        if (renderer is null)
-        {
-            return;
-        }
-
-        if (renderer.IsPlaying)
-        {
-            renderer.Pause();
-            StatusText = "Paused";
-            return;
-        }
-
-        if (renderer.Play())
-        {
-            StatusText = "Playing";
-        }
-    }
-
-    private void UpdateEndedState()
-    {
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            if (!disposed)
-            {
-                StatusText = "Ended - click video to replay";
-            }
-        });
+        finally { updatingSeekSlider = false; }
     }
 
     private void SeekSliderValueChanged(object? sender, RangeBaseValueChangedEventArgs args)
     {
-        if (updatingSeekSlider || renderer is null || !SeekSlider.IsEnabled)
-        {
-            return;
-        }
-
-        renderer.SeekToMilliseconds((long)args.NewValue);
+        if (!updatingSeekSlider && !disposed && ViewModel.CanSeek)
+            ViewModel.SeekToMilliseconds((long)args.NewValue);
     }
 
-    private void UpdateFrame()
+    public void Dispose()
     {
-        if (disposed || renderer is null || videoBitmap is null)
-        {
-            return;
-        }
-
-        var frame = renderer.CopyFrame();
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            if (disposed || videoBitmap is null)
-            {
-                return;
-            }
-
-            using var frameBuffer = videoBitmap.Lock();
-            Marshal.Copy(
-                frame,
-                0,
-                frameBuffer.Address,
-                Math.Min(frame.Length, frameBuffer.RowBytes * renderer.Height));
-            VideoImage.Source = videoBitmap;
-            VideoImage.InvalidateVisual();
-        });
+        if (disposed) return;
+        disposed = true;
+        ViewModel.FrameAvailable -= DisplayFrame;
+        ViewModel.PosterRequested -= ShowPoster;
+        ViewModel.PropertyChanged -= ViewModelPropertyChanged;
+        ViewModel.Dispose();
+        VideoImage.Source = null;
+        videoBitmap?.Dispose();
+        poster?.Dispose();
     }
-
-    private void UpdatePosition(VideoPlaybackPosition position)
-    {
-        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
-        {
-            if (disposed)
-            {
-                return;
-            }
-
-            updatingSeekSlider = true;
-            SeekSlider.Maximum = Math.Max(1, position.DurationMilliseconds);
-            SeekSlider.Value = Math.Clamp(
-                position.CurrentMilliseconds,
-                SeekSlider.Minimum,
-                SeekSlider.Maximum);
-            SeekSlider.IsEnabled = position.DurationMilliseconds > 0;
-            updatingSeekSlider = false;
-            DurationText = $"{FormatTime(position.CurrentMilliseconds)} / {FormatDuration(position.DurationMilliseconds)}";
-        });
-    }
-
-    private static string FormatDuration(long milliseconds)
-    {
-        return milliseconds <= 0 ? "--:--" : FormatTime(milliseconds);
-    }
-
-    private static string FormatTime(long milliseconds)
-    {
-        var time = TimeSpan.FromMilliseconds(Math.Max(0, milliseconds));
-        return time.TotalHours >= 1
-            ? $"{(int)time.TotalHours:00}:{time.Minutes:00}:{time.Seconds:00}"
-            : $"{time.Minutes:00}:{time.Seconds:00}";
-    }
-
-    private static Bitmap? LoadPosterBitmap(string? thumbnailPath)
-    {
-        if (string.IsNullOrWhiteSpace(thumbnailPath) || !File.Exists(thumbnailPath))
-        {
-            return null;
-        }
-
-        try
-        {
-            using var stream = File.Open(thumbnailPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            return new Bitmap(stream);
-        }
-        catch (Exception exception) when (exception is IOException
-            or UnauthorizedAccessException
-            or NotSupportedException
-            or NullReferenceException
-            or ArgumentException
-            or InvalidOperationException)
-        {
-            return null;
-        }
-    }
-
-    private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        OnPropertyChanged(propertyName);
-        return true;
-    }
-
-    private void OnPropertyChanged([CallerMemberName] string? propertyName = null)
-    {
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-    }
-
 }
