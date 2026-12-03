@@ -33,7 +33,7 @@ Implemented:
 - Image and thumbnail decoding applies EXIF orientation consistently. Bulk preprocessing uses deterministic SkiaSharp poster thumbnails for videos instead of native video decoding, so malformed videos cannot crash preprocessing; interactive review playback still uses the in-app video player.
 - Preprocessing validation now reports missing source files without throwing, output planning rejects missing content hashes, and ambiguous filename dates fall back to lower-confidence evidence instead of being silently accepted.
 - Home view shows a paged subset of images with sorting and filters for text, year, decade, tags, duplicate state, uncertain/unprocessed files, date range, and review status.
-- Edit view shows photo detail/metadata display, nearby photos, related photos, duplicate group view, date correction, tag editing, duplicate marking, and hide action.
+- Edit follows the repository mockup with a full-resolution preview, a compact information strip, and separate collapsible panels for metadata/tags and nearby/related media. It preserves date correction, tags, duplicates, explicit metadata writing, and reversible deletion. Narrow windows stack the panels below the preview with scrolling; panel changes preserve unsaved edits and the media surface.
 - Search/filter by text, year, decade, tag, duplicate state, date range, and review status.
 - Related-photo scoring using same day, same source folder, camera model, dimensions, shared tags, and exact hash.
 - Explicit metadata write-back command that writes XMP sidecars from corrected database dates and records operation logs.

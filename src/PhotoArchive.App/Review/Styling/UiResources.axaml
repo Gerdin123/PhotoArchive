@@ -9,6 +9,7 @@
     <SolidColorBrush x:Key="Brush.SecondaryText" Color="#475569" />
     <SolidColorBrush x:Key="Brush.SelectedBackground" Color="#DBEAFE" />
     <SolidColorBrush x:Key="Brush.Accent" Color="#256F7A" />
+    <SolidColorBrush x:Key="Brush.OnAccent" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Brush.AccentWeak" Color="#D8ECEF" />
     <SolidColorBrush x:Key="Brush.Success" Color="#286B42" />
     <SolidColorBrush x:Key="Brush.SuccessWeak" Color="#E7F3EB" />
@@ -38,6 +39,53 @@
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
     <Setter Property="Padding" Value="{StaticResource Space.Panel}" />
+  </Style>
+
+  <Style Selector="Border.editPanel">
+    <Setter Property="Background" Value="{StaticResource Brush.PanelBackground}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+  <Style Selector="Border.editPanelHeader">
+    <Setter Property="Background" Value="{StaticResource Brush.SubtleBackground}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+    <Setter Property="BorderThickness" Value="0,0,0,1" />
+    <Setter Property="Padding" Value="14" />
+  </Style>
+  <Style Selector="TextBlock.editPanelTitle">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="StackPanel.editSection">
+    <Setter Property="Margin" Value="14" />
+  </Style>
+  <Style Selector="Border.editPreview">
+    <Setter Property="Background" Value="#DDE3E9" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Border}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+  </Style>
+  <Style Selector="Border.editFeedback">
+    <Setter Property="Background" Value="{StaticResource Brush.AccentWeak}" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
+    <Setter Property="Padding" Value="10" />
+  </Style>
+  <Style Selector="Button.compact">
+    <Setter Property="Padding" Value="8,5" />
+  </Style>
+  <Style Selector="WrapPanel.inspectionToolbar > Button">
+    <Setter Property="Margin" Value="0,0,6,6" />
+  </Style>
+  <Style Selector="Button.chipRemove">
+    <Setter Property="Padding" Value="4,0" />
+    <Setter Property="MinHeight" Value="22" />
+  </Style>
+  <Style Selector="Button.danger">
+    <Setter Property="Foreground" Value="{StaticResource Brush.Error}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Error}" />
+    <Setter Property="Background" Value="{StaticResource Brush.ErrorWeak}" />
   </Style>
 
   <Style Selector="Border.metric">

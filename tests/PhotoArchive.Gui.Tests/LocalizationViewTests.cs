@@ -68,7 +68,7 @@ public sealed class LocalizationViewTests
             Assert.Contains(All<TextBlock>(home), block => block.Text == "Aktiva filter");
             Assert.Contains(All<TextBlock>(home), block => block.Text == "Sida 1 av 1");
             Assert.Contains(All<Button>(edit), button => Equals(button.Content, "Spara titel"));
-            Assert.Contains(All<TextBlock>(edit), block => block.Text?.Contains("Titel: Home", StringComparison.Ordinal) == true);
+            Assert.Equal("Home", editModel.MetadataRows.Single(row => row.Label == "Title").Value);
             Assert.Equal("Home (unsaved)", editModel.TitleText);
             Assert.Equal("Place", editModel.TagNameText);
             Assert.Equal("Home", homeModel.SearchText);

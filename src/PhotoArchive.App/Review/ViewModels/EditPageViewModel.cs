@@ -16,6 +16,9 @@ public sealed class EditPageViewModel : ObservableViewModel
     private TagType selectedTagType = TagType.Custom;
     private ReviewPhoto? selectedCanonicalPhoto;
     private string metadataText = string.Empty;
+    private bool isMetadataExpanded = true;
+    private bool isRelatedExpanded = true;
+    private string feedback = string.Empty;
     private ReviewPreviewState previewState = ReviewPreviewState.Placeholder("No preview", string.Empty);
 
     public EditPageViewModel(
@@ -36,6 +39,16 @@ public sealed class EditPageViewModel : ObservableViewModel
         WriteImageMetadataCommand = new AsyncRelayCommand(_ => WriteImageMetadataWithStatusAsync());
         MarkDuplicateCommand = new AsyncRelayCommand(_ => MarkDuplicateWithStatusAsync());
         SoftDeleteCommand = new AsyncRelayCommand(_ => SoftDeleteWithStatusAsync());
+        ToggleMetadataCommand = new RelayCommand(_ =>
+        {
+            isMetadataExpanded = !isMetadataExpanded;
+            NotifyPanelState();
+        });
+        ToggleRelatedCommand = new RelayCommand(_ =>
+        {
+            isRelatedExpanded = !isRelatedExpanded;
+            NotifyPanelState();
+        });
     }
 
     public ObservableCollection<TagRowItem> CurrentTags { get; } = [];
@@ -50,8 +63,39 @@ public sealed class EditPageViewModel : ObservableViewModel
     public ICommand WriteImageMetadataCommand { get; }
     public ICommand MarkDuplicateCommand { get; }
     public ICommand SoftDeleteCommand { get; }
+    public ICommand ToggleMetadataCommand { get; }
+    public ICommand ToggleRelatedCommand { get; }
+    public bool IsMetadataExpanded => isMetadataExpanded;
+    public bool IsRelatedExpanded => isRelatedExpanded;
+    public bool IsMetadataCollapsed => !isMetadataExpanded;
+    public bool IsRelatedCollapsed => !isRelatedExpanded;
+    public bool HasCollapsedPanels => IsMetadataCollapsed || IsRelatedCollapsed;
+    public string Feedback => feedback;
+    public bool HasFeedback => !string.IsNullOrEmpty(feedback);
     public ReviewPhotoDetails? Details { get; private set; }
     public ReviewPhoto? Photo => Details?.Photo;
+    public IReadOnlyList<ReviewMetadataRow> MetadataRows { get; private set; } = [];
+    public string DisplayTakenDate => FormatDisplayDate(Photo);
+    public string CameraText => string.Join(" ", new[] { Details?.Metadata?.CameraMake, Details?.Metadata?.CameraModel }
+        .Where(value => !string.IsNullOrWhiteSpace(value)));
+    public string DimensionsText => Details?.Metadata is { Width: { } width, Height: { } height } ? $"{width} × {height}" : string.Empty;
+
+    private void NotifyPanelState()
+    {
+        OnPropertyChanged(nameof(IsMetadataExpanded));
+        OnPropertyChanged(nameof(IsRelatedExpanded));
+        OnPropertyChanged(nameof(IsMetadataCollapsed));
+        OnPropertyChanged(nameof(IsRelatedCollapsed));
+        OnPropertyChanged(nameof(HasCollapsedPanels));
+    }
+
+    private void ReportFeedback(string message)
+    {
+        feedback = message;
+        OnPropertyChanged(nameof(Feedback));
+        OnPropertyChanged(nameof(HasFeedback));
+        setStatus(message);
+    }
 
     public string TitleText
     {
@@ -181,12 +225,12 @@ public sealed class EditPageViewModel : ObservableViewModel
 
     private async Task CorrectDateWithStatusAsync()
     {
-        setStatus(await CorrectDateAsync(DateText));
+        ReportFeedback(await CorrectDateAsync(DateText));
     }
 
     private async Task SaveTitleWithStatusAsync()
     {
-        setStatus(await SaveTitleAsync(TitleText));
+        ReportFeedback(await SaveTitleAsync(TitleText));
     }
 
     private async Task AddTagWithStatusAsync()
@@ -198,12 +242,12 @@ public sealed class EditPageViewModel : ObservableViewModel
         }
 
         TagNameText = string.Empty;
-        setStatus(status);
+        ReportFeedback(status);
     }
 
     private async Task WriteImageMetadataWithStatusAsync()
     {
-        setStatus(await WriteImageMetadataAsync());
+        ReportFeedback(await WriteImageMetadataAsync());
     }
 
     private async Task MarkDuplicateWithStatusAsync()
@@ -211,27 +255,32 @@ public sealed class EditPageViewModel : ObservableViewModel
         var status = await MarkDuplicateAsync(SelectedCanonicalPhoto);
         if (status is not null)
         {
-            setStatus(status);
+            ReportFeedback(status);
         }
     }
 
     private async Task SoftDeleteWithStatusAsync()
     {
-        setStatus(await SoftDeleteAsync());
+        ReportFeedback(await SoftDeleteAsync());
         await hiddenAsync();
     }
 
     private async Task RemoveTagWithStatusAsync(Tag tag)
     {
-        setStatus(await RemoveTagAsync(tag));
+        ReportFeedback(await RemoveTagAsync(tag));
     }
 
     private async Task LoadDetailsAsync()
     {
         Details = await repository.GetDetailsAsync(photoId);
+        MetadataRows = Details is null ? [] : BuildMetadataRows(Details);
         MetadataText = Details is null ? string.Empty : BuildMetadataText(Details);
+        OnPropertyChanged(nameof(MetadataRows));
         OnPropertyChanged(nameof(Details));
         OnPropertyChanged(nameof(Photo));
+        OnPropertyChanged(nameof(DisplayTakenDate));
+        OnPropertyChanged(nameof(CameraText));
+        OnPropertyChanged(nameof(DimensionsText));
 
         if (Details is null)
         {
@@ -275,6 +324,13 @@ public sealed class EditPageViewModel : ObservableViewModel
 
     private static string BuildMetadataText(ReviewPhotoDetails details)
     {
+        var rows = BuildMetadataRows(details);
+        return string.Join(Environment.NewLine, rows.Take(2).Select(row => row.Value)
+            .Concat(rows.Skip(2).Select(row => $"{row.Label}: {row.Value}")));
+    }
+
+    private static IReadOnlyList<ReviewMetadataRow> BuildMetadataRows(ReviewPhotoDetails details)
+    {
         var metadata = details.Metadata;
         var camera = string.Join(
             " ",
@@ -284,21 +340,26 @@ public sealed class EditPageViewModel : ObservableViewModel
             camera = "-";
         }
 
-        return string.Join(Environment.NewLine, new[]
-        {
-            details.Photo.OriginalFileName,
-            details.Photo.CurrentPath ?? details.Photo.OriginalPath,
-            $"Status: {details.Photo.Status}",
-            $"Kind: {details.Photo.MediaKind}",
-            $"Title: {details.Photo.Title ?? "-"}",
-            $"Date: {details.Photo.DisplayDate}",
-            $"Confidence: {details.Photo.DateConfidence}",
-            $"Camera: {camera}",
-            $"Size: {metadata?.Width?.ToString() ?? "-"} x {metadata?.Height?.ToString() ?? "-"}",
-            $"Hash: {details.Photo.Sha256Hash ?? "-"}"
-        });
+        return
+        [
+            new("Filename", details.Photo.OriginalFileName),
+            new("Path", details.Photo.CurrentPath ?? details.Photo.OriginalPath),
+            new("Status", details.Photo.Status.ToString(), true),
+            new("Kind", details.Photo.MediaKind.ToString(), true),
+            new("Title", details.Photo.Title ?? "-"),
+            new("Date", FormatDisplayDate(details.Photo), true),
+            new("Confidence", details.Photo.DateConfidence.ToString(), true),
+            new("Camera", camera),
+            new("Size", $"{metadata?.Width?.ToString() ?? "-"} x {metadata?.Height?.ToString() ?? "-"}"),
+            new("Hash", details.Photo.Sha256Hash ?? "-")
+        ];
     }
+
+    private static string FormatDisplayDate(ReviewPhoto? photo) =>
+        photo?.InferredTakenDate?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "Unknown";
 }
+
+public sealed record ReviewMetadataRow(string Label, string Value, bool IsTerm = false);
 
 public sealed record TagRowItem(Tag Tag, ICommand RemoveCommand)
 {

@@ -1,138 +1,122 @@
 <UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:loc="using:PhotoArchive.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:review="clr-namespace:PhotoArchive.App.Review"
-             x:Class="PhotoArchive.App.Review.EditPage"
-             x:CompileBindings="False">
-  <Grid x:Name="EditGrid"
-        ColumnSpacing="16"
-        RowSpacing="16"
-        Margin="{StaticResource Space.Page}">
-    <Grid x:Name="PreviewPanel"
-          RowDefinitions="*,Auto"
-          RowSpacing="10">
-      <Border Grid.Row="0"
-              Classes="card"
-              Padding="10">
-        <ContentControl x:Name="PreviewContent" MinHeight="300"
-                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
-      </Border>
-      <TextBlock
-                 Grid.Row="1"
-                 Text="{loc:Loc Value={Binding MetadataText}}"
-                 TextWrapping="Wrap" />
-    </Grid>
-
-    <GridSplitter x:Name="LayoutSplitter"
-                  Width="6"
-                  HorizontalAlignment="Stretch"
-                  VerticalAlignment="Stretch"
-                  Background="{StaticResource Brush.Border}" />
-
-    <Border x:Name="EditPane"
-            Classes="card"
-            MinWidth="280"
-            Width="420">
-      <ScrollViewer>
-        <StackPanel Spacing="8">
-          <TextBlock Classes="sectionTitle"
-                     Text="{loc:Loc Text='Metadata'}" />
-          <TextBox x:Name="TitleTextBox"
-                   Text="{Binding TitleText, Mode=TwoWay}"
-                   PlaceholderText="{loc:Loc Text='Title'}" />
-          <Button Content="{loc:Loc Text='Save Title'}"
-                  Command="{Binding SaveTitleCommand}" />
-          <TextBox x:Name="DateTextBox"
-                   Text="{Binding DateText, Mode=TwoWay}"
-                   PlaceholderText="yyyy-MM-dd HH:mm" />
-          <Button Content="{loc:Loc Text='Save Date'}"
-                  Command="{Binding SaveDateCommand}" />
-
-          <TextBlock Classes="label"
-                     Text="{loc:Loc Text='Tags'}" />
-          <ListBox ItemsSource="{Binding CurrentTags}">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <Grid ColumnDefinitions="*,Auto"
-                      ColumnSpacing="8"
-                      Margin="4">
-                  <TextBlock Text="{Binding Name}"
-                             VerticalAlignment="Center" />
-                  <Button Grid.Column="1"
-                          Content="{loc:Loc Text='Remove'}"
-                          Padding="8,2"
-                          Command="{Binding RemoveCommand}" />
-                </Grid>
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-          <TextBox x:Name="TagNameTextBox"
-                   Text="{Binding TagNameText, Mode=TwoWay}"
-                   PlaceholderText="{loc:Loc Text='Tag'}" />
-          <ComboBox x:Name="TagTypeComboBox"
-                    ItemsSource="{Binding TagTypes}"
-                    SelectedItem="{Binding SelectedTagType, Mode=TwoWay}" >
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
-          <Button Content="{loc:Loc Text='Add Tag'}"
-                  Command="{Binding AddTagCommand}"
-                  HorizontalAlignment="Left" />
-          <Button Content="{loc:Loc Text='Write title and tags to image'}"
-                  Command="{Binding WriteImageMetadataCommand}" />
-
-          <TextBlock Classes="label"
-                     Text="{loc:Loc Text='Nearby Dates'}" />
-          <ListBox ItemsSource="{Binding NearbyPhotos}"
-                   Height="180">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <review:PhotoListItem Photo="{Binding}" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-
-          <TextBlock Classes="label"
-                     Text="{loc:Loc Text='Similar / Related'}" />
-          <ListBox ItemsSource="{Binding RelatedPhotos}"
-                   Height="240">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <review:RelatedPhotoListItem />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-
-          <TextBlock Classes="label"
-                     Text="{loc:Loc Text='Duplicate Group'}" />
-          <ListBox ItemsSource="{Binding DuplicateGroup}"
-                   Height="160">
-            <ListBox.ItemTemplate>
-              <DataTemplate>
-                <review:PhotoListItem Photo="{Binding}" />
-              </DataTemplate>
-            </ListBox.ItemTemplate>
-          </ListBox>
-
-          <TextBlock Classes="label"
-                     Text="{loc:Loc Text='Mark as duplicate of'}" />
-          <ComboBox x:Name="CanonicalComboBox"
-                    ItemsSource="{Binding CanonicalOptions}"
-                    SelectedItem="{Binding SelectedCanonicalPhoto, Mode=TwoWay}">
-            <ComboBox.ItemTemplate>
-              <DataTemplate>
-                <review:PhotoListItem Photo="{Binding}" />
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
-          <StackPanel Orientation="Horizontal"
-                      Spacing="8">
-            <Button Content="{loc:Loc Text='Mark Duplicate'}"
-                    Command="{Binding MarkDuplicateCommand}" />
-            <Button Content="{loc:Loc Text='Delete'}"
-                    Command="{Binding SoftDeleteCommand}" />
-          </StackPanel>
-        </StackPanel>
-      </ScrollViewer>
-    </Border>
+             xmlns:review="using:PhotoArchive.App.Review"
+             xmlns:loc="using:PhotoArchive.App.Localization"
+             x:Class="PhotoArchive.App.Review.EditPage" x:CompileBindings="False">
+  <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="{StaticResource Space.Page}">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" IsVisible="{Binding HasCollapsedPanels}">
+      <Button x:Name="ShowMetadataButton" Content="{loc:Loc Text='Show Metadata'}" IsVisible="{Binding IsMetadataCollapsed}" Command="{Binding ToggleMetadataCommand}" />
+      <Button x:Name="ShowRelatedButton" Content="{loc:Loc Text='Show Images'}" IsVisible="{Binding IsRelatedCollapsed}" Command="{Binding ToggleRelatedCommand}" />
+    </StackPanel>
+    <ScrollViewer Grid.Row="1" x:Name="EditScrollViewer" HorizontalScrollBarVisibility="Disabled">
+      <Grid x:Name="EditGrid" ColumnDefinitions="*,6,720" RowDefinitions="*" ColumnSpacing="16" RowSpacing="16">
+        <Grid x:Name="PreviewPanel" RowDefinitions="*,Auto" RowSpacing="10">
+          <Border Classes="editPreview" Padding="10">
+            <ContentControl x:Name="PreviewContent" MinHeight="300" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+          </Border>
+          <Border Grid.Row="1" Classes="card">
+            <StackPanel Spacing="5">
+              <TextBlock Text="{Binding Photo.DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <WrapPanel Orientation="Horizontal">
+                <TextBlock Text="{loc:Loc Value={Binding DisplayTakenDate}}" Classes="secondary" Margin="0,0,12,4" />
+                <TextBlock Text="{loc:Loc Text='Date confidence'}" Classes="secondary" Margin="0,0,5,4" />
+                <TextBlock Text="{loc:Loc Value={Binding Photo.DateConfidence}}" Classes="secondary" Margin="0,0,12,4" />
+                <TextBlock Text="{Binding CameraText}" Classes="secondary" Margin="0,0,12,4" />
+                <TextBlock Text="{Binding DimensionsText}" Classes="secondary" Margin="0,0,0,4" />
+              </WrapPanel>
+              <Expander Header="{loc:Loc Text='File details'}" HorizontalContentAlignment="Stretch">
+                <ScrollViewer MaxHeight="180">
+                  <ItemsControl ItemsSource="{Binding MetadataRows}">
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,2">
+                        <TextBlock Text="{loc:Loc Value={Binding Label}}" Classes="secondary" />
+                        <SelectableTextBlock Grid.Column="1" Text="{Binding Value}" IsVisible="{Binding !IsTerm}" TextWrapping="Wrap" />
+                        <TextBlock Grid.Column="1" Text="{loc:Loc Value={Binding Value}}" IsVisible="{Binding IsTerm}" TextWrapping="Wrap" />
+                      </Grid>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </Expander>
+            </StackPanel>
+          </Border>
+        </Grid>
+        <GridSplitter x:Name="LayoutSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Background="{StaticResource Brush.Border}" />
+        <Grid x:Name="EditorPanels" Grid.Column="2" ColumnDefinitions="*,0.9*" ColumnSpacing="12" RowSpacing="12">
+          <review:ReviewPanel x:Name="MetadataPanel" Title="{loc:Loc Text='Metadata and Tags'}"
+                              Description="{loc:Loc Text='Title, date, tags, and duplicate actions for the selected file.'}"
+                              IsVisible="{Binding IsMetadataExpanded}" CollapseCommand="{Binding ToggleMetadataCommand}">
+            <review:ReviewPanel.Body>
+              <StackPanel>
+                <StackPanel Classes="editSection" Spacing="8">
+                  <Border Classes="editFeedback" IsVisible="{Binding HasFeedback}"><TextBlock Text="{loc:Loc Value={Binding Feedback}}" TextWrapping="Wrap" /></Border>
+                  <TextBlock Text="{loc:Loc Text='Title'}" Classes="label" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBox x:Name="TitleTextBox" Text="{Binding TitleText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='Title'}" />
+                    <Button Grid.Column="1" Content="{loc:Loc Text='Save Title'}" Command="{Binding SaveTitleCommand}" Classes="compact" />
+                  </Grid>
+                  <TextBlock Text="{loc:Loc Text='Taken date'}" Classes="label" />
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                    <TextBox x:Name="DateTextBox" Text="{Binding DateText, Mode=TwoWay}" PlaceholderText="yyyy-MM-dd HH:mm" />
+                    <Button Grid.Column="1" Content="{loc:Loc Text='Save Date'}" Command="{Binding SaveDateCommand}" Classes="compact" />
+                  </Grid>
+                  <TextBlock Text="{loc:Loc Text='Tags'}" Classes="label" />
+                  <ItemsControl ItemsSource="{Binding CurrentTags}">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate><DataTemplate>
+                      <Border Classes="chip" Margin="0,0,5,5"><StackPanel Orientation="Horizontal" Spacing="6">
+                        <TextBlock Text="{Binding Name}" VerticalAlignment="Center" MaxWidth="180" TextWrapping="Wrap" />
+                        <Button Content="x" Classes="chipRemove" Command="{Binding RemoveCommand}" ToolTip.Tip="{loc:Loc Text='Remove tag'}" />
+                      </StackPanel></Border>
+                    </DataTemplate></ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <WrapPanel>
+                    <TextBox x:Name="TagNameTextBox" Text="{Binding TagNameText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='Tag'}" Width="130" Margin="0,0,6,6" />
+                    <ComboBox x:Name="TagTypeComboBox" ItemsSource="{Binding TagTypes}" MinWidth="100" Margin="0,0,6,6" SelectedItem="{Binding SelectedTagType, Mode=TwoWay}">
+                      <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Content="{loc:Loc Text='Add Tag'}" Command="{Binding AddTagCommand}" Margin="0,0,0,6" />
+                  </WrapPanel>
+                  <Button Content="{loc:Loc Text='Write title and tags to image'}" Classes="primary" Command="{Binding WriteImageMetadataCommand}" HorizontalAlignment="Stretch">
+                    <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Brush.OnAccent}" /></DataTemplate></Button.ContentTemplate>
+                  </Button>
+                  <TextBlock Text="{loc:Loc Text='Metadata write-back is a separate action.'}" Classes="secondary" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Classes="editSection" Spacing="8">
+                  <TextBlock Text="{loc:Loc Text='Duplicate Group'}" Classes="label" />
+                  <ListBox ItemsSource="{Binding DuplicateGroup}" MaxHeight="180">
+                    <ListBox.ItemTemplate><DataTemplate><review:PhotoListItem Photo="{Binding}" /></DataTemplate></ListBox.ItemTemplate>
+                  </ListBox>
+                  <TextBlock Text="{loc:Loc Text='Mark as duplicate of'}" Classes="label" />
+                  <ComboBox x:Name="CanonicalComboBox" ItemsSource="{Binding CanonicalOptions}" SelectedItem="{Binding SelectedCanonicalPhoto, Mode=TwoWay}" HorizontalAlignment="Stretch">
+                    <ComboBox.SelectionBoxItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" /></DataTemplate></ComboBox.SelectionBoxItemTemplate>
+                    <ComboBox.ItemTemplate><DataTemplate><review:PhotoListItem Photo="{Binding}" ToolTip.Tip="{Binding OriginalPath}" /></DataTemplate></ComboBox.ItemTemplate>
+                  </ComboBox>
+                  <WrapPanel>
+                    <Button Content="{loc:Loc Text='Mark Duplicate'}" Command="{Binding MarkDuplicateCommand}" Margin="0,0,8,6" />
+                    <Button Content="{loc:Loc Text='Delete'}" Classes="danger" Command="{Binding SoftDeleteCommand}" Margin="0,0,0,6" />
+                  </WrapPanel>
+                </StackPanel>
+              </StackPanel>
+            </review:ReviewPanel.Body>
+          </review:ReviewPanel>
+          <review:ReviewPanel x:Name="RelatedPanel" Grid.Column="1" Title="{loc:Loc Text='Nearby and Related Images'}"
+                              Description="{loc:Loc Text='Date neighbors and visually related files for quick comparison.'}"
+                              IsVisible="{Binding IsRelatedExpanded}" CollapseCommand="{Binding ToggleRelatedCommand}">
+            <review:ReviewPanel.Body>
+              <StackPanel>
+                <StackPanel Classes="editSection" Spacing="8">
+                  <TextBlock Text="{loc:Loc Text='Nearby Dates'}" Classes="label" />
+                  <ListBox ItemsSource="{Binding NearbyPhotos}" Height="180"><ListBox.ItemTemplate><DataTemplate><review:PhotoListItem Photo="{Binding}" /></DataTemplate></ListBox.ItemTemplate></ListBox>
+                </StackPanel>
+                <StackPanel Classes="editSection" Spacing="8">
+                  <TextBlock Text="{loc:Loc Text='Similar / Related'}" Classes="label" />
+                  <ListBox ItemsSource="{Binding RelatedPhotos}" Height="240"><ListBox.ItemTemplate><DataTemplate><review:RelatedPhotoListItem /></DataTemplate></ListBox.ItemTemplate></ListBox>
+                </StackPanel>
+              </StackPanel>
+            </review:ReviewPanel.Body>
+          </review:ReviewPanel>
+        </Grid>
+      </Grid>
+    </ScrollViewer>
   </Grid>
 </UserControl>

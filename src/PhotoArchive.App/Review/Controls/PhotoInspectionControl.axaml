@@ -5,13 +5,13 @@
              x:Class="PhotoArchive.App.Review.PhotoInspectionControl"
              x:CompileBindings="False">
   <Grid RowDefinitions="Auto,*" RowSpacing="8">
-    <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding IsReady}">
+    <WrapPanel Orientation="Horizontal" Classes="inspectionToolbar" IsEnabled="{Binding IsReady}">
       <Button Content="{loc:Loc Value={x:Static review:ImageInspectionText.ZoomOut}}" Command="{Binding ZoomOutCommand}" />
       <Button Content="{loc:Loc Value={x:Static review:ImageInspectionText.ZoomIn}}" Command="{Binding ZoomInCommand}" />
       <Button Content="{loc:Loc Value={x:Static review:ImageInspectionText.Fit}}" Command="{Binding FitCommand}" />
       <Button Content="{loc:Loc Value={x:Static review:ImageInspectionText.ActualSize}}" Command="{Binding ActualSizeCommand}" />
-      <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" Classes="secondary" />
-    </StackPanel>
+      <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" Margin="6,0,0,0" Classes="secondary" />
+    </WrapPanel>
     <Grid Grid.Row="1" MinHeight="260">
       <Canvas x:Name="ImageViewport" Background="{StaticResource Brush.AppBackground}" ClipToBounds="True">
         <Image x:Name="RegionImage" Stretch="Fill" IsHitTestVisible="False"

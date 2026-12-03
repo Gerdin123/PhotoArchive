@@ -217,7 +217,7 @@ public sealed class AvaloniaReviewSmokeTests
             Assert.Equal(tiffPhoto.CurrentPath ?? tiffPhoto.OriginalPath, tiffPreview.SourcePath);
             Assert.Contains(ImageInspectionText.Fit, GetButtons(imagePreview).Select(button => button.Content));
             Assert.Contains(ImageInspectionText.ActualSize, GetButtons(imagePreview).Select(button => button.Content));
-            Assert.Contains(editGrid.Children, child => child is GridSplitter);
+            Assert.NotNull(GetNamedControl<GridSplitter>(editPage, "LayoutSplitter"));
             Assert.Null(typeof(EditPage).GetField(
                 "correctionReasonTextBox",
                 System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic));

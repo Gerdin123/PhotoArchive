@@ -8,6 +8,7 @@ public sealed partial class EditPage : UserControl
 {
     private readonly EditPageViewModel viewModel;
     private ReviewPreviewState? displayedPreview;
+    private (int Mode, bool Metadata, bool Related)? appliedLayout;
 
     public EditPage()
         : this(
@@ -30,8 +31,8 @@ public sealed partial class EditPage : UserControl
         viewModel = new EditPageViewModel(repository, photo, canonicalOptions, setStatus, hiddenAsync);
         DataContext = viewModel;
         viewModel.PropertyChanged += ViewModelPropertyChanged;
-        ApplyResponsiveLayout(wide: true);
-        SizeChanged += (_, _) => ApplyResponsiveLayout(Bounds.Width >= 900);
+        ApplyResponsiveLayout(1280);
+        SizeChanged += (_, _) => ApplyResponsiveLayout(Bounds.Width);
     }
 
     public async Task InitializeAsync()
@@ -45,33 +46,50 @@ public sealed partial class EditPage : UserControl
         {
             LoadPreview(viewModel.PreviewState);
         }
+        else if (args.PropertyName == nameof(EditPageViewModel.HasCollapsedPanels))
+        {
+            ApplyResponsiveLayout(Bounds.Width > 0 ? Bounds.Width : 1280);
+        }
     }
 
-    private void ApplyResponsiveLayout(bool wide)
+    private void ApplyResponsiveLayout(double width)
     {
-        if (wide)
+        var mode = width >= 1180 ? 2 : width >= 900 ? 1 : 0;
+        var state = (mode, viewModel.IsMetadataExpanded, viewModel.IsRelatedExpanded);
+        if (appliedLayout == state) return;
+        appliedLayout = state;
+        var anyPanels = state.Item2 || state.Item3;
+        var bothPanels = state.Item2 && state.Item3;
+        EditorPanels.IsVisible = anyPanels;
+        LayoutSplitter.IsVisible = mode > 0 && anyPanels;
+        EditScrollViewer.VerticalScrollBarVisibility = mode == 0
+            ? Avalonia.Controls.Primitives.ScrollBarVisibility.Auto
+            : Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled;
+        EditGrid.ColumnSpacing = mode > 0 && anyPanels ? 16 : 0;
+        PreviewPanel.Height = mode == 0 ? 480 : double.NaN;
+        Grid.SetColumn(MetadataPanel, 0);
+        Grid.SetRow(MetadataPanel, 0);
+        if (mode == 2 && bothPanels)
         {
-            EditGrid.ColumnDefinitions = new ColumnDefinitions("*,6,420");
-            EditGrid.RowDefinitions = new RowDefinitions("*");
-            LayoutSplitter.IsVisible = true;
-            EditPane.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
-            Grid.SetColumn(PreviewPanel, 0);
-            Grid.SetRow(PreviewPanel, 0);
-            Grid.SetColumn(LayoutSplitter, 1);
-            Grid.SetRow(LayoutSplitter, 0);
-            Grid.SetColumn(EditPane, 2);
-            Grid.SetRow(EditPane, 0);
-            return;
+            EditorPanels.ColumnDefinitions = new ColumnDefinitions("*,0.9*");
+            EditorPanels.RowDefinitions = new RowDefinitions("*");
+            Grid.SetColumn(RelatedPanel, 1);
+            Grid.SetRow(RelatedPanel, 0);
+        }
+        else
+        {
+            EditorPanels.ColumnDefinitions = new ColumnDefinitions("*");
+            EditorPanels.RowDefinitions = new RowDefinitions(bothPanels ? (mode == 0 ? "Auto,Auto" : "*,*") : "*");
+            Grid.SetColumn(RelatedPanel, 0);
+            Grid.SetRow(RelatedPanel, bothPanels ? 1 : 0);
         }
 
-        EditGrid.ColumnDefinitions = new ColumnDefinitions("*");
-        EditGrid.RowDefinitions = new RowDefinitions("Auto,Auto");
-        LayoutSplitter.IsVisible = false;
-        EditPane.HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch;
+        EditGrid.ColumnDefinitions = new ColumnDefinitions(mode == 0 ? "*" : anyPanels ? (mode == 2 && bothPanels ? "*,6,720" : "*,6,380") : "*,0,0");
+        EditGrid.RowDefinitions = new RowDefinitions(mode == 0 ? "Auto,Auto" : "*");
         Grid.SetColumn(PreviewPanel, 0);
         Grid.SetRow(PreviewPanel, 0);
-        Grid.SetColumn(EditPane, 0);
-        Grid.SetRow(EditPane, 1);
+        Grid.SetColumn(EditorPanels, mode == 0 ? 0 : 2);
+        Grid.SetRow(EditorPanels, mode == 0 ? 1 : 0);
     }
 
     private void LoadPreview(ReviewPreviewState state)

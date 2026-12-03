@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:review="using:PhotoArchive.App.Review"
+             xmlns:loc="using:PhotoArchive.App.Localization"
+             x:Class="PhotoArchive.App.Review.ReviewPanel" x:Name="PanelRoot"
+             x:CompileBindings="False">
+  <Border Classes="editPanel">
+    <Grid RowDefinitions="Auto,*">
+      <Border Classes="editPanelHeader">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+          <StackPanel Spacing="5">
+            <TextBlock Text="{Binding #PanelRoot.Title}"
+                       Classes="editPanelTitle" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding #PanelRoot.Description}"
+                       Classes="secondary" TextWrapping="Wrap" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="{loc:Loc Text='Collapse'}" Classes="compact"
+                  Command="{Binding #PanelRoot.CollapseCommand}"
+                  VerticalAlignment="Top" />
+        </Grid>
+      </Border>
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+        <ContentControl Content="{Binding #PanelRoot.Body}"
+                        HorizontalContentAlignment="Stretch" />
+      </ScrollViewer>
+    </Grid>
+  </Border>
+</UserControl>
