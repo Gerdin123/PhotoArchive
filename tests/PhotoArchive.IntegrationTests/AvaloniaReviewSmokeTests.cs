@@ -105,6 +105,7 @@ public sealed class AvaloniaReviewSmokeTests
             var tiffId = Guid.NewGuid();
             var tagId = Guid.NewGuid();
             var tiffPath = Path.Combine(root, "scan.tif");
+            await File.WriteAllBytesAsync(Path.Combine(root, "photo.jpg"), [0xff, 0xd8, 0xff, 0x00]);
             await File.WriteAllBytesAsync(tiffPath, new byte[] { 0x49, 0x49, 0x2a, 0x00 });
             await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
             {
@@ -209,6 +210,14 @@ public sealed class AvaloniaReviewSmokeTests
 
             var editGrid = Assert.IsType<Grid>(editPage.Content);
             Assert.IsType<Grid>(tiffEditPage.Content);
+            var imagePreview = Assert.IsType<PhotoInspectionControl>(
+                GetNamedControl<ContentControl>(editPage, "PreviewContent")?.Content);
+            var tiffPreview = Assert.IsType<PhotoInspectionControl>(
+                GetNamedControl<ContentControl>(tiffEditPage, "PreviewContent")?.Content);
+            Assert.Equal(photo.CurrentPath ?? photo.OriginalPath, imagePreview.SourcePath);
+            Assert.Equal(tiffPhoto.CurrentPath ?? tiffPhoto.OriginalPath, tiffPreview.SourcePath);
+            Assert.Contains(ImageInspectionText.Fit, GetButtons(imagePreview).Select(button => button.Content));
+            Assert.Contains(ImageInspectionText.ActualSize, GetButtons(imagePreview).Select(button => button.Content));
             Assert.Contains(editGrid.Children, child => child is GridSplitter);
             Assert.Null(typeof(EditPage).GetField(
                 "correctionReasonTextBox",
@@ -345,6 +354,7 @@ public sealed class AvaloniaReviewSmokeTests
 
             await editPage.InitializeAsync();
 
+            Assert.IsType<VideoPlayerControl>(GetNamedControl<ContentControl>(editPage, "PreviewContent")?.Content);
             Assert.Contains("Video player", GetTextBlocks(editPage).Select(textBlock => textBlock.Text));
             Assert.DoesNotContain("Play", GetButtons(editPage).Select(button => button.Content));
             Assert.DoesNotContain("Pause", GetButtons(editPage).Select(button => button.Content));

@@ -193,7 +193,7 @@ The review UI supports:
 - Filter by media type with a separate Images/Videos/All selector; the sort selector is separate and null-safe during UI binding updates.
 - Filter for unprocessed or uncertain-date images.
 - View photo preview, paths, inferred date, date confidence, dimensions, camera fields, and hash.
-- View generated thumbnails/previews. Full-resolution viewing is not yet implemented.
+- Use the inline Edit preview to fit an image, zoom to 1:1, and pan or zoom with the pointer. Large image data is cached in a temporary directory by a separate decoding process.
 - View nearby photos by date, related photos by heuristic score, and exact duplicate group members.
 - Correct taken date, which writes `ManualCorrection` and `OperationLog` rows.
 - Add and remove tags.
@@ -216,7 +216,6 @@ See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goal
 
 ## Open Work
 
-- Full-resolution image viewing with pan/zoom is still pending.
 - Runtime localization/language switching is still pending.
 - Broader failure-path hardening remains useful for LibVLC playback, settings recovery, and GUI automation.
 - Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.

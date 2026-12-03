@@ -13,12 +13,8 @@
       <Border Grid.Row="0"
               Classes="card"
               Padding="10">
-        <ContentControl x:Name="PreviewContent"
-                        MinHeight="300">
-          <Image x:Name="PreviewImage"
-                 Stretch="Uniform"
-                 MinHeight="300" />
-        </ContentControl>
+        <ContentControl x:Name="PreviewContent" MinHeight="300"
+                        HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
       </Border>
       <TextBlock
                  Grid.Row="1"

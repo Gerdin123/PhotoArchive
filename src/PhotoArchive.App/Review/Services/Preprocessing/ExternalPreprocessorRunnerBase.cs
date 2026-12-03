@@ -61,7 +61,7 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
             throw new InvalidOperationException($"Could not start {DisplayName}.");
         }
 
-        using var job = WindowsPreprocessorJob.TryAttach(process, logger);
+        using var job = WindowsChildProcessJob.TryAttach(process, logger);
         var standardOutput = new PreprocessorOutputTail(line => TryReportExternalProgress(line, request));
         var standardError = new PreprocessorOutputTail();
         Task? completion = null;
@@ -127,7 +127,7 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
         }
     }
 
-    private async Task StopProcessAsync(Process process, WindowsPreprocessorJob? job, Exception? runError = null)
+    private async Task StopProcessAsync(Process process, WindowsChildProcessJob? job, Exception? runError = null)
     {
         using var shutdown = new CancellationTokenSource(ShutdownTimeout);
         try

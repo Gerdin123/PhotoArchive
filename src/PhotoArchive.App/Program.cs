@@ -1,5 +1,6 @@
 using Avalonia;
 using PhotoArchive.App.Diagnostics;
+using PhotoArchive.App.Review;
 
 namespace PhotoArchive.App;
 
@@ -8,6 +9,12 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is [ImageInspectionWorker.Argument])
+        {
+            Environment.ExitCode = ImageInspectionWorker.Run();
+            return;
+        }
+
         AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
             AppLog.Current.Error("AppDomain", "Unhandled exception.", eventArgs.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, eventArgs) =>

@@ -6,13 +6,14 @@ using PhotoArchive.App.Diagnostics;
 
 namespace PhotoArchive.App.Review;
 
-internal sealed class WindowsPreprocessorJob(SafeFileHandle handle) : IDisposable
+internal sealed class WindowsChildProcessJob(SafeFileHandle handle) : IDisposable
 {
     private const int BasicAccountingInformation = 1;
     private const int ExtendedLimitInformation = 9;
     private const uint KillOnJobClose = 0x00002000;
+    private const uint LimitProcessMemory = 0x00000100;
 
-    public static WindowsPreprocessorJob? TryAttach(Process process, IApplicationLogger logger)
+    public static WindowsChildProcessJob? TryAttach(Process process, IApplicationLogger logger, nuint memoryLimit = 0)
     {
         if (!OperatingSystem.IsWindows() || process.HasExited)
         {
@@ -20,20 +21,23 @@ internal sealed class WindowsPreprocessorJob(SafeFileHandle handle) : IDisposabl
         }
 
         var job = CreateJobObjectW(IntPtr.Zero, IntPtr.Zero);
-        var limits = new ExtendedLimits { Basic = new BasicLimits { Flags = KillOnJobClose } };
+        var limits = new ExtendedLimits
+        {
+            Basic = new BasicLimits { Flags = KillOnJobClose | (memoryLimit == 0 ? 0 : LimitProcessMemory) },
+            ProcessMemoryLimit = memoryLimit
+        };
         if (!job.IsInvalid
             && SetInformationJobObject(job, ExtendedLimitInformation, ref limits, (uint)Marshal.SizeOf<ExtendedLimits>())
             && AssignProcessToJobObject(job, process.SafeHandle))
         {
-            return new WindowsPreprocessorJob(job);
+            return new WindowsChildProcessJob(job);
         }
 
         var error = Marshal.GetLastWin32Error();
         job.Dispose();
         if (!process.HasExited)
         {
-            logger.Warning(nameof(WindowsPreprocessorJob),
-                $"Could not attach the preprocessor to a Windows job ({error}). Process-tree cleanup will use the process API.");
+            logger.Warning(nameof(WindowsChildProcessJob), $"Could not attach child process {process.Id} to a Windows job ({error}).");
         }
 
         return null;

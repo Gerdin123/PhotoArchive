@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:review="using:PhotoArchive.App.Review"
+             x:Class="PhotoArchive.App.Review.PhotoInspectionControl"
+             x:CompileBindings="False">
+  <Grid RowDefinitions="Auto,*" RowSpacing="8">
+    <StackPanel Orientation="Horizontal" Spacing="6" IsEnabled="{Binding IsReady}">
+      <Button Content="{x:Static review:ImageInspectionText.ZoomOut}" Command="{Binding ZoomOutCommand}" />
+      <Button Content="{x:Static review:ImageInspectionText.ZoomIn}" Command="{Binding ZoomInCommand}" />
+      <Button Content="{x:Static review:ImageInspectionText.Fit}" Command="{Binding FitCommand}" />
+      <Button Content="{x:Static review:ImageInspectionText.ActualSize}" Command="{Binding ActualSizeCommand}" />
+      <TextBlock Text="{Binding ZoomText}" VerticalAlignment="Center" Classes="secondary" />
+    </StackPanel>
+    <Grid Grid.Row="1" MinHeight="260">
+      <Canvas x:Name="ImageViewport" Background="{StaticResource Brush.AppBackground}" ClipToBounds="True">
+        <Image x:Name="RegionImage" Stretch="Fill" IsHitTestVisible="False"
+               RenderOptions.BitmapInterpolationMode="None" />
+      </Canvas>
+      <TextBlock Text="{Binding Status}" IsVisible="{Binding IsStatusVisible}" TextWrapping="Wrap"
+                 HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+                 Margin="12" Classes="secondary" />
+    </Grid>
+  </Grid>
+</UserControl>

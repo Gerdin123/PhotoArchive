@@ -7,6 +7,7 @@ namespace PhotoArchive.App.Review;
 public sealed partial class EditPage : UserControl
 {
     private readonly EditPageViewModel viewModel;
+    private ReviewPreviewState? displayedPreview;
 
     public EditPage()
         : this(
@@ -35,12 +36,7 @@ public sealed partial class EditPage : UserControl
 
     public async Task InitializeAsync()
     {
-        if (!await viewModel.InitializeAsync())
-        {
-            return;
-        }
-
-        LoadPreview(viewModel.PreviewState);
+        await viewModel.InitializeAsync();
     }
 
     private void ViewModelPropertyChanged(object? sender, PropertyChangedEventArgs args)
@@ -80,7 +76,14 @@ public sealed partial class EditPage : UserControl
 
     private void LoadPreview(ReviewPreviewState state)
     {
-        PreviewImage.Source = null;
+        if (displayedPreview == state
+            || (state.Kind == ReviewPreviewKind.Image && PreviewContent.Content is PhotoInspectionControl current
+                && current.SourcePath == state.Path))
+        {
+            return;
+        }
+
+        displayedPreview = state;
         if (state.Kind is ReviewPreviewKind.Video)
         {
             PreviewContent.Content = new VideoPlayerControl(state.Path, state.ThumbnailPath);
@@ -93,18 +96,7 @@ public sealed partial class EditPage : UserControl
             return;
         }
 
-        try
-        {
-            PreviewImage.Source = PhotoPreviewControls.LoadPreviewBitmap(state.Photo, decodeWidth: 1200);
-            PreviewContent.Content = PreviewImage.Source is null
-                ? new PreviewPlaceholder("Preview unavailable", state.Path)
-                : PreviewImage;
-        }
-        catch
-        {
-            PreviewImage.Source = null;
-            PreviewContent.Content = new PreviewPlaceholder("Preview unavailable", state.Path);
-        }
+        PreviewContent.Content = new PhotoInspectionControl(state.Path);
     }
 
     private static ReviewPhoto CreateDesignPhoto()
