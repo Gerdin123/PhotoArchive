@@ -72,6 +72,13 @@
     <Setter Property="CornerRadius" Value="{StaticResource Radius.Small}" />
     <Setter Property="Padding" Value="10" />
   </Style>
+  <Style Selector="Border.settingsNotice">
+    <Setter Property="Background" Value="{StaticResource Brush.WarningWeak}" />
+    <Setter Property="BorderBrush" Value="{StaticResource Brush.Warning}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource Radius.Card}" />
+    <Setter Property="Padding" Value="12" />
+  </Style>
   <Style Selector="Button.compact">
     <Setter Property="Padding" Value="8,5" />
   </Style>

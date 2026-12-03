@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PhotoArchive.App.Localization"
+             x:Class="PhotoArchive.App.Review.SettingsRecoveryNotice"
+             x:CompileBindings="False">
+  <Border x:Name="RecoveryBanner" Classes="settingsNotice" IsVisible="{Binding HasRecoveryNotice}" Margin="12,0,12,12">
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+      <StackPanel Spacing="4" VerticalAlignment="Center">
+        <TextBlock x:Name="RecoveryMessage" Text="{loc:Loc Value={Binding RecoveryNotice}}" TextWrapping="Wrap" />
+        <SelectableTextBlock Text="{loc:Loc Value={Binding RecoveryLogText}}" TextWrapping="Wrap" Classes="secondary" />
+      </StackPanel>
+      <Button x:Name="DismissButton" Grid.Column="1" Content="{loc:Loc Text='Dismiss'}" Command="{Binding DismissRecoveryNoticeCommand}" />
+    </Grid>
+  </Border>
+</UserControl>

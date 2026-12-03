@@ -14,6 +14,8 @@ public sealed class ApplicationSettingsViewModel : ObservableViewModel
         this.store = store;
         externalTimeoutMinutes = store.Load().ExternalPreprocessorTimeoutMinutes;
         SaveExternalTimeoutCommand = new RelayCommand(_ => SaveExternalTimeout());
+        DismissRecoveryNoticeCommand = new RelayCommand(_ => store.DismissRecoveryNotice());
+        SubscribeToRecovery(store, this);
     }
 
     public decimal? ExternalTimeoutMinutes
@@ -35,6 +37,29 @@ public sealed class ApplicationSettingsViewModel : ObservableViewModel
     }
 
     public ICommand SaveExternalTimeoutCommand { get; }
+    public ICommand DismissRecoveryNoticeCommand { get; }
+    public bool HasRecoveryNotice => store.HasRecoveryNotice;
+    public string RecoveryNotice => store.RecoveryNotice;
+    public string RecoveryLogText => string.IsNullOrEmpty(store.RecoveryLogDirectory)
+        ? "Recovery details could not be written to a log."
+        : $"Recovery log: {store.RecoveryLogDirectory}";
+
+    private static void SubscribeToRecovery(DirectorySetupSettingsStore source, ApplicationSettingsViewModel target)
+    {
+        var weakTarget = new WeakReference<ApplicationSettingsViewModel>(target);
+        EventHandler? handler = null;
+        handler = (_, _) =>
+        {
+            if (weakTarget.TryGetTarget(out var viewModel))
+            {
+                viewModel.OnPropertyChanged(nameof(HasRecoveryNotice));
+                viewModel.OnPropertyChanged(nameof(RecoveryNotice));
+                viewModel.OnPropertyChanged(nameof(RecoveryLogText));
+            }
+            else source.RecoveryNoticeChanged -= handler;
+        };
+        source.RecoveryNoticeChanged += handler;
+    }
 
     private void SaveExternalTimeout()
     {

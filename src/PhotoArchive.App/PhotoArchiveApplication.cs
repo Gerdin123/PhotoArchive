@@ -23,7 +23,7 @@ public sealed class PhotoArchiveApplication : Application
             AppLog.Current.Error("UnobservedTaskException", "Unobserved task exception.", args.Exception);
         };
         AvaloniaXamlLoader.Load(this);
-        var savedLanguage = new DirectorySetupSettingsStore().Load().Language;
+        var savedLanguage = DirectorySetupSettingsStore.Default.Load().Language;
         Localization.LanguageStore.Current.SetLanguage(Localization.LanguageStore.ResolveLanguage(savedLanguage, System.Globalization.CultureInfo.CurrentUICulture));
     }
 

@@ -187,6 +187,7 @@ The review UI supports:
 - Choose original and cleaned folders, then review and approve a dry-run plan before preprocessing a new archive.
 - Select a preprocessor for new archives. Rust is the default on Windows when its executable is available. Both C# engines remain selectable.
 - Cancel a running setup from its progress view. Set the external preprocessor timeout in the application menu. The default is 30 minutes per external run.
+- Settings saves keep a durable backup and publish a complete temporary document. A corrupt or incomplete settings file recovers from its last valid backup, or uses defaults. A dismissible notice identifies recovery and the log location.
 - Browse a paged home view for the selected directory.
 - Browse by search text, year, decade, tag, duplicate state, and review status.
 - Sort by date, file name, status, and date confidence.
@@ -218,5 +219,5 @@ See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goal
 ## Open Work
 
 - English and Swedish can be switched immediately from setup or the application menu. The choice is saved locally; first launch follows the system language when supported and otherwise uses English. Switching preserves open archive state and unsaved edits.
-- Broader failure-path hardening remains useful for settings recovery and GUI automation.
+- Screenshot comparisons and additional GUI automation remain in the approved implementation plan.
 - Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.

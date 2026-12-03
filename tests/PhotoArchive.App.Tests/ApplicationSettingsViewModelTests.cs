@@ -53,5 +53,9 @@ public sealed class ApplicationSettingsViewModelTests : IDisposable
         Assert.Equal(30, settings.ExternalPreprocessorTimeoutMinutes);
     }
 
-    public void Dispose() => File.Delete(settingsPath);
+    public void Dispose()
+    {
+        File.Delete(settingsPath);
+        File.Delete(settingsPath + ".bak");
+    }
 }

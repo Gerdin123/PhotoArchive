@@ -15,7 +15,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     private ReviewPhoto? selectedPhoto;
     private string statusMessage = string.Empty;
     private string selectedThemeOption = "Light";
-    private readonly DirectorySetupSettingsStore settingsStore = new();
+    private readonly DirectorySetupSettingsStore settingsStore = DirectorySetupSettingsStore.Default;
 
     public new event PropertyChangedEventHandler? PropertyChanged;
 

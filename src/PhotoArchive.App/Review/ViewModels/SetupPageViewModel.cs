@@ -64,7 +64,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
         Func<DirectorySetupResult, Task>? openedAsync = null,
         Action<string>? setStatus = null)
     {
-        this.settingsStore = settingsStore ?? new DirectorySetupSettingsStore();
+        this.settingsStore = settingsStore ?? DirectorySetupSettingsStore.Default;
         this.serviceFactory = serviceFactory;
         this.openedAsync = openedAsync ?? (_ => Task.CompletedTask);
         this.setStatus = setStatus ?? (_ => { });

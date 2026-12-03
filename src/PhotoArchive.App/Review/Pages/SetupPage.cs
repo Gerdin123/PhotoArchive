@@ -28,7 +28,7 @@ public sealed partial class SetupPage : UserControl
         viewModel.BrowseOutputFolderCommand = new AsyncRelayCommand(_ => BrowseOutputFolderAsync());
         viewModel.ChooseDatabasePathCommand = new AsyncRelayCommand(_ => ChooseDatabasePathAsync());
         DataContext = viewModel;
-        SetupLanguagePicker.DataContext = new Localization.LanguageSettingsViewModel(settingsStore ?? new DirectorySetupSettingsStore());
+        SetupLanguagePicker.DataContext = new Localization.LanguageSettingsViewModel(settingsStore ?? DirectorySetupSettingsStore.Default);
         DetachedFromVisualTree += (_, _) => viewModel.CancelPreprocessing();
         OutputPathTextBox.PropertyChanged += (_, args) =>
         {

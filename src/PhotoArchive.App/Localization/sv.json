@@ -310,5 +310,11 @@
   "Video playback failed. Click the video to retry.": "Videouppspelningen misslyckades. Klicka på videon för att försöka igen.",
   "Video playback is unavailable. The file may be corrupt or require an unavailable codec. Click the video to retry.": "Videouppspelning är inte tillgänglig. Filen kan vara skadad eller kräva en kodek som saknas. Klicka på videon för att försöka igen.",
   "No video frames were received. The file may be corrupt or require an unavailable codec. Click the video to retry.": "Inga videobildrutor togs emot. Filen kan vara skadad eller kräva en kodek som saknas. Klicka på videon för att försöka igen.",
-  "The video could not seek to that position. Click the video to retry.": "Det gick inte att söka till den positionen i videon. Klicka på videon för att försöka igen."
+  "The video could not seek to that position. Click the video to retry.": "Det gick inte att söka till den positionen i videon. Klicka på videon för att försöka igen.",
+  "Dismiss": "Stäng",
+  "Recovery log: {0}": "Återställningslogg: {0}",
+  "Settings were recovered from the last valid backup.": "Inställningarna återställdes från den senaste giltiga säkerhetskopian.",
+  "Settings could not be recovered. Defaults are being used.": "Inställningarna kunde inte återställas. Standardvärden används.",
+  "Settings were saved, but their backup could not be updated.": "Inställningarna sparades, men säkerhetskopian kunde inte uppdateras.",
+  "Recovery details could not be written to a log.": "Information om återställningen kunde inte skrivas till en logg."
 }

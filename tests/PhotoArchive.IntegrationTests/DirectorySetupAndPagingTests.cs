@@ -25,7 +25,7 @@ public sealed class DirectorySetupAndPagingTests
     }
 
     [Fact]
-    public void DirectorySetupSettingsStore_persists_last_selected_paths_and_ignores_corrupt_json()
+    public void DirectorySetupSettingsStore_persists_paths_and_recovers_corrupt_primary_from_backup()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-settings-{Guid.NewGuid():N}");
         var settingsPath = Path.Combine(root, "settings.json");
@@ -45,9 +45,15 @@ public sealed class DirectorySetupAndPagingTests
 
             File.WriteAllText(settingsPath, "{not json");
             var fallback = store.Load();
+            Assert.Equal(settings, fallback);
+            Assert.Equal(SettingsRecoveryKind.Backup, store.Recovery!.Kind);
+
+            File.WriteAllText(settingsPath + ".bak", "invalid backup");
+            fallback = store.Load();
             Assert.Null(fallback.InputRoot);
             Assert.Null(fallback.OutputRoot);
             Assert.Null(fallback.DatabasePath);
+            Assert.Equal(SettingsRecoveryKind.Defaults, store.Recovery!.Kind);
         }
         finally
         {
