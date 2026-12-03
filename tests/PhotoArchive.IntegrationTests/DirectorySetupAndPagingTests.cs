@@ -562,8 +562,6 @@ public sealed class DirectorySetupAndPagingTests
 
         try
         {
-            var repositoryRoot = FindRepositoryRoot();
-            var cliProject = Path.Combine(repositoryRoot, "src", "PhotoArchive.Cli", "PhotoArchive.Cli.csproj");
             using var process = new System.Diagnostics.Process
             {
                 StartInfo = new System.Diagnostics.ProcessStartInfo
@@ -575,11 +573,9 @@ public sealed class DirectorySetupAndPagingTests
                     CreateNoWindow = true
                 }
             };
-            process.StartInfo.ArgumentList.Add("run");
-            process.StartInfo.ArgumentList.Add("--no-restore");
-            process.StartInfo.ArgumentList.Add("--project");
-            process.StartInfo.ArgumentList.Add(cliProject);
-            process.StartInfo.ArgumentList.Add("--");
+            // The project reference builds the CLI before this test. A nested `dotnet run`
+            // can leave an MSBuild server holding redirected pipes open after the CLI exits.
+            process.StartInfo.ArgumentList.Add(typeof(CliOptions).Assembly.Location);
             process.StartInfo.ArgumentList.Add("--input");
             process.StartInfo.ArgumentList.Add(input);
             process.StartInfo.ArgumentList.Add("--output");
@@ -589,10 +585,21 @@ public sealed class DirectorySetupAndPagingTests
             process.StartInfo.ArgumentList.Add("--execute");
 
             Assert.True(process.Start());
-            var standardOutputTask = process.StandardOutput.ReadToEndAsync();
-            var standardErrorTask = process.StandardError.ReadToEndAsync();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
-            await process.WaitForExitAsync(timeout.Token);
+            var standardOutputTask = process.StandardOutput.ReadToEndAsync(timeout.Token);
+            var standardErrorTask = process.StandardError.ReadToEndAsync(timeout.Token);
+            try
+            {
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            finally
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(5));
+                }
+            }
             var standardOutput = await standardOutputTask;
             var standardError = await standardErrorTask;
 
