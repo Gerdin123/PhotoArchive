@@ -21,7 +21,9 @@ public sealed class RustCliPreprocessorRunner : ExternalPreprocessorRunnerBase
     {
         var executable = FindExecutable()
             ?? throw new FileNotFoundException("Rust CLI preprocessor is not available. Build or place Rust-preprocessor beside the app before selecting this option.");
-        return CreateStartInfo(executable, BuildArguments(request));
+        var assembly = typeof(RustCliPreprocessorRunner).Assembly.Location;
+        var appHost = Path.ChangeExtension(assembly, OperatingSystem.IsWindows() ? ".exe" : string.Empty);
+        return CreateStartInfo(executable, BuildArguments(request).Concat(["--image-decoder", File.Exists(appHost) ? appHost : assembly]).ToArray());
     }
 
     private static string? FindExecutable()

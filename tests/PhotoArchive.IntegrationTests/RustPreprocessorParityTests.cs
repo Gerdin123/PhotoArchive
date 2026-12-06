@@ -12,6 +12,64 @@ namespace PhotoArchive.IntegrationTests;
 public sealed class RustPreprocessorParityTests
 {
     [RustReleaseFact]
+    public async Task Rust_generates_HEIC_HEIF_and_large_image_thumbnails_and_records_corrupt_media_without_touching_originals()
+    {
+        var root = Path.Combine(FindRepositoryRoot(), "obj", $"photoarchive-rust-codecs-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            foreach (var sample in new[] { ("small.heic", "inspection-red.heic", 32, 24),
+                         ("small.heif", "inspection-red.heic", 32, 24), ("large.heic", "inspection-large.heic", 8000, 4000),
+                         ("corrupt.heic", "", 0, 0) })
+            {
+                var input = Path.Combine(root, sample.Item1, "original med mellanslag 日本語");
+                var output = Path.Combine(root, sample.Item1, "output");
+                var database = Path.Combine(root, sample.Item1, "review.db");
+                Directory.CreateDirectory(input);
+                var source = Path.Combine(input, sample.Item1);
+                if (sample.Item2.Length > 0) File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", sample.Item2), source);
+                else await File.WriteAllTextAsync(source, "corrupt HEIC fixture");
+                var hash = await new FileSystemHashService().ComputeSha256Async(source);
+                await new DirectorySetupService().OpenOrPreprocessAsync(input, output, database,
+                    preprocessorEngine: PreprocessorEngine.RustCli, approvePlan: (_, _) => Task.FromResult(true));
+                var manifest = await ReadManifestAsync(output);
+                var file = Assert.Single(manifest.Files);
+                Assert.Equal("Copied", file.ExecutionResult);
+                Assert.Equal(hash, await new FileSystemHashService().ComputeSha256Async(source));
+                Assert.Equal(hash, await new FileSystemHashService().ComputeSha256Async(file.PlannedDestination));
+                await using var context = PhotoArchiveDbContextFactory.Create(database);
+                var imported = await context.ArchiveFiles.SingleAsync();
+                if (sample.Item2.Length == 0)
+                {
+                    Assert.Equal(ThumbnailStatus.Failed, imported.ThumbnailStatus);
+                    Assert.Null(file.ThumbnailPath);
+                    Assert.False(string.IsNullOrWhiteSpace(file.ThumbnailError));
+                    Assert.Contains("bounded decoder", file.ThumbnailError);
+                    Assert.True(await context.OperationLogs.AnyAsync(log => log.OperationType == "Thumbnail" && log.Result == "Failed"));
+                }
+                else
+                {
+                    Assert.Equal(ThumbnailStatus.Generated, imported.ThumbnailStatus);
+                    Assert.Equal(file.ThumbnailPath, imported.ThumbnailPath);
+                    Assert.Null(file.ThumbnailError);
+                    using var thumbnail = SKBitmap.Decode(file.ThumbnailPath);
+                    Assert.NotNull(thumbnail);
+                    Assert.InRange(thumbnail.Width, 1, 480);
+                    Assert.InRange(thumbnail.Height, 1, 480);
+                    Assert.Equal(sample.Item3 / (double)sample.Item4, thumbnail.Width / (double)thumbnail.Height, 2);
+                    var pixel = thumbnail.GetPixel(thumbnail.Width / 2, thumbnail.Height / 2);
+                    Assert.InRange(pixel.Red, 220, 255);
+                    Assert.InRange(pixel.Blue, 0, 35);
+                    Assert.NotNull(file.AverageColorHex);
+                    Assert.Equal(16, file.PerceptualHash!.Length);
+                    Assert.True(await context.OperationLogs.AnyAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
+                }
+            }
+        }
+        finally { SqliteConnection.ClearAllPools(); Directory.Delete(root, true); }
+    }
+
+    [RustReleaseFact]
     public async Task Rust_setup_imports_the_same_plan_as_csharp_and_records_thumbnail_results()
     {
         var root = Path.Combine(FindRepositoryRoot(), "obj", $"photoarchive-parity-{Guid.NewGuid():N}");
