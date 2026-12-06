@@ -71,7 +71,7 @@ public sealed class TagManagerViewTests
             Assert.Equal("Unsaved title", edit.TitleText);
             Assert.Equal(hash, SHA256.HashData(await File.ReadAllBytesAsync(fixture.OriginalPath)));
         }
-        finally { window.Close(); }
+        finally { await ClosePreviewAsync(page); window.Close(); }
     }
 
     [AvaloniaFact]
@@ -104,8 +104,11 @@ public sealed class TagManagerViewTests
             model.CloseCommand.Execute(null);
             Assert.False(edit.IsTagManagerVisible);
         }
-        finally { LanguageStore.Current.SetLanguage("en"); window.Close(); }
+        finally { LanguageStore.Current.SetLanguage("en"); await ClosePreviewAsync(page); window.Close(); }
     }
+
+    private static Task ClosePreviewAsync(EditPage page) =>
+        page.FindControl<ContentControl>("PreviewContent")!.Content is PhotoInspectionControl image ? image.CloseAsync() : Task.CompletedTask;
 
     private static Button Button(Control control, string caption) => control.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, caption));
     private static void Click(Button button, Window window)
