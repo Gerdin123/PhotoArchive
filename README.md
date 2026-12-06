@@ -1,223 +1,81 @@
 # PhotoArchive
 
-PhotoArchive is a local-first photo archive tool built around the product and safety requirements in [AGENTS.md](AGENTS.md).
+PhotoArchive is a local-first photo archive tool: deterministic preprocessing creates a reviewable archive, then an Avalonia desktop app supports manual correction and review. Originals are preserved by default, with manifests and audit records for traceability.
 
-The repository contains v1 Milestones 1 through 5: deterministic preprocessing, SQLite persistence, Avalonia review UI, search/filter plus related-photo review aids, and explicit metadata write-back.
+## Current capabilities
 
-## Current State
+- Recursive classification, SHA-256 exact duplicates, metadata/date inference, deterministic output paths, dry-run approval, verified copies, and permanent manifests/logs.
+- Windows Rust preprocessing plus retained in-process/external C# engines. External engines hand a versioned manifest to the app for transactional SQLite import.
+- Paged SQLite gallery with search, date/year/decade, media, tag, duplicate, uncertainty, and review filters.
+- Full-resolution oriented image inspection with bounded decoding, pan/zoom, fit and 1:1, including TIFF and HEIC/HEIF.
+- In-app MP4/AVI playback with audio, poster, seek, replay, and failure/retry behavior. Bulk preprocessing generates deterministic posters without native video decoding.
+- Date correction/resequencing, duplicate marking, tag management, reversible managed-copy deletion/restore, and related-photo review aids.
+- English/Swedish runtime switching and settings backup/recovery.
+- Explicit XMP sidecar export, plus separately confirmed embedded EXIF/XMP export into backed-up managed JPEG copies from Edit.
+- Windows interaction/screenshot regression coverage and packaged Rust/C# smoke checks.
 
-Milestones 1 through 5 are implemented. The CLI can scan an input folder, build a deterministic dry-run plan, optionally copy files into an organized output archive, persist preprocessing results into SQLite, and explicitly write corrected metadata to XMP sidecars. The desktop app can browse, filter, and review the local database.
+The [current checkpoint](docs/handoff-next-session.md) records dated verification evidence. It is not a replacement for running checks after changes.
 
-Implemented:
+## Repository map
 
-- Solution structure aligned with `AGENTS.md`.
-- Core domain entities for files, metadata, duplicates, tags, corrections, and operation logs.
-- Preprocessing service interfaces for scanning, classification, hashing, metadata reading/writing, date inference, output planning, execution, thumbnails, and tags.
-- Recursive file scanner.
-- File classifier using supported extensions and common image signatures.
-- SHA-256 hashing for exact duplicate detection.
-- ExifTool metadata reader with filesystem timestamp fallback.
-- Deterministic date inference service.
-- Strict calendar decade bucket policy, such as `1990-1999` and `2010-2019`.
-- Output planner for `Photos`, `Duplicates`, `Unsupported`, and `Manifests`.
-- Dry-run JSON manifest and operation log generation.
-- Copy-then-verify archive execution behind `--execute`.
-- EF Core + SQLite schema and initial migration.
-- Database import of archive files, metadata rows, duplicate groups, and operation logs.
-- Repeat imports update file/metadata state while preserving operation history.
-- Avalonia review UI with three views: directory setup/preprocess, paged directory home, and image metadata editing.
-- UI behavior is exposed through bindable viewmodels and application services; Avalonia pages stay focused on XAML rendering and platform-specific adapters.
-- Directory setup opens an existing SQLite archive or preprocesses the selected original folder into the selected cleaned folder when the database is empty.
-- Directory setup supports Rust, in-process C#, and the external C# CLI. Both external engines hand setup a versioned manifest, which the app imports into SQLite.
-- The C# CLI preprocessor reports setup progress, imports into SQLite, and generates thumbnails as part of preprocessing.
-- Image and thumbnail decoding applies EXIF orientation consistently. Bulk preprocessing uses deterministic SkiaSharp poster thumbnails for videos instead of native video decoding, so malformed videos cannot crash preprocessing; interactive review playback still uses the in-app video player.
-- Preprocessing validation now reports missing source files without throwing, output planning rejects missing content hashes, and ambiguous filename dates fall back to lower-confidence evidence instead of being silently accepted.
-- Home view shows a paged subset of images with sorting and filters for text, year, decade, tags, duplicate state, uncertain/unprocessed files, date range, and review status.
-- Edit follows the repository mockup with a full-resolution preview, a compact information strip, and separate collapsible panels for metadata/tags and nearby/related media. It preserves date correction, tags, duplicates, explicit metadata writing, and reversible deletion. Narrow windows stack the panels below the preview with scrolling; panel changes preserve unsaved edits and the media surface.
-- Search/filter by text, year, decade, tag, duplicate state, date range, and review status.
-- Related-photo scoring using same day, same source folder, camera model, dimensions, shared tags, and exact hash.
-- Explicit metadata write-back command that writes XMP sidecars from corrected database dates and records operation logs.
-- Expanded xUnit coverage for date inference, decade buckets, output planning, manifest JSON, filesystem scanning/classification, archive execution safety, SQLite persistence, metadata write-back, directory setup, thumbnail failure handling, paging, filters, related-photo heuristics, and review edit workflows.
+| Path | Purpose |
+| --- | --- |
+| `src/PhotoArchive.Core` | Domain rules and contracts |
+| `src/PhotoArchive.Infrastructure` | Filesystem, ExifTool, SQLite, manifests, decoding and settings |
+| `src/PhotoArchive.App` | Avalonia desktop review UI |
+| `src/PhotoArchive.Cli` | Retained C# CLI |
+| `src/PhotoArchive.Preprocessor` | Rust CLI, built separately with Cargo |
+| `tests` | Core, App, Integration and GUI .NET projects |
+| `docs` | Maintained product/architecture/verification contracts |
+| `reports` | Curated benchmark and verification evidence, separate from disposable build output |
+| `.agents/skills/photoarchive-verify` | Repository-local verification workflow |
 
-## Solution Layout
+## Requirements and development
 
-```text
-PhotoArchive/
-  src/
-    PhotoArchive.App/              # Avalonia desktop review UI
-    PhotoArchive.Core/             # Domain models and business rules
-    PhotoArchive.Infrastructure/   # File system, ExifTool, SQLite, image library adapters
-    PhotoArchive.Cli/              # C# preprocessing/database/metadata CLI
-  tests/
-    PhotoArchive.Core.Tests/
-    PhotoArchive.IntegrationTests/
-  docs/
-    architecture.md
-    metadata-policy.md
-```
+Use .NET 10 SDK, Avalonia desktop dependencies, and ExifTool on `PATH` for robust EXIF/XMP support. Date reading falls back to filename/filesystem evidence when ExifTool is unavailable. The app uses EF Core/SQLite locally. Windows Rust builds require the MSVC Rust toolchain/build tools; see [Rust preprocessing](docs/rust-preprocessing.md).
 
-## Safety Principles
-
-The implementation must preserve these rules:
-
-- Never destroy originals by default.
-- Generate and validate a dry-run plan before file changes.
-- Use SHA-256 content hashes for exact duplicate detection.
-- Treat EXIF/XMP dates as evidence, not absolute truth.
-- Keep metadata extraction, date inference, duplicate detection, and file operations behind separate services.
-- Do not silently overwrite files.
-- Write manifests and operation logs for traceability.
-- Store manual corrections in the database first; write metadata back only through an explicit action.
-
-## Requirements
-
-- .NET 10 SDK
-- ExifTool on `PATH` for EXIF/XMP metadata dates. If it is unavailable, the CLI falls back to filename and filesystem timestamp evidence.
-- SQLite for the local database
-- Avalonia desktop dependencies for the review UI
-
-## Build
+From the repository root:
 
 ```powershell
-dotnet build PhotoArchive.slnx
+dotnet build PhotoArchive.slnx -m:1
+dotnet test PhotoArchive.slnx -m:1 --no-build
+cargo test --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml --locked
 ```
 
-## Test
+Use [verification guidance](docs/verification.md) to select affected tests and dependency/package checks. [GUI regression instructions](docs/gui-regression-tests.md) explain Windows snapshots and baseline review; [Home performance](docs/home-performance.md) describes the 50,000-file benchmark.
+
+## CLI and desktop use
+
+Dry-run the C# CLI:
 
 ```powershell
-dotnet test PhotoArchive.slnx
+dotnet run --project src/PhotoArchive.Cli/PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output"
 ```
 
-Current suite status: 159 passing tests across core and integration projects.
-
-## CLI
-
-Dry-run an input folder:
+Explicitly execute and import a local review database:
 
 ```powershell
-dotnet run --project src\PhotoArchive.Cli\PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output"
+dotnet run --project src/PhotoArchive.Cli/PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output" --execute --db "E:\Photos\Output\photoarchive.db"
 ```
 
-Execute the approved plan:
+In desktop setup, choose original/cleaned/database paths, review the dry-run, then approve execution. Open an existing archive directly:
 
 ```powershell
-dotnet run --project src\PhotoArchive.Cli\PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output" --execute
+dotnet run --project src/PhotoArchive.App/PhotoArchive.App.csproj -- --db "E:\Photos\Output\photoarchive.db"
 ```
 
-Persist results to SQLite:
+Explicitly export corrected dates to XMP sidecars from the CLI:
 
 ```powershell
-dotnet run --project src\PhotoArchive.Cli\PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output" --execute --db "E:\Photos\photoarchive.db"
+dotnet run --project src/PhotoArchive.Cli/PhotoArchive.Cli.csproj -- --write-metadata --db "E:\Photos\Output\photoarchive.db"
 ```
 
-Without `--execute`, the CLI writes a dry-run manifest and operation log. Pass the saved dry-run path as `--approved-plan <manifest>` to revalidate the plan before execution. With `--execute`, the CLI writes the manifest before copying, verifies the copied SHA-256 hashes, then updates the manifest and operation log with execution results. A successful `--execute --db <sqlite-file>` applies EF Core migrations and imports the archive into SQLite.
+The CLI does not offer embedded writes. Edit's managed-JPEG option has a separate confirmation and backup/recovery workflow. See [metadata policy](docs/metadata-policy.md).
 
-Build and test the Windows Rust preprocessor, then publish the app with both external engines:
+For Rust commands, approved-plan execution, decoder limits and Windows publishing/smoke checks, see [Rust preprocessing](docs/rust-preprocessing.md). See [archive rules](docs/archive-rules.md) for output naming, strict calendar decades, duplicates, unsupported files and the manifest contract.
 
-```powershell
-cargo test --manifest-path src\PhotoArchive.Preprocessor\Cargo.toml --locked
-cargo build --manifest-path src\PhotoArchive.Preprocessor\Cargo.toml --release --locked
-dotnet test PhotoArchive.slnx --filter FullyQualifiedName~RustPreprocessorParityTests
-dotnet publish src\PhotoArchive.App\PhotoArchive.App.csproj -c Release -r win-x64 --self-contained false -p:IncludeRustPreprocessor=true
-```
+## Project guidance
 
-Write corrected metadata to XMP sidecars:
+[AGENTS.md](AGENTS.md) contains essential agent rules and a task-to-document routing table. Use one agent by default; parallel delegation requires an explicit request for the current task. Detailed [architecture](docs/architecture.md), [UI requirements](docs/ui-guidelines.md), and [approved decisions](docs/approved-decisions.md) are loaded only when relevant.
 
-```powershell
-dotnet run --project src\PhotoArchive.Cli\PhotoArchive.Cli.csproj -- --write-metadata --db "E:\Photos\photoarchive.db"
-```
-
-By default this writes only photos with manual date corrections. Use `--write-all-metadata` to write sidecars for every supported image with an inferred date.
-
-## Target Output
-
-The target archive layout is:
-
-```text
-Output/
-  Photos/
-    2010-2019/
-      2010/
-        20100501 - 1.jpg
-  Duplicates/
-    2010-2019/
-      2010/
-        original-name.jpg
-  Unsupported/
-    1990-1999/
-      1999/
-        notes.txt
-  Manifests/
-    preprocessing-YYYYMMDD-HHMMSS.json
-    operations-YYYYMMDD-HHMMSS.log
-```
-
-Supported images will be renamed as:
-
-```text
-yyyyMMdd - n.ext
-```
-
-Unsupported files and duplicates must keep their original filenames by default.
-
-## Database
-
-The database layer lives in `PhotoArchive.Infrastructure.Persistence` and uses EF Core with SQLite. Schema changes are represented with EF Core migrations under `src/PhotoArchive.Infrastructure/Persistence/Migrations`.
-
-Stored entities include:
-
-- `ArchiveFile`
-- `PhotoMetadata`
-- `DuplicateGroup`
-- `Tag`
-- `PhotoTag`
-- `ManualCorrection`
-- `OperationLog`
-
-## Review UI
-
-Run the Avalonia desktop app:
-
-```powershell
-dotnet run --project src\PhotoArchive.App\PhotoArchive.App.csproj -- --db "E:\Photos\photoarchive.db"
-```
-
-The review UI supports:
-
-- Choose original and cleaned folders, then review and approve a dry-run plan before preprocessing a new archive.
-- Select a preprocessor for new archives. Rust is the default on Windows when its executable is available. Both C# engines remain selectable.
-- Cancel a running setup from its progress view. Set the external preprocessor timeout in the application menu. The default is 30 minutes per external run.
-- Settings saves keep a durable backup and publish a complete temporary document. A corrupt or incomplete settings file recovers from its last valid backup, or uses defaults. A dismissible notice identifies recovery and the log location.
-- Browse a paged home view for the selected directory.
-- Browse by search text, year, decade, tag, duplicate state, and review status.
-- Sort by date, file name, status, and date confidence.
-- Filter by media type with a separate Images/Videos/All selector; the sort selector is separate and null-safe during UI binding updates.
-- Filter for unprocessed or uncertain-date images.
-- View photo preview, paths, inferred date, date confidence, dimensions, camera fields, and hash.
-- Use the inline Edit preview to fit an image, zoom to 1:1, and pan or zoom with the pointer. Large image data is cached in a temporary directory by a separate decoding process.
-- Click a video's poster to play or pause; seek with its slider and click again after completion to replay. Corrupt videos, unavailable codecs, and failed seeks keep the poster visible with an inline error and a click-to-retry action.
-- View nearby photos by date, related photos by heuristic score, and exact duplicate group members.
-- Correct taken date, which writes `ManualCorrection` and `OperationLog` rows.
-- Add and remove tags.
-- Mark one file as a duplicate of another.
-- Hide a file through a reversible database status change.
-
-Future review pages must follow the same UI separation pattern: define the visual tree in Avalonia XAML, bind to viewmodels/controllers for state and commands, keep file/database/preprocessing/review logic out of controls, and limit code-behind to Avalonia-specific adapters such as file pickers, responsive layout, media hosts, or preview control creation.
-
-## Metadata Write-Back
-
-Metadata write-back is explicit and sidecar-first in v1. The command writes standard XMP date fields next to supported image files:
-
-- `exif:DateTimeOriginal`
-- `xmp:CreateDate`
-- `xmp:MetadataDate`
-
-Original image files are not modified by the v1 writer. Each attempted write produces an `OperationLog` row.
-
-See [AGENTS.md](AGENTS.md) for the complete product rules, roadmap, and non-goals.
-
-## Open Work
-
-- English and Swedish can be switched immediately from setup or the application menu. The choice is saved locally; first launch follows the system language when supported and otherwise uses English. Switching preserves open archive state and unsaved edits.
-- Screenshot comparisons and additional GUI automation remain in the approved implementation plan.
-- Embedded metadata write-back remains a future explicit option with backup/copy safety; v1 remains sidecar-first.
+Safety rules remain mandatory: preserve originals, plan before execution, verify copied hashes, never silently overwrite, store corrections in SQLite before explicit metadata export, and retain manifests/audits. Cloud sync, face recognition, AI auto-tagging, automatic similarity deletion, multi-user collaboration and mobile clients remain outside the approved scope.
