@@ -1,46 +1,41 @@
 # Architecture
 
-PhotoArchive is organized around deterministic preprocessing followed by manual review.
+PhotoArchive separates deterministic preprocessing from manual review. Preserve the contracts in [archive rules](archive-rules.md), [metadata policy](metadata-policy.md), and [UI guidelines](ui-guidelines.md).
 
 ## Layers
 
-- `PhotoArchive.Core`: domain entities, business rules, output planning contracts, date inference, duplicate grouping rules, and safety policies.
-- `PhotoArchive.Infrastructure`: adapters for file system access, ExifTool, EF Core with SQLite, image decoding, thumbnails, and structured logging.
-- `PhotoArchive.Cli`: command-line entry point for Milestone 1 preprocessing.
-- `PhotoArchive.App`: Avalonia review UI. UI code uses repository services over SQLite and must not perform ExifTool operations.
-- `tests`: focused unit and integration tests for rules that affect filenames, dates, duplicates, manifests, and file operations.
+| Project | Responsibility |
+| --- | --- |
+| `PhotoArchive.Core` | Domain entities, date inference, duplicate selection, output planning, naming, and safety contracts. No filesystem, ExifTool, SQLite, or decoding adapters. |
+| `PhotoArchive.Infrastructure` | Filesystem/hash services, ExifTool wrappers, EF Core/SQLite, manifest reader/writer/importer, image decoding/thumbnails, settings, and logging. |
+| `PhotoArchive.Preprocessor` | Standalone Rust CLI, deterministic preprocessing, approved-plan execution, thumbnails/posters, permanent manifests and operation logs. Built with Cargo separately from the .NET solution. |
+| `PhotoArchive.Cli` | Retained C# CLI for preprocessing, database import, and explicit XMP write-back. |
+| `PhotoArchive.App` | Avalonia XAML views, bindable state/commands, navigation, setup orchestration and platform/media adapters. Business workflows remain in services. |
+| `tests` | Core, App, Integration, and Windows GUI test projects, plus Rust tests in its Cargo project. |
 
-## Pipeline
+Use small explicit contracts such as `IFileScanner`, `IFileClassifier`, `IHashService`, `IMetadataReader`, `IMetadataWriter`, `IDateInferenceService`, `IOutputPlanner`, `IArchiveExecutor`, `IThumbnailService`, and `ITagRepository`. Metadata extraction, inference, hashing/duplicate selection, planning, and execution stay separate. Dependencies point from adapters toward Core contracts.
 
-The intended preprocessing pipeline is:
+## Preprocessing and persistence
 
-1. Scan input folder recursively.
-2. Classify files by extension and detected MIME/signature.
-3. Compute SHA-256 hash for each file.
-4. Group exact duplicates by hash.
-5. Pick one canonical file per duplicate group.
-6. Extract metadata for supported images.
-7. Infer capture dates with a documented priority order.
-8. Generate an output plan without moving files.
-9. Validate collisions and safety constraints.
-10. Execute only after explicit approval.
-11. Write a permanent manifest and operation log.
-12. Optionally import the plan into SQLite for review and processing state.
+Setup retains three `IPreprocessorRunner` implementations: in-process C#, external C# CLI, and external Rust. On Windows, new setup prefers the Rust executable when available and no engine preference is saved. Every engine supports preview approval and revalidation.
 
-## Boundaries
+External engines own deterministic preprocessing and durable manifest production; the app validates their completed manifest before transactional review-database import. The standalone C# CLI still supports explicit database import. See [Rust preprocessing](rust-preprocessing.md) for cancellation/timeouts, the bounded decoder bridge, Windows packaging, and parity checks.
 
-Domain code must not call the file system, ExifTool, SQLite, or image libraries directly. Those dependencies belong behind interfaces in `PhotoArchive.Core` and implementations in `PhotoArchive.Infrastructure`.
+SQLite access uses EF Core with explicit mappings and migrations. Re-imports update processing facts while preserving provenance, manual corrections, and operation history. The manifest is the external handoff contract, not the database schema.
 
-## Persistence
+## Domain model
 
-Milestone 2 uses EF Core with SQLite. Runtime code applies migrations before importing preprocessing results. The database stores archive files, inferred metadata, duplicate groups, tags, manual corrections, and operation logs. Re-importing the same preprocessing results updates file and metadata state while preserving operation history.
+Use the [Core domain source](../src/PhotoArchive.Core/Domain) and explicit EF mappings as the authority for fields/enums rather than copying property lists into agent instructions.
 
-## Review UI
+- `ArchiveFile`: original/current identity and paths, hash, classification, processing/review state.
+- `PhotoMetadata`: source date evidence, inferred date/confidence, camera/dimensions/GPS and media/thumbnail facts.
+- `DuplicateGroup`: exact hash group and canonical file.
+- `Tag` / `PhotoTag`: person/place/event/custom labels and file links.
+- `ManualCorrection`: old/new values, reason, and date-change provenance.
+- `OperationLog`: file/database/export actions, outcomes/errors, and recovery evidence.
 
-Milestone 3 uses Avalonia for a local desktop review workflow. The UI loads from the SQLite database, displays gallery and detail views, supports date corrections through `ManualCorrection`, manages tags through `Tag` and `PhotoTag`, marks duplicates through `DuplicateGroup`, and records review actions through `OperationLog`.
+## Review and exports
 
-Milestone 4 expands the review workflow with search/filtering and related-photo aids. Related photos are scored from deterministic heuristics: same day, same source folder, shared tags, camera model, dimensions, and exact hash. These are review aids only; they do not auto-delete or auto-merge files.
+Home queries SQLite for filtered/sorted/paged results; related-photo heuristics only aid review. Edit handles metadata/tags, duplicate decisions, date corrections and resequencing, full-resolution inspection, video playback, and reversible delete/restore through viewmodels/services. Runtime language changes preserve archive and unsaved state.
 
-## Metadata Write-Back
-
-Milestone 5 provides an explicit metadata write-back command. The implemented v1 writer uses XMP sidecars to avoid modifying originals. `MetadataWriteBackService` reads corrected dates from SQLite, delegates writes through `IMetadataWriter`, and records every attempt in `OperationLog`.
+Metadata edits update the database first. Explicit export defaults to XMP sidecars. Edit additionally offers separately confirmed embedding into managed JPEG copies with verified backups, staging, atomic publication, audit records, and interrupted-write recovery. No embedding option is exposed in setup or the CLI. See [metadata policy](metadata-policy.md) for the complete safety contract.
