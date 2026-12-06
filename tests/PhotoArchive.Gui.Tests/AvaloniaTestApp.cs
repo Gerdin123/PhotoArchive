@@ -14,5 +14,10 @@ public static class AvaloniaTestApp
     public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<PhotoArchiveApplication>()
         .UseSkia()
         .UseHeadless(new AvaloniaHeadlessPlatformOptions { UseHeadlessDrawing = false })
-        .AfterSetup(_ => LanguageStore.Current.SetLanguage("en"));
+        .AfterSetup(_ =>
+        {
+            System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
+            LanguageStore.Current.SetLanguage("en");
+        });
 }

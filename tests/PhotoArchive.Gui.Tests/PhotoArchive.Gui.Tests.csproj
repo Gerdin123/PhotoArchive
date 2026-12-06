@@ -9,6 +9,7 @@
   </PropertyGroup>
   <ItemGroup>
     <None Update="Fixtures\playback.*" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Snapshots\*.png" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Avalonia.Headless.XUnit" Version="12.0.4" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />

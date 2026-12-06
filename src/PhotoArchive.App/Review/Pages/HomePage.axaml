@@ -9,23 +9,22 @@
         Margin="{StaticResource Space.Page}">
     <Border Grid.Row="0"
             Classes="card">
-      <Grid ColumnDefinitions="*,Auto"
-            ColumnSpacing="16">
-        <StackPanel Spacing="8">
+      <WrapPanel Orientation="Horizontal">
+        <StackPanel Spacing="8" Width="420" Margin="0,0,16,8">
           <StackPanel>
             <TextBlock Text="{loc:Loc Text='Current archive'}"
                        Classes="eyebrow" />
-            <TextBlock Text="{Binding ArchiveRootText}"
+            <TextBlock x:Name="ArchiveRootTextBlock" Text="{Binding ArchiveRootText}"
                        FontSize="22"
                        FontWeight="SemiBold"
                        TextWrapping="Wrap" />
           </StackPanel>
-          <TextBlock Text="{loc:Loc Value={Binding DatabasePathText, StringFormat='Database: {0}'}}"
+          <TextBlock x:Name="DatabasePathTextBlock" Text="{loc:Loc Value={Binding DatabasePathText, StringFormat='Database: {0}'}}"
                      Classes="secondary"
                      TextWrapping="Wrap" />
         </StackPanel>
 
-        <UniformGrid Grid.Column="1"
+        <UniformGrid Width="624"
                      Columns="6"
                      Rows="1">
           <Border Classes="metric compact"
@@ -82,7 +81,7 @@
             </StackPanel>
           </Border>
         </UniformGrid>
-      </Grid>
+      </WrapPanel>
     </Border>
 
     <Border Grid.Row="1"

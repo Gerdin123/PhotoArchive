@@ -9,6 +9,15 @@ public sealed class LocalizationTests : IDisposable
 {
     private readonly string root = Path.Combine(Path.GetTempPath(), $"photoarchive-language-{Guid.NewGuid():N}");
 
+    [Fact]
+    public void Unresolved_display_bindings_render_empty_instead_of_framework_diagnostics()
+    {
+        foreach (var value in new object?[] { null, Avalonia.AvaloniaProperty.UnsetValue,
+            Avalonia.Data.BindingOperations.DoNothing, new Avalonia.Data.BindingNotification(new InvalidOperationException("fixture"), Avalonia.Data.BindingErrorType.Error) })
+            Assert.Equal(string.Empty, TranslationConverter.Instance.Convert(["en", value], typeof(string), null, CultureInfo.InvariantCulture));
+        Assert.Equal("fixture", TranslationConverter.Instance.Convert(["en", "fixture"], typeof(string), null, CultureInfo.InvariantCulture));
+    }
+
     [Theory]
     [InlineData(null, "sv-SE", "sv")]
     [InlineData(null, "sv-FI", "sv")]

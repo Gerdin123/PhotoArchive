@@ -22,7 +22,7 @@
             </StackPanel>
           </Border>
 
-          <TextBlock Text="{loc:Loc Value={Binding LogDirectoryText}}"
+          <TextBlock x:Name="LogDirectoryTextBlock" Text="{loc:Loc Value={Binding LogDirectoryText}}"
                      Classes="secondary"
                      TextWrapping="Wrap" />
 
@@ -390,7 +390,7 @@
                            Classes="label secondary" />
                 <TextBlock Grid.Row="4"
                            Grid.Column="1"
-                           Text="{Binding SummaryLogDirectory}"
+                           x:Name="SummaryLogDirectoryTextBlock" Text="{Binding SummaryLogDirectory}"
                            TextWrapping="Wrap" />
               </Grid>
             </StackPanel>

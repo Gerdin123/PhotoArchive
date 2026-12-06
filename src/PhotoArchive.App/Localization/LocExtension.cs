@@ -32,7 +32,10 @@ public sealed class TranslationConverter : IMultiValueConverter
     public static TranslationConverter Instance { get; } = new();
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
-        var source = values.Count > 1 ? values[1]?.ToString() ?? string.Empty : string.Empty;
+        var value = values.Count > 1 ? values[1] : null;
+        var source = value is null || ReferenceEquals(value, Avalonia.AvaloniaProperty.UnsetValue)
+            || ReferenceEquals(value, BindingOperations.DoNothing) || value is BindingNotification
+            ? string.Empty : value.ToString() ?? string.Empty;
         return parameter is true
             ? string.Join(", ", source.Split(", ").Select(LanguageStore.Current.Translate))
             : LanguageStore.Current.Translate(source);

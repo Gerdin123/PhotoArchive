@@ -221,7 +221,7 @@ public sealed class EditRedesignTests
         Assert.True(ready(), "The UI operation did not complete.");
     }
 
-    private sealed class EditFixture : IDisposable
+    internal sealed class EditFixture : IDisposable
     {
         private readonly string root = Path.Combine(Path.GetTempPath(), $"photoarchive-edit-design-{Guid.NewGuid():N}");
         public Guid PhotoId { get; } = Guid.NewGuid();
@@ -230,7 +230,7 @@ public sealed class EditRedesignTests
         public PhotoReviewRepository Repository => new(DatabasePath);
         public bool Hidden { get; private set; }
 
-        public static async Task<EditFixture> CreateAsync()
+        public static async Task<EditFixture> CreateAsync(bool localClock = false)
         {
             var fixture = new EditFixture();
             Directory.CreateDirectory(Path.GetDirectoryName(fixture.OriginalPath)!);
@@ -259,7 +259,8 @@ public sealed class EditRedesignTests
             }));
             context.PhotoMetadata.AddRange(new[] { fixture.PhotoId, neighborId }.Select(id => new PhotoMetadata
             {
-                ArchiveFileId = id, InferredTakenDate = new DateTimeOffset(2020, 1, 2, id == fixture.PhotoId ? 3 : 4, 0, 0, TimeSpan.Zero),
+                ArchiveFileId = id, InferredTakenDate = new DateTimeOffset(2020, 1, 2, id == fixture.PhotoId ? 3 : 4, 0, 0,
+                    localClock ? TimeZoneInfo.Local.GetUtcOffset(new DateTime(2020, 1, 2)) : TimeSpan.Zero),
                 DateConfidence = DateConfidence.High, CameraMake = "Fixture", CameraModel = "Camera", Width = 640, Height = 480
             }));
             await context.SaveChangesAsync();
