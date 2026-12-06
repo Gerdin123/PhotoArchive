@@ -9,6 +9,7 @@ public sealed class PhotoMetadata
     public DateTimeOffset? FileCreatedDate { get; set; }
     public DateTimeOffset? FileModifiedDate { get; set; }
     public DateTimeOffset? InferredTakenDate { get; set; }
+    public long? TakenDateUtcTicks { get; private set; }
     public DateConfidence DateConfidence { get; set; } = DateConfidence.Unknown;
     public string? CameraMake { get; set; }
     public string? CameraModel { get; set; }

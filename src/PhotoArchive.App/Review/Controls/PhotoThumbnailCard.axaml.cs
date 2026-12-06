@@ -8,12 +8,15 @@ namespace PhotoArchive.App.Review;
 
 public sealed partial class PhotoThumbnailCard : UserControl
 {
+    private Bitmap? ownedBitmap;
     public static readonly StyledProperty<ReviewPhoto?> PhotoProperty =
         AvaloniaProperty.Register<PhotoThumbnailCard, ReviewPhoto?>(nameof(Photo));
 
     public PhotoThumbnailCard()
     {
         InitializeComponent();
+        AttachedToVisualTree += (_, _) => { if (ownedBitmap is null && Photo is not null) LoadPhoto(); };
+        DetachedFromVisualTree += (_, _) => ReleaseBitmap();
         PropertyChanged += (_, args) =>
         {
             if (args.Property == PhotoProperty)
@@ -31,7 +34,7 @@ public sealed partial class PhotoThumbnailCard : UserControl
 
     private void LoadPhoto()
     {
-        PreviewImage.Source = null;
+        ReleaseBitmap();
         PreviewImage.IsVisible = false;
         PlaceholderText.IsVisible = true;
         DisplayNameTextBlock.Text = string.Empty;
@@ -63,9 +66,17 @@ public sealed partial class PhotoThumbnailCard : UserControl
             return;
         }
 
+        ownedBitmap = bitmap;
         PreviewImage.Source = bitmap;
         PreviewImage.IsVisible = true;
         PlaceholderText.IsVisible = false;
+    }
+
+    private void ReleaseBitmap()
+    {
+        PreviewImage.Source = null;
+        ownedBitmap?.Dispose();
+        ownedBitmap = null;
     }
 
     private static string BuildMetadataLine(ReviewPhoto photo)

@@ -9,6 +9,9 @@ namespace PhotoArchive.App.Review;
 
 public sealed class PhotoReviewRepository
 {
+    // Broad archive queries benefit from scanning dates in order; selective queries need
+    // SQLite's normal predicate indexes instead. Verified by the 50,000-file benchmark.
+    private const int DateIndexScanThreshold = 10000;
     private readonly string databasePath;
     private readonly DecadeBucketPolicy decadeBucketPolicy = DecadeBucketPolicy.Default;
     private readonly IApplicationLogger logger;
@@ -27,6 +30,7 @@ public sealed class PhotoReviewRepository
     {
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlRawAsync("ANALYZE", cancellationToken);
         await new ArchiveFileLifecycleService(databasePath).RecoverPendingAsync(cancellationToken);
         await new ManagedMetadataWriteService(databasePath).RecoverPendingAsync(cancellationToken);
     }
@@ -92,63 +96,59 @@ public sealed class PhotoReviewRepository
         CancellationToken cancellationToken = default)
     {
         await using var dbContext = CreateDbContext();
-        var query = from file in dbContext.ArchiveFiles
-                    join metadata in dbContext.PhotoMetadata on file.Id equals metadata.ArchiveFileId into metadataJoin
-                    from metadata in metadataJoin.DefaultIfEmpty()
-                    select new { file, metadata };
+        // Keep the page's read commands on one connection with a bounded cache for archive/index pages.
+        await dbContext.Database.OpenConnectionAsync(cancellationToken);
+        await dbContext.Database.ExecuteSqlRawAsync("PRAGMA cache_size = -32768", cancellationToken);
+        var files = dbContext.ArchiveFiles.AsQueryable();
 
         if (!string.IsNullOrWhiteSpace(filter.SearchText))
         {
             var text = filter.SearchText.Trim();
-            query = query.Where(row =>
-                row.file.OriginalFileName.Contains(text)
-                || row.file.OriginalPath.Contains(text)
-                || (row.file.CurrentPath != null && row.file.CurrentPath.Contains(text))
-                || (row.metadata != null && row.metadata.Title != null && row.metadata.Title.Contains(text)));
+            var titleMatches = dbContext.PhotoMetadata.Where(metadata => metadata.Title != null && metadata.Title.Contains(text)).Select(metadata => metadata.ArchiveFileId);
+            files = files.Where(file => file.OriginalFileName.Contains(text) || file.OriginalPath.Contains(text)
+                || (file.CurrentPath != null && file.CurrentPath.Contains(text)) || titleMatches.Contains(file.Id));
         }
 
         if (filter.Status is not null)
         {
-            query = query.Where(row => row.file.Status == filter.Status);
+            files = files.Where(file => file.Status == filter.Status);
         }
 
         if (filter.DuplicatesOnly)
         {
-            query = query.Where(row => row.file.Status == ArchiveFileStatus.Duplicate || row.file.MediaKind == MediaKind.Duplicate);
+            files = files.Where(file => file.Status == ArchiveFileStatus.Duplicate || file.MediaKind == MediaKind.Duplicate);
         }
         else if (!filter.IncludeDuplicates)
         {
-            query = query.Where(row => row.file.Status != ArchiveFileStatus.Duplicate && row.file.MediaKind != MediaKind.Duplicate);
+            files = files.Where(file => file.Status != ArchiveFileStatus.Duplicate && file.MediaKind != MediaKind.Duplicate);
         }
 
         if (!filter.IncludeUnsupported && !filter.DuplicatesOnly)
         {
-            query = query.Where(row =>
-                row.file.MediaKind == MediaKind.SupportedImage
-                || row.file.MediaKind == MediaKind.SupportedVideo
+            files = files.Where(file =>
+                file.MediaKind == MediaKind.SupportedImage
+                || file.MediaKind == MediaKind.SupportedVideo
                 || (filter.IncludeDuplicates
-                    && (row.file.Status == ArchiveFileStatus.Duplicate || row.file.MediaKind == MediaKind.Duplicate)));
+                    && (file.Status == ArchiveFileStatus.Duplicate || file.MediaKind == MediaKind.Duplicate)));
         }
 
         if (!filter.IncludeDeleted)
         {
-            query = query.Where(row => row.file.Status != ArchiveFileStatus.Deleted);
+            files = files.Where(file => file.Status != ArchiveFileStatus.Deleted);
         }
 
-        query = filter.MediaType switch
+        files = filter.MediaType switch
         {
-            ReviewMediaTypeFilter.Images => query.Where(row => row.file.MediaKind == MediaKind.SupportedImage),
-            ReviewMediaTypeFilter.Videos => query.Where(row => row.file.MediaKind == MediaKind.SupportedVideo),
-            _ => query
+            ReviewMediaTypeFilter.Images => files.Where(file => file.MediaKind == MediaKind.SupportedImage),
+            ReviewMediaTypeFilter.Videos => files.Where(file => file.MediaKind == MediaKind.SupportedVideo),
+            _ => files
         };
 
         if (filter.UncertainOrUnprocessedOnly)
         {
-            query = query.Where(row =>
-                row.file.Status != ArchiveFileStatus.Processed
-                || row.metadata == null
-                || row.metadata.DateConfidence == DateConfidence.Low
-                || row.metadata.DateConfidence == DateConfidence.Unknown);
+            var allMetadata = dbContext.PhotoMetadata.Select(metadata => metadata.ArchiveFileId);
+            var uncertain = dbContext.PhotoMetadata.Where(metadata => metadata.DateConfidence == DateConfidence.Low || metadata.DateConfidence == DateConfidence.Unknown).Select(metadata => metadata.ArchiveFileId);
+            files = files.Where(file => file.Status != ArchiveFileStatus.Processed || !allMetadata.Contains(file.Id) || uncertain.Contains(file.Id));
         }
 
         var selectedTagIds = (filter.TagIds ?? [])
@@ -158,42 +158,45 @@ public sealed class PhotoReviewRepository
         foreach (var tagId in selectedTagIds)
         {
             var requiredTagId = tagId;
-            query = query.Where(row => dbContext.PhotoTags.Any(photoTag =>
-                photoTag.ArchiveFileId == row.file.Id && photoTag.TagId == requiredTagId));
+            files = files.Where(file => dbContext.PhotoTags.Any(photoTag =>
+                photoTag.ArchiveFileId == file.Id && photoTag.TagId == requiredTagId));
         }
 
         if (filter.NoTagsOnly)
         {
-            query = query.Where(row => !dbContext.PhotoTags.Any(photoTag => photoTag.ArchiveFileId == row.file.Id));
+            files = files.Where(file => !dbContext.PhotoTags.Any(photoTag => photoTag.ArchiveFileId == file.Id));
         }
 
+        var matchingDates = dbContext.PhotoMetadata.AsQueryable();
+        if (filter.From is { } from) matchingDates = matchingDates.Where(metadata => metadata.TakenDateUtcTicks >= from.UtcTicks);
+        if (filter.To is { } to) matchingDates = matchingDates.Where(metadata => metadata.TakenDateUtcTicks <= to.UtcTicks);
+        if (filter.CalendarFrom is { } calendarFrom)
+        {
+            var envelopeFrom = Math.Max(0, calendarFrom.ToDateTime(TimeOnly.MinValue).Ticks - TimeSpan.TicksPerHour * 14);
+            matchingDates = matchingDates.Where(metadata => metadata.TakenDateUtcTicks >= envelopeFrom && PhotoArchiveDbContext.LocalCalendarDay(metadata.TakenDateUtcTicks) >= calendarFrom.DayNumber);
+        }
+        if (filter.CalendarThrough is { } calendarThrough)
+        {
+            var envelopeThrough = Math.Min(DateTimeOffset.MaxValue.UtcTicks, calendarThrough.ToDateTime(TimeOnly.MaxValue).Ticks + TimeSpan.TicksPerHour * 14);
+            matchingDates = matchingDates.Where(metadata => metadata.TakenDateUtcTicks <= envelopeThrough && PhotoArchiveDbContext.LocalCalendarDay(metadata.TakenDateUtcTicks) <= calendarThrough.DayNumber);
+        }
+        if (filter.From is not null || filter.To is not null || filter.CalendarFrom is not null || filter.CalendarThrough is not null)
+            files = files.Where(file => matchingDates.Select(metadata => metadata.ArchiveFileId).Contains(file.Id));
         var safePageSize = Math.Clamp(pageSize, 1, 200);
         var safePageNumber = Math.Max(1, pageNumber);
         var summary = await GetPageSummaryAsync(dbContext, cancellationToken);
-        var calendarRange = new CalendarDateRange(filter.CalendarFrom, filter.CalendarThrough);
-        var allRows = (await query
-            .OrderBy(row => row.file.OriginalPath)
-            .ToListAsync(cancellationToken))
-            .Select(row => new PhotoRow(row.file, row.metadata))
-            .Where(row => filter.From is null || row.metadata?.InferredTakenDate >= filter.From)
-            .Where(row => filter.To is null || row.metadata?.InferredTakenDate <= filter.To)
-            .Where(row => calendarRange.Contains(row.metadata?.InferredTakenDate, localTimeZone))
-            .ToList();
-
-        var sortedRows = SortRows(allRows, filter.SortMode).ToList();
-        var totalCount = sortedRows.Count;
-        var rows = sortedRows
-            .Skip((safePageNumber - 1) * safePageSize)
-            .Take(safePageSize)
-            .ToList();
-
-        var fileIds = rows.Select(row => row.file.Id).ToArray();
+        var totalCount = await files.CountAsync(cancellationToken);
+        var fileIds = await ReadPageIdsAsync(dbContext, files, filter.SortMode, totalCount, safePageNumber, safePageSize, cancellationToken);
+        var rows = await (from file in dbContext.ArchiveFiles where fileIds.Contains(file.Id)
+                          join metadata in dbContext.PhotoMetadata on file.Id equals metadata.ArchiveFileId into metadataJoin
+                          from metadata in metadataJoin.DefaultIfEmpty() select new { file, metadata }).AsNoTracking().ToListAsync(cancellationToken);
+        var byId = rows.ToDictionary(row => row.file.Id);
         var tagsByFileId = await GetTagNamesByFileIdAsync(dbContext, fileIds, cancellationToken);
 
-        var photos = rows.Select(row => ToReviewPhoto(
-                row.file,
-                row.metadata,
-                tagsByFileId.TryGetValue(row.file.Id, out var tags) ? tags : string.Empty))
+        var photos = fileIds.Where(byId.ContainsKey).Select(id => ToReviewPhoto(
+                byId[id].file,
+                byId[id].metadata,
+                tagsByFileId.TryGetValue(id, out var tags) ? tags : string.Empty))
             .ToList();
 
         return new ReviewPhotoPage(photos, safePageNumber, safePageSize, totalCount)
@@ -379,7 +382,94 @@ public sealed class PhotoReviewRepository
 
     private PhotoArchiveDbContext CreateDbContext()
     {
-        return PhotoArchiveDbContextFactory.Create(databasePath);
+        return PhotoArchiveDbContextFactory.Create(databasePath, localTimeZone);
+    }
+
+    private static async Task<List<Guid>> ReadPageIdsAsync(PhotoArchiveDbContext context, IQueryable<ArchiveFile> files,
+        ReviewSortMode mode, int totalCount, int page, int pageSize, CancellationToken cancellationToken)
+    {
+        var requested = (long)(page - 1) * pageSize;
+        if (requested >= totalCount) return [];
+        var take = (int)Math.Min(pageSize, totalCount - requested);
+        var reverse = requested > totalCount / 2;
+        var offset = (int)(reverse ? totalCount - requested - take : requested);
+        List<Guid> ids;
+        if (mode == ReviewSortMode.FileName)
+        {
+            var ordered = files.OrderBy(file => EF.Functions.Collate(file.OriginalFileName, PhotoArchiveDbContextFactory.PathCollation))
+                .ThenBy(file => EF.Functions.Collate(file.OriginalPath, PhotoArchiveDbContextFactory.PathCollation)).ThenBy(file => file.OriginalPath);
+            ids = reverse ? await ordered.Reverse().Select(file => file.Id).Skip(offset).Take(take).ToListAsync(cancellationToken)
+                : await ordered.Select(file => file.Id).Skip(offset).Take(take).ToListAsync(cancellationToken);
+        }
+        else if (mode is ReviewSortMode.Status or ReviewSortMode.DateConfidence)
+        {
+            ids = [];
+            var groups = mode == ReviewSortMode.Status ? Enum.GetValues<ArchiveFileStatus>().Select(value => (int)value).ToArray()
+                : Enum.GetValues<DateConfidence>().Select(value => (int)value).ToArray();
+            if (reverse) Array.Reverse(groups);
+            foreach (var group in groups)
+            {
+                DateConfidence? confidence = mode == ReviewSortMode.DateConfidence ? (DateConfidence)group : null;
+                var candidates = mode == ReviewSortMode.Status ? files.Where(file => file.Status == (ArchiveFileStatus)group)
+                    : FilterConfidence(context, files, confidence!.Value);
+                if (!await candidates.AnyAsync(cancellationToken)) continue;
+                var slice = await ReadDateSliceAsync(context, candidates, confidence, offset, take - ids.Count, descending: reverse, reverse, totalCount >= DateIndexScanThreshold, cancellationToken);
+                ids.AddRange(slice);
+                if (ids.Count == take) break;
+                offset = Math.Max(0, offset - await candidates.CountAsync(cancellationToken));
+            }
+        }
+        else ids = await ReadDateSliceAsync(context, files, null, offset, take,
+            descending: (mode == ReviewSortMode.DateDescending) != reverse, reverse, totalCount >= DateIndexScanThreshold, cancellationToken);
+        if (reverse) ids.Reverse();
+        return ids;
+    }
+
+    private static IQueryable<ArchiveFile> FilterConfidence(PhotoArchiveDbContext context, IQueryable<ArchiveFile> files, DateConfidence confidence)
+    {
+        var matching = context.PhotoMetadata.Where(metadata => metadata.DateConfidence == confidence).Select(metadata => metadata.ArchiveFileId);
+        if (confidence != DateConfidence.Unknown) return files.Where(file => matching.Contains(file.Id));
+        var all = context.PhotoMetadata.Select(metadata => metadata.ArchiveFileId);
+        return files.Where(file => matching.Contains(file.Id) || !all.Contains(file.Id));
+    }
+
+    private static async Task<List<Guid>> ReadDateSliceAsync(PhotoArchiveDbContext context, IQueryable<ArchiveFile> files,
+        DateConfidence? confidence, int offset, int take, bool descending, bool reverse, bool preferDateIndex, CancellationToken cancellationToken)
+    {
+        // Keep the date index as the outer scan. A join lets SQLite prefer the media-kind index
+        // and sort every matching path before OFFSET, even when only one page is needed.
+        var metadataRows = preferDateIndex
+            ? context.PhotoMetadata.FromSqlRaw("SELECT * FROM PhotoMetadata INDEXED BY IX_PhotoMetadata_TakenDateUtcTicks_ArchiveFileId")
+            : context.PhotoMetadata.AsQueryable();
+        var known = from metadata in metadataRows
+                    join file in files on metadata.ArchiveFileId equals file.Id
+                    where metadata.TakenDateUtcTicks != null && (confidence == null || metadata.DateConfidence == confidence)
+                    select new { metadata, path = file.OriginalPath };
+        var orderedKnown = descending ? known.OrderByDescending(row => row.metadata.TakenDateUtcTicks)
+            : known.OrderBy(row => row.metadata.TakenDateUtcTicks);
+        var knownIds = reverse
+            ? orderedKnown.ThenByDescending(row => EF.Functions.Collate(row.path, PhotoArchiveDbContextFactory.PathCollation)).ThenByDescending(row => row.path).Select(row => row.metadata.ArchiveFileId)
+            : orderedKnown.ThenBy(row => EF.Functions.Collate(row.path, PhotoArchiveDbContextFactory.PathCollation)).ThenBy(row => row.path).Select(row => row.metadata.ArchiveFileId);
+        var dated = context.PhotoMetadata.Where(metadata => metadata.TakenDateUtcTicks != null).Select(metadata => metadata.ArchiveFileId);
+        var unknown = files.Where(file => !dated.Contains(file.Id));
+        var unknownIds = reverse
+            ? unknown.OrderByDescending(file => EF.Functions.Collate(file.OriginalPath, PhotoArchiveDbContextFactory.PathCollation)).ThenByDescending(file => file.OriginalPath).Select(file => file.Id)
+            : unknown.OrderBy(file => EF.Functions.Collate(file.OriginalPath, PhotoArchiveDbContextFactory.PathCollation)).ThenBy(file => file.OriginalPath).Select(file => file.Id);
+        if (reverse)
+        {
+            // Count the null-date segment before seeking from the end. Skipping past it
+            // would otherwise sort and discard that entire segment, then count it again.
+            var unknownCount = await unknown.CountAsync(cancellationToken);
+            if (offset >= unknownCount) return await knownIds.Skip(offset - unknownCount).Take(take).ToListAsync(cancellationToken);
+            var tail = await unknownIds.Skip(offset).Take(take).ToListAsync(cancellationToken);
+            if (tail.Count < take) tail.AddRange(await knownIds.Take(take - tail.Count).ToListAsync(cancellationToken));
+            return tail;
+        }
+        var ids = await knownIds.Skip(offset).Take(take).ToListAsync(cancellationToken);
+        if (ids.Count == take) return ids;
+        var count = await knownIds.CountAsync(cancellationToken);
+        ids.AddRange(await unknownIds.Skip(Math.Max(0, offset - count)).Take(take - ids.Count).ToListAsync(cancellationToken));
+        return ids;
     }
 
     private static async Task<Dictionary<Guid, string>> GetTagNamesByFileIdAsync(
@@ -645,67 +735,15 @@ public sealed class PhotoReviewRepository
         PhotoArchiveDbContext dbContext,
         CancellationToken cancellationToken)
     {
-        var archiveFiles = await dbContext.ArchiveFiles.CountAsync(cancellationToken);
-        var supportedImages = await dbContext.ArchiveFiles.CountAsync(
-            file => file.MediaKind == MediaKind.SupportedImage
-                && file.Status != ArchiveFileStatus.Duplicate
-                && file.Status != ArchiveFileStatus.Deleted,
-            cancellationToken);
-        var supportedVideos = await dbContext.ArchiveFiles.CountAsync(
-            file => file.MediaKind == MediaKind.SupportedVideo
-                && file.Status != ArchiveFileStatus.Duplicate
-                && file.Status != ArchiveFileStatus.Deleted,
-            cancellationToken);
-        var duplicateFiles = await dbContext.ArchiveFiles.CountAsync(
-            file => file.MediaKind == MediaKind.Duplicate || file.Status == ArchiveFileStatus.Duplicate,
-            cancellationToken);
-        var unsupportedFiles = await dbContext.ArchiveFiles.CountAsync(
-            file => file.MediaKind == MediaKind.Unsupported || file.MediaKind == MediaKind.Unknown,
-            cancellationToken);
-        var deletedFiles = await dbContext.ArchiveFiles.CountAsync(
-            file => file.Status == ArchiveFileStatus.Deleted,
-            cancellationToken);
-
-        return new ReviewPhotoPageSummary(
-            archiveFiles,
-            supportedImages,
-            supportedVideos,
-            duplicateFiles,
-            unsupportedFiles,
-            deletedFiles);
+        return await dbContext.ArchiveFiles.GroupBy(file => 1).Select(group => new ReviewPhotoPageSummary(
+            group.Count(),
+            group.Count(file => file.MediaKind == MediaKind.SupportedImage && file.Status != ArchiveFileStatus.Duplicate && file.Status != ArchiveFileStatus.Deleted),
+            group.Count(file => file.MediaKind == MediaKind.SupportedVideo && file.Status != ArchiveFileStatus.Duplicate && file.Status != ArchiveFileStatus.Deleted),
+            group.Count(file => file.MediaKind == MediaKind.Duplicate || file.Status == ArchiveFileStatus.Duplicate),
+            group.Count(file => file.MediaKind == MediaKind.Unsupported || file.MediaKind == MediaKind.Unknown),
+            group.Count(file => file.Status == ArchiveFileStatus.Deleted))).SingleOrDefaultAsync(cancellationToken) ?? ReviewPhotoPageSummary.Empty;
     }
 
-    private static IOrderedEnumerable<PhotoRow> SortRows(
-        IReadOnlyList<PhotoRow> rows,
-        ReviewSortMode sortMode)
-    {
-        return sortMode switch
-        {
-            ReviewSortMode.DateDescending => rows
-                .OrderBy(row => row.metadata?.InferredTakenDate is null)
-                .ThenByDescending(row => row.metadata?.InferredTakenDate)
-                .ThenBy(row => row.file.OriginalPath, StringComparer.OrdinalIgnoreCase),
-            ReviewSortMode.FileName => rows
-                .OrderBy(row => row.file.OriginalFileName, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(row => row.file.OriginalPath, StringComparer.OrdinalIgnoreCase),
-            ReviewSortMode.Status => rows
-                .OrderBy(row => row.file.Status)
-                .ThenBy(row => row.metadata?.InferredTakenDate is null)
-                .ThenBy(row => row.metadata?.InferredTakenDate)
-                .ThenBy(row => row.file.OriginalPath, StringComparer.OrdinalIgnoreCase),
-            ReviewSortMode.DateConfidence => rows
-                .OrderBy(row => row.metadata?.DateConfidence ?? DateConfidence.Unknown)
-                .ThenBy(row => row.metadata?.InferredTakenDate is null)
-                .ThenBy(row => row.metadata?.InferredTakenDate)
-                .ThenBy(row => row.file.OriginalPath, StringComparer.OrdinalIgnoreCase),
-            _ => rows
-                .OrderBy(row => row.metadata?.InferredTakenDate is null)
-                .ThenBy(row => row.metadata?.InferredTakenDate)
-                .ThenBy(row => row.file.OriginalPath, StringComparer.OrdinalIgnoreCase)
-        };
-    }
-
-    private sealed record PhotoRow(ArchiveFile file, PhotoMetadata? metadata);
     private sealed record ResequenceMove(ArchiveFile File, string SourcePath, string DestinationPath);
 
     private async Task ResequenceAffectedDaysAsync(

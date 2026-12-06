@@ -18,8 +18,29 @@ public sealed class PhotoArchiveDbContext : DbContext
     public DbSet<ManualCorrection> ManualCorrections => Set<ManualCorrection>();
     public DbSet<OperationLog> OperationLogs => Set<OperationLog>();
 
+    public static int? LocalCalendarDay(long? utcTicks) => throw new NotSupportedException("This function is evaluated by SQLite.");
+
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        UpdateDateIndexes();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        UpdateDateIndexes();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void UpdateDateIndexes()
+    {
+        foreach (var entry in ChangeTracker.Entries<PhotoMetadata>().Where(entry => entry.State is EntityState.Added or EntityState.Modified))
+            entry.Property(metadata => metadata.TakenDateUtcTicks).CurrentValue = entry.Entity.InferredTakenDate?.UtcTicks;
+    }
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasDbFunction(typeof(PhotoArchiveDbContext).GetMethod(nameof(LocalCalendarDay))!).HasName("photoarchive_local_day");
         modelBuilder.Entity<ArchiveFile>(entity =>
         {
             entity.HasKey(file => file.Id);
@@ -30,6 +51,7 @@ public sealed class PhotoArchiveDbContext : DbContext
             entity.Property(file => file.Status).HasConversion<string>().IsRequired();
             entity.Property(file => file.ThumbnailStatus).HasConversion<string>().IsRequired();
             entity.HasIndex(file => file.Sha256Hash);
+            entity.HasIndex(file => new { file.MediaKind, file.Status });
             entity.HasIndex(file => file.OriginalPath).IsUnique();
         });
 
@@ -37,6 +59,8 @@ public sealed class PhotoArchiveDbContext : DbContext
         {
             entity.HasKey(metadata => metadata.ArchiveFileId);
             entity.Property(metadata => metadata.DateConfidence).HasConversion<string>().IsRequired();
+            entity.HasIndex(metadata => new { metadata.TakenDateUtcTicks, metadata.ArchiveFileId });
+            entity.HasIndex(metadata => new { metadata.ArchiveFileId, metadata.TakenDateUtcTicks, metadata.DateConfidence });
         });
 
         modelBuilder.Entity<DuplicateGroup>(entity =>

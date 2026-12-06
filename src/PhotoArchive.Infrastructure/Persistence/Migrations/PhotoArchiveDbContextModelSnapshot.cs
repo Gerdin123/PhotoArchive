@@ -16,6 +16,7 @@ namespace PhotoArchive.Infrastructure.Persistence.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.3");
+            modelBuilder.HasDbFunction(typeof(PhotoArchiveDbContext).GetMethod(nameof(PhotoArchiveDbContext.LocalCalendarDay))).HasName("photoarchive_local_day");
 
             modelBuilder.Entity("PhotoArchive.Core.Domain.ArchiveFile", b =>
                 {
@@ -71,6 +72,7 @@ namespace PhotoArchive.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.HasIndex("Sha256Hash");
+                    b.HasIndex("MediaKind", "Status");
 
                     b.ToTable("ArchiveFiles");
                 });
@@ -214,6 +216,9 @@ namespace PhotoArchive.Infrastructure.Persistence.Migrations
                     b.Property<string>("Title")
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("TakenDateUtcTicks")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int?>("Width")
                         .HasColumnType("INTEGER");
 
@@ -221,6 +226,8 @@ namespace PhotoArchive.Infrastructure.Persistence.Migrations
                         .HasColumnType("TEXT");
 
                     b.HasKey("ArchiveFileId");
+                    b.HasIndex("TakenDateUtcTicks", "ArchiveFileId");
+                    b.HasIndex("ArchiveFileId", "TakenDateUtcTicks", "DateConfidence");
 
                     b.ToTable("PhotoMetadata");
                 });

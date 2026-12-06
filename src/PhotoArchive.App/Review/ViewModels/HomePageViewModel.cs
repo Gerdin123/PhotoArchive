@@ -433,17 +433,18 @@ public sealed class HomePageViewModel : ObservableViewModel
 
     public void RenderLoadedPageState()
     {
-        PhotoItems.Clear();
         selectionChanged(SelectedPhoto);
-
-        foreach (var photo in CurrentPhotos)
+        for (var index = 0; index < CurrentPhotos.Count; index++)
         {
-            PhotoItems.Add(new PhotoCardItem(photo, new AsyncRelayCommand(async _ =>
+            var photo = CurrentPhotos[index];
+            if (index < PhotoItems.Count) PhotoItems[index].Update(photo);
+            else PhotoItems.Add(new PhotoCardItem(photo, async selected =>
             {
-                SelectPhoto(photo);
-                await editAsync(photo);
-            })));
+                SelectPhoto(selected);
+                await editAsync(selected);
+            }));
         }
+        while (PhotoItems.Count > CurrentPhotos.Count) PhotoItems.RemoveAt(PhotoItems.Count - 1);
 
         OnPropertyChanged(nameof(PhotoItems));
         RenderActiveFilters();
@@ -689,7 +690,18 @@ public sealed class HomePageViewModel : ObservableViewModel
     }
 }
 
-public sealed record PhotoCardItem(ReviewPhoto Photo, ICommand OpenCommand);
+public sealed class PhotoCardItem : ObservableViewModel
+{
+    private ReviewPhoto photo;
+    public PhotoCardItem(ReviewPhoto photo, Func<ReviewPhoto, Task> open)
+    {
+        this.photo = photo;
+        OpenCommand = new AsyncRelayCommand(_ => open(Photo));
+    }
+    public ReviewPhoto Photo { get => photo; private set => SetProperty(ref photo, value); }
+    public ICommand OpenCommand { get; }
+    public void Update(ReviewPhoto value) => Photo = value;
+}
 
 public sealed record TagPickerItem(TagOption Tag)
 {
