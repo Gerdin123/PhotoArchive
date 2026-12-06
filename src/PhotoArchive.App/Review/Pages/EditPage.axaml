@@ -4,11 +4,11 @@
              xmlns:loc="using:PhotoArchive.App.Localization"
              x:Class="PhotoArchive.App.Review.EditPage" x:CompileBindings="False">
   <Grid RowDefinitions="Auto,*" RowSpacing="10" Margin="{StaticResource Space.Page}">
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" IsVisible="{Binding HasCollapsedPanels}">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" IsVisible="{Binding HasCollapsedPanels}" IsEnabled="{Binding !IsTagManagerVisible}">
       <Button x:Name="ShowMetadataButton" Content="{loc:Loc Text='Show Metadata'}" IsVisible="{Binding IsMetadataCollapsed}" Command="{Binding ToggleMetadataCommand}" />
       <Button x:Name="ShowRelatedButton" Content="{loc:Loc Text='Show Images'}" IsVisible="{Binding IsRelatedCollapsed}" Command="{Binding ToggleRelatedCommand}" />
     </StackPanel>
-    <ScrollViewer Grid.Row="1" x:Name="EditScrollViewer" HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer Grid.Row="1" x:Name="EditScrollViewer" HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding !IsTagManagerVisible}">
       <Grid x:Name="EditGrid" ColumnDefinitions="*,6,720" RowDefinitions="*" ColumnSpacing="16" RowSpacing="16">
         <Grid x:Name="PreviewPanel" RowDefinitions="*,Auto" RowSpacing="10">
           <Border Classes="editPreview" Padding="10">
@@ -59,7 +59,10 @@
                     <TextBox x:Name="DateTextBox" Text="{Binding DateText, Mode=TwoWay}" PlaceholderText="yyyy-MM-dd HH:mm" />
                     <Button Grid.Column="1" Content="{loc:Loc Text='Save Date'}" Command="{Binding SaveDateCommand}" Classes="compact" />
                   </Grid>
-                  <TextBlock Text="{loc:Loc Text='Tags'}" Classes="label" />
+                  <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{loc:Loc Text='Tags'}" Classes="label" VerticalAlignment="Center" />
+                    <Button Grid.Column="1" x:Name="ManageTagsButton" Content="{loc:Loc Text='Manage tags'}" Classes="compact" Command="{Binding ManageTagsCommand}" />
+                  </Grid>
                   <ItemsControl ItemsSource="{Binding CurrentTags}">
                     <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate><DataTemplate>
@@ -128,5 +131,8 @@
         </Grid>
       </Grid>
     </ScrollViewer>
+    <Border Grid.RowSpan="2" Background="{StaticResource Brush.Overlay}" IsVisible="{Binding IsTagManagerVisible}">
+      <review:TagManagerControl x:Name="ArchiveTagManager" DataContext="{Binding TagManager}" />
+    </Border>
   </Grid>
 </UserControl>

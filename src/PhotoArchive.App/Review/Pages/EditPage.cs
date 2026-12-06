@@ -50,6 +50,14 @@ public sealed partial class EditPage : UserControl
         {
             ApplyResponsiveLayout(Bounds.Width > 0 ? Bounds.Width : 1280);
         }
+        else if (args.PropertyName == nameof(EditPageViewModel.IsTagManagerVisible))
+        {
+            Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+            {
+                if (viewModel.IsTagManagerVisible) ArchiveTagManager.FindControl<ListBox>("ArchiveTagsList")?.Focus();
+                else ManageTagsButton.Focus();
+            });
+        }
     }
 
     private void ApplyResponsiveLayout(double width)

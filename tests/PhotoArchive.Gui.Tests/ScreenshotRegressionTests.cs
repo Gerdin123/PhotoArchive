@@ -30,6 +30,9 @@ public sealed class ScreenshotRegressionTests
     [InlineData("edit-wide", 1280, 820)]
     [InlineData("edit-narrow", 720, 820)]
     [InlineData("edit-confirmation", 1280, 1000)]
+    [InlineData("edit-tags-wide", 1280, 1000)]
+    [InlineData("edit-tags-narrow", 720, 1000)]
+    [InlineData("edit-tags-merge", 1280, 1000)]
     [InlineData("video-poster", 720, 520)]
     [InlineData("video-playing", 720, 520)]
     public async Task Windows_views_match_reviewed_screenshots(string scenario, int width, int height)
@@ -220,8 +223,23 @@ public sealed class ScreenshotRegressionTests
             archive = await EditRedesignTests.EditFixture.CreateAsync(localClock: true);
             if (scenario.StartsWith("edit-", StringComparison.Ordinal))
             {
+                if (scenario.StartsWith("edit-tags", StringComparison.Ordinal))
+                {
+                    await archive.Repository.AddTagAsync(archive.PhotoId, "Family", TagType.Person);
+                    await archive.Repository.AddTagAsync(archive.PhotoId, "Gathering", TagType.Event);
+                }
                 var (page, editModel) = await archive.OpenAsync();
                 if (scenario == "edit-confirmation") editModel.RequestEmbeddedWriteCommand.Execute(null);
+                if (scenario.StartsWith("edit-tags", StringComparison.Ordinal))
+                {
+                    await editModel.OpenTagManagerAsync();
+                    editModel.TagManager.SelectedTag = editModel.TagManager.Tags.Single(tag => tag.Name == "Family");
+                    if (scenario == "edit-tags-merge")
+                    {
+                        editModel.TagManager.MergeTarget = editModel.TagManager.Tags.Single(tag => tag.Name == "Gathering");
+                        editModel.TagManager.RequestMergeCommand.Execute(null);
+                    }
+                }
                 return page;
             }
             await archive.Repository.AddTagAsync(archive.PhotoId, "Family", TagType.Person);

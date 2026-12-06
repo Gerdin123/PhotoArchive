@@ -265,38 +265,12 @@ public sealed class PhotoReviewRepository
         logger.Info(nameof(PhotoReviewRepository), $"Corrected taken date for file '{archiveFileId}' from '{oldValue ?? "(none)"}' to '{newDate:O}'.");
     }
 
-    public async Task<Tag> AddTagAsync(
+    public Task<Tag> AddTagAsync(
         Guid archiveFileId,
         string tagName,
         TagType tagType,
         CancellationToken cancellationToken = default)
-    {
-        await using var dbContext = CreateDbContext();
-        var normalized = tagName.Trim();
-        var tag = await dbContext.Tags
-            .SingleOrDefaultAsync(existing => existing.Name == normalized && existing.Type == tagType, cancellationToken);
-
-        if (tag is null)
-        {
-            tag = new Tag { Name = normalized, Type = tagType };
-            dbContext.Tags.Add(tag);
-            await dbContext.SaveChangesAsync(cancellationToken);
-        }
-
-        var exists = await dbContext.PhotoTags.AnyAsync(
-            photoTag => photoTag.ArchiveFileId == archiveFileId && photoTag.TagId == tag.Id,
-            cancellationToken);
-
-        if (!exists)
-        {
-            dbContext.PhotoTags.Add(new PhotoTag { ArchiveFileId = archiveFileId, TagId = tag.Id });
-            await AddOperationLogAsync(dbContext, archiveFileId, "TagAdded", "Recorded", cancellationToken);
-            await dbContext.SaveChangesAsync(cancellationToken);
-            logger.Info(nameof(PhotoReviewRepository), $"Added tag '{normalized}' ({tagType}) to file '{archiveFileId}'.");
-        }
-
-        return tag;
-    }
+        => new SqliteTagRepository(databasePath).AttachAsync(archiveFileId, tagName, tagType, cancellationToken);
 
     public async Task UpdateTitleAsync(Guid archiveFileId, string? title, CancellationToken cancellationToken = default)
     {

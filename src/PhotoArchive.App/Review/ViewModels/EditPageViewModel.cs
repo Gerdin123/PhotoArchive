@@ -1,4 +1,5 @@
 using PhotoArchive.Core.Domain;
+using PhotoArchive.Infrastructure.Persistence;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 
@@ -21,6 +22,7 @@ public sealed class EditPageViewModel : ObservableViewModel
     private string feedback = string.Empty;
     private bool isEmbeddedWriteConfirmationVisible;
     private bool isMetadataWriteBusy;
+    private bool isTagManagerVisible;
     private ReviewPreviewState previewState = ReviewPreviewState.Placeholder("No preview", string.Empty);
 
     public EditPageViewModel(
@@ -34,6 +36,8 @@ public sealed class EditPageViewModel : ObservableViewModel
         this.setStatus = setStatus ?? (_ => { });
         this.hiddenAsync = hiddenAsync ?? (() => Task.CompletedTask);
         photoId = photo.Id;
+        TagManager = new TagManagerViewModel(new SqliteTagRepository(repository.DatabasePath), () => LoadDetailsAsync(preserveEdits: true), () => IsTagManagerVisible = false);
+        ManageTagsCommand = new AsyncRelayCommand(_ => OpenTagManagerAsync());
         CanonicalOptions = new ObservableCollection<ReviewPhoto>(canonicalOptions);
         SaveTitleCommand = new AsyncRelayCommand(_ => SaveTitleWithStatusAsync());
         SaveDateCommand = new AsyncRelayCommand(_ => CorrectDateWithStatusAsync());
@@ -74,6 +78,9 @@ public sealed class EditPageViewModel : ObservableViewModel
     public ICommand SaveDateCommand { get; }
     public ICommand AddTagCommand { get; }
     public ICommand WriteImageMetadataCommand { get; }
+    public ICommand ManageTagsCommand { get; }
+    public TagManagerViewModel TagManager { get; }
+    public bool IsTagManagerVisible { get => isTagManagerVisible; private set => SetProperty(ref isTagManagerVisible, value); }
     public ICommand RequestEmbeddedWriteCommand { get; }
     public ICommand CancelEmbeddedWriteCommand { get; }
     public ICommand ConfirmEmbeddedWriteCommand { get; }
@@ -167,6 +174,16 @@ public sealed class EditPageViewModel : ObservableViewModel
     {
         await LoadDetailsAsync();
         return Details is not null;
+    }
+
+    public async Task OpenTagManagerAsync()
+    {
+        try { await TagManager.RefreshAsync(); IsTagManagerVisible = true; }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            Diagnostics.AppLog.Current.Error(nameof(EditPageViewModel), "Tag manager could not be opened.", exception);
+            ReportFeedback("Tag manager could not be opened. Review the application log and retry.");
+        }
     }
 
     public async Task<string> CorrectDateAsync(string? dateText)
@@ -304,8 +321,9 @@ public sealed class EditPageViewModel : ObservableViewModel
         ReportFeedback(await RemoveTagAsync(tag));
     }
 
-    private async Task LoadDetailsAsync()
+    private async Task LoadDetailsAsync(bool preserveEdits = false)
     {
+        var edits = (TitleText, DateText, TagNameText, SelectedTagType);
         Details = await repository.GetDetailsAsync(photoId);
         MetadataRows = Details is null ? [] : BuildMetadataRows(Details);
         MetadataText = Details is null ? string.Empty : BuildMetadataText(Details);
@@ -332,6 +350,7 @@ public sealed class EditPageViewModel : ObservableViewModel
         Replace(RelatedPhotos, Details.RelatedPhotos);
         Replace(DuplicateGroup, Details.DuplicateGroup);
         PreviewState = BuildPreviewState(current);
+        if (preserveEdits) (TitleText, DateText, TagNameText, SelectedTagType) = edits;
     }
 
     private static ReviewPreviewState BuildPreviewState(ReviewPhoto current)

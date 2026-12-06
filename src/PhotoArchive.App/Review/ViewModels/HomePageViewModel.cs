@@ -532,11 +532,8 @@ public sealed class HomePageViewModel : ObservableViewModel
         var selectedIds = selectedTags.Select(tag => tag.Id).ToHashSet();
         var tags = await repository.GetTagOptionsAsync();
         tagOptions = tags;
-        selectedTags.RemoveAll(tag => !tags.Any(option => option.Id == tag.Id));
-        foreach (var tag in tags.Where(tag => selectedIds.Contains(tag.Id) && selectedTags.All(selected => selected.Id != tag.Id)))
-        {
-            selectedTags.Add(tag);
-        }
+        selectedTags.Clear();
+        selectedTags.AddRange(tags.Where(tag => selectedIds.Contains(tag.Id)));
     }
 
     private async Task LoadPhotoPageAsync(HomeFilterState filter)

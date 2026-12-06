@@ -3,6 +3,7 @@
   <Styles.Resources>
     <SolidColorBrush x:Key="Brush.AppBackground" Color="#F8FAFC" />
     <SolidColorBrush x:Key="Brush.PanelBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="Brush.Overlay" Color="#990F172A" />
     <SolidColorBrush x:Key="Brush.SubtleBackground" Color="#F1F5F9" />
     <SolidColorBrush x:Key="Brush.Border" Color="#CBD5E1" />
     <SolidColorBrush x:Key="Brush.PrimaryText" Color="#0F172A" />

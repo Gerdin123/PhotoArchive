@@ -1,0 +1,57 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:loc="using:PhotoArchive.App.Localization"
+             x:Class="PhotoArchive.App.Review.TagManagerControl" x:CompileBindings="False">
+  <UserControl.KeyBindings><KeyBinding Gesture="Escape" Command="{Binding CloseCommand}" /></UserControl.KeyBindings>
+  <Border Classes="card" MaxWidth="640" Margin="16" KeyboardNavigation.TabNavigation="Cycle">
+    <Grid RowDefinitions="Auto,*,Auto" RowSpacing="12" IsEnabled="{Binding !IsBusy}">
+      <StackPanel Spacing="6">
+        <TextBlock Text="{loc:Loc Text='Archive tag manager'}" FontSize="22" FontWeight="SemiBold" />
+        <TextBlock Text="{loc:Loc Text='Changes apply to every photo using the tag. Metadata files change only through explicit write-back.'}" TextWrapping="Wrap" Classes="secondary" />
+      </StackPanel>
+      <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Spacing="10">
+          <ListBox x:Name="ArchiveTagsList" ItemsSource="{Binding Tags}" SelectedItem="{Binding SelectedTag, Mode=TwoWay}" MinHeight="100" MaxHeight="180">
+            <ListBox.ItemTemplate><DataTemplate>
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                <TextBlock Text="{Binding Name}" TextWrapping="Wrap" />
+                <TextBlock Grid.Column="1" Text="{loc:Loc Value={Binding Type}}" Classes="secondary" />
+              </Grid>
+            </DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Spacing="8" IsEnabled="{Binding HasSelection}">
+            <TextBlock Text="{loc:Loc Text='Tag name'}" Classes="label" />
+            <TextBox x:Name="ArchiveTagNameTextBox" Text="{Binding NameText, Mode=TwoWay}" />
+            <TextBlock Text="{loc:Loc Text='Tag type'}" Classes="label" />
+            <ComboBox x:Name="ArchiveTagTypeComboBox" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType, Mode=TwoWay}">
+              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <Button Content="{loc:Loc Text='Save tag'}" Command="{Binding SaveCommand}" HorizontalAlignment="Left" />
+            <TextBlock Text="{loc:Loc Text='Merge into'}" Classes="label" />
+            <ComboBox x:Name="MergeTagComboBox" ItemsSource="{Binding MergeTargets}" SelectedItem="{Binding MergeTarget, Mode=TwoWay}" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate><DataTemplate>
+                <StackPanel Orientation="Horizontal" Spacing="8"><TextBlock Text="{Binding Name}" /><TextBlock Text="{loc:Loc Value={Binding Type}}" Classes="secondary" /></StackPanel>
+              </DataTemplate></ComboBox.ItemTemplate>
+            </ComboBox>
+            <WrapPanel>
+              <Button Content="{loc:Loc Text='Merge tags...'}" Command="{Binding RequestMergeCommand}" Margin="0,0,8,6" />
+              <Button Content="{loc:Loc Text='Delete tag...'}" Command="{Binding RequestDeleteCommand}" Classes="danger" />
+            </WrapPanel>
+          </StackPanel>
+          <Border Classes="editFeedback" IsVisible="{Binding IsConfirmationVisible}">
+            <StackPanel Spacing="8">
+              <TextBlock Text="{loc:Loc Value={Binding ConfirmationText}}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding ConfirmationSourceName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding ConfirmationDestinationName}" IsVisible="{Binding IsMergeConfirmation}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{loc:Loc Text='A merge across tag types keeps the destination type.'}" IsVisible="{Binding IsCrossTypeMerge}" TextWrapping="Wrap" />
+              <TextBlock Text="{loc:Loc Value={Binding ConfirmationDestinationType}}" IsVisible="{Binding IsMergeConfirmation}" />
+              <WrapPanel><Button Content="{loc:Loc Text='Confirm tag change'}" Command="{Binding ConfirmChangeCommand}" Margin="0,0,8,6" /><Button Content="{loc:Loc Text='Cancel tag change'}" Command="{Binding CancelChangeCommand}" /></WrapPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{loc:Loc Value={Binding Feedback}}" TextWrapping="Wrap" />
+        </StackPanel>
+      </ScrollViewer>
+      <Button Grid.Row="2" Content="{loc:Loc Text='Close tag manager'}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" />
+    </Grid>
+  </Border>
+</UserControl>
