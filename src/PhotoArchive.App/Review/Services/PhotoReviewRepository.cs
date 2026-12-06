@@ -12,11 +12,13 @@ public sealed class PhotoReviewRepository
     private readonly string databasePath;
     private readonly DecadeBucketPolicy decadeBucketPolicy = DecadeBucketPolicy.Default;
     private readonly IApplicationLogger logger;
+    private readonly TimeZoneInfo localTimeZone;
 
-    public PhotoReviewRepository(string databasePath, IApplicationLogger? logger = null)
+    public PhotoReviewRepository(string databasePath, IApplicationLogger? logger = null, TimeZoneInfo? localTimeZone = null)
     {
         this.databasePath = databasePath;
         this.logger = logger ?? AppLog.Current;
+        this.localTimeZone = localTimeZone ?? TimeZoneInfo.Local;
     }
 
     public string DatabasePath => databasePath;
@@ -48,7 +50,7 @@ public sealed class PhotoReviewRepository
 
         return dates
             .Where(date => date is not null)
-            .Select(date => date!.Value.Year)
+            .Select(date => TimeZoneInfo.ConvertTime(date!.Value, localTimeZone).Year)
             .Distinct()
             .Order()
             .ToList();
@@ -167,12 +169,14 @@ public sealed class PhotoReviewRepository
         var safePageSize = Math.Clamp(pageSize, 1, 200);
         var safePageNumber = Math.Max(1, pageNumber);
         var summary = await GetPageSummaryAsync(dbContext, cancellationToken);
+        var calendarRange = new CalendarDateRange(filter.CalendarFrom, filter.CalendarThrough);
         var allRows = (await query
             .OrderBy(row => row.file.OriginalPath)
             .ToListAsync(cancellationToken))
             .Select(row => new PhotoRow(row.file, row.metadata))
             .Where(row => filter.From is null || row.metadata?.InferredTakenDate >= filter.From)
             .Where(row => filter.To is null || row.metadata?.InferredTakenDate <= filter.To)
+            .Where(row => calendarRange.Contains(row.metadata?.InferredTakenDate, localTimeZone))
             .ToList();
 
         var sortedRows = SortRows(allRows, filter.SortMode).ToList();

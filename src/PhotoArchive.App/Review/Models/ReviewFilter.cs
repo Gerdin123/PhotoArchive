@@ -16,4 +16,6 @@ public sealed record ReviewFilter(
     DateTimeOffset? From = null,
     DateTimeOffset? To = null,
     ReviewMediaTypeFilter MediaType = ReviewMediaTypeFilter.All,
-    ReviewSortMode SortMode = ReviewSortMode.DateAscending);
+    ReviewSortMode SortMode = ReviewSortMode.DateAscending,
+    DateOnly? CalendarFrom = null,
+    DateOnly? CalendarThrough = null);

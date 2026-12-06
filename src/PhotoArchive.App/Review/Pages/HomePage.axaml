@@ -171,6 +171,18 @@
                   Margin="0,0,8,8" />
         </WrapPanel>
 
+        <WrapPanel Orientation="Horizontal">
+          <StackPanel Width="150" Spacing="4" Margin="0,0,8,4">
+            <TextBlock Text="{loc:Loc Text='From date'}" Classes="filterLabel" />
+            <TextBox x:Name="FromDateTextBox" Text="{Binding FromDateText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='yyyy-MM-dd'}" />
+          </StackPanel>
+          <StackPanel Width="150" Spacing="4" Margin="0,0,8,4">
+            <TextBlock Text="{loc:Loc Text='Through date'}" Classes="filterLabel" />
+            <TextBox x:Name="ThroughDateTextBox" Text="{Binding ThroughDateText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='yyyy-MM-dd'}" />
+          </StackPanel>
+          <TextBlock Text="{loc:Loc Text='Dates use this computer’s timezone. The end date is inclusive.'}" Classes="secondary" Width="310" TextWrapping="Wrap" VerticalAlignment="Center" />
+        </WrapPanel>
+        <TextBlock Text="{loc:Loc Value={Binding DateRangeError}}" IsVisible="{Binding HasDateRangeError}" Classes="error" TextWrapping="Wrap" />
         <Button Content="{loc:Loc Value={Binding AdvancedFiltersButtonText}}"
                 Command="{Binding ToggleAdvancedFiltersCommand}"
                 HorizontalAlignment="Left" />

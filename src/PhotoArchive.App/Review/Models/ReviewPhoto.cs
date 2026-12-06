@@ -16,7 +16,7 @@ public sealed record ReviewPhoto(
     string? Title,
     string Tags)
 {
-    public string DisplayDate => InferredTakenDate?.ToString("yyyy-MM-dd HH:mm") ?? "Unknown";
+    public string DisplayDate => InferredTakenDate?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "Unknown";
     public string DisplayName => string.IsNullOrWhiteSpace(Title) ? OriginalFileName : Title.Trim();
     public string DisplayTitle => $"{DisplayDate}  {DisplayName}";
 }

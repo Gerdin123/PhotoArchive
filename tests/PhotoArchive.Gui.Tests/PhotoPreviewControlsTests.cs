@@ -171,7 +171,8 @@ public sealed class PhotoPreviewControlsTests
             var card = new PhotoThumbnailCard { Photo = photo };
 
             Assert.Contains(GetTextBlocks(card), text => text.Text == "Card title");
-            Assert.Contains(GetTextBlocks(card), text => text.Text == "2020-01-02 03:04 - High confidence - Image");
+            var localDate = TimeZoneInfo.ConvertTime(photo.InferredTakenDate!.Value, TimeZoneInfo.Local).ToString("yyyy-MM-dd HH:mm");
+            Assert.Contains(GetTextBlocks(card), text => text.Text == $"{localDate} - High confidence - Image");
             Assert.Contains(GetTextBlocks(card), text => text.Text == "Processed");
             Assert.Contains(GetTextBlocks(card), text => text.Text == "Family");
             Assert.Contains(GetImages(card), image => image.Source is not null && image.IsVisible);

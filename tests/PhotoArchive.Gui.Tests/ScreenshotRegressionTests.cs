@@ -27,6 +27,8 @@ public sealed class ScreenshotRegressionTests
     [InlineData("setup-summary", 1280, 820)]
     [InlineData("home-wide", 1280, 940)]
     [InlineData("home-narrow", 720, 1100)]
+    [InlineData("home-date-range", 1280, 1000)]
+    [InlineData("home-date-error", 1280, 1000)]
     [InlineData("edit-wide", 1280, 820)]
     [InlineData("edit-narrow", 720, 820)]
     [InlineData("edit-confirmation", 1280, 1000)]
@@ -258,6 +260,13 @@ public sealed class ScreenshotRegressionTests
             model.ToggleAdvancedFiltersCommand.Execute(null);
             await model.ApplyFiltersAsync();
             Assert.Equal(2, model.PhotoItems.Count);
+            if (scenario.StartsWith("home-date-", StringComparison.Ordinal))
+            {
+                model.FromDateText = "2020-01-02";
+                model.ThroughDateText = "2020-01-02";
+                await model.ApplyFiltersAsync();
+                if (scenario == "home-date-error") { model.FromDateText = "2020-02-30"; await model.ApplyFiltersAsync(); }
+            }
             home.FindControl<TextBlock>("ArchiveRootTextBlock")!.Text = @"X:\PhotoArchive\Cleaned";
             home.FindControl<TextBlock>("DatabasePathTextBlock")!.Text = @"Database: X:\PhotoArchive\Cleaned\photoarchive.db";
             return home;

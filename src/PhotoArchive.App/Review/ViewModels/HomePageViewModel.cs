@@ -1,6 +1,7 @@
 using PhotoArchive.Core.Domain;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using System.Globalization;
 
 namespace PhotoArchive.App.Review;
 
@@ -29,6 +30,9 @@ public sealed class HomePageViewModel : ObservableViewModel
     private string? searchText;
     private string? year;
     private string? decade;
+    private string? fromDateText;
+    private string? throughDateText;
+    private string dateRangeError = string.Empty;
     private object? selectedStatusOption = "Any status";
     private bool noTagsOnly;
     private bool duplicatesOnly;
@@ -189,6 +193,15 @@ public sealed class HomePageViewModel : ObservableViewModel
         set => SetProperty(ref searchText, value);
     }
 
+    public string? FromDateText { get => fromDateText; set => SetProperty(ref fromDateText, value); }
+    public string? ThroughDateText { get => throughDateText; set => SetProperty(ref throughDateText, value); }
+    public string DateRangeError
+    {
+        get => dateRangeError;
+        private set { if (SetProperty(ref dateRangeError, value)) OnPropertyChanged(nameof(HasDateRangeError)); }
+    }
+    public bool HasDateRangeError => DateRangeError.Length > 0;
+
     public string? Year
     {
         get => year;
@@ -297,6 +310,7 @@ public sealed class HomePageViewModel : ObservableViewModel
 
     public async Task RefreshAsync(HomeFilterState filter)
     {
+        if (!TryResolveCalendarRange(filter, out _)) return;
         await LoadSuggestionsAsync();
         await LoadTagFilterAsync();
         await LoadPhotoPageAsync(filter);
@@ -310,6 +324,7 @@ public sealed class HomePageViewModel : ObservableViewModel
 
     public async Task ApplyFiltersAsync(HomeFilterState filter)
     {
+        if (!TryResolveCalendarRange(filter, out _)) return;
         PageNumber = 1;
         await LoadPhotoPageAsync(filter);
         RenderLoadedPageState();
@@ -322,6 +337,7 @@ public sealed class HomePageViewModel : ObservableViewModel
 
     public async Task PreviousPageAsync(HomeFilterState filter)
     {
+        if (!TryResolveCalendarRange(filter, out _)) return;
         PageNumber = Math.Max(1, PageNumber - 1);
         await LoadPhotoPageAsync(filter);
         RenderLoadedPageState();
@@ -334,6 +350,7 @@ public sealed class HomePageViewModel : ObservableViewModel
 
     public async Task NextPageAsync(HomeFilterState filter)
     {
+        if (!TryResolveCalendarRange(filter, out _)) return;
         PageNumber++;
         await LoadPhotoPageAsync(filter);
         RenderLoadedPageState();
@@ -341,6 +358,7 @@ public sealed class HomePageViewModel : ObservableViewModel
 
     public async Task FirstPageAsync()
     {
+        if (!TryResolveCalendarRange(BuildFilterState(), out _)) return;
         PageNumber = 1;
         await LoadPhotoPageAsync(BuildFilterState());
         RenderLoadedPageState();
@@ -348,6 +366,7 @@ public sealed class HomePageViewModel : ObservableViewModel
 
     public async Task LastPageAsync()
     {
+        if (!TryResolveCalendarRange(BuildFilterState(), out _)) return;
         PageNumber = TotalPages;
         await LoadPhotoPageAsync(BuildFilterState());
         RenderLoadedPageState();
@@ -358,6 +377,9 @@ public sealed class HomePageViewModel : ObservableViewModel
         SearchText = null;
         Year = null;
         Decade = null;
+        FromDateText = null;
+        ThroughDateText = null;
+        DateRangeError = string.Empty;
         SelectedStatusOption = "Any status";
         NoTagsOnly = false;
         DuplicatesOnly = false;
@@ -461,6 +483,8 @@ public sealed class HomePageViewModel : ObservableViewModel
         AddTextFilterChip("Search", SearchText, () => SearchText = null);
         AddTextFilterChip("Year", Year, () => Year = null);
         AddTextFilterChip("Decade", Decade, () => Decade = null);
+        AddTextFilterChip("From date", FromDateText, () => FromDateText = null);
+        AddTextFilterChip("Through date", ThroughDateText, () => ThroughDateText = null);
         foreach (var tag in selectedTags.ToArray())
         {
             ActiveFilterItems.Add(new ActiveFilterChipItem(tag.DisplayName, new AsyncRelayCommand(async _ =>
@@ -580,12 +604,14 @@ public sealed class HomePageViewModel : ObservableViewModel
             IncludeDeleted: IncludeDeleted,
             UncertainOrUnprocessedOnly: UncertainOrUnprocessedOnly,
             MediaType: ResolveMediaTypeFilter(),
-            SortMode: ResolveSortMode());
+            SortMode: ResolveSortMode(),
+            FromDate: FromDateText,
+            ThroughDate: ThroughDateText);
     }
 
     private ReviewFilter BuildFilter(HomeFilterState state)
     {
-        var (from, to) = ResolveDateFilter(state.Year, state.Decade);
+        TryResolveCalendarRange(state, out var range);
         return new ReviewFilter(
             SearchText: state.SearchText,
             Status: state.Status,
@@ -596,8 +622,8 @@ public sealed class HomePageViewModel : ObservableViewModel
             IncludeUnsupported: state.IncludeUnsupported,
             IncludeDeleted: state.IncludeDeleted,
             UncertainOrUnprocessedOnly: state.UncertainOrUnprocessedOnly,
-            From: from,
-            To: to,
+            CalendarFrom: range.From,
+            CalendarThrough: range.Through,
             MediaType: state.MediaType,
             SortMode: state.SortMode);
     }
@@ -622,22 +648,23 @@ public sealed class HomePageViewModel : ObservableViewModel
         };
     }
 
-    private static (DateTimeOffset? From, DateTimeOffset? To) ResolveDateFilter(string? yearText, string? decadeText)
+    private bool TryResolveCalendarRange(HomeFilterState state, out CalendarDateRange range)
     {
-        if (int.TryParse(yearText, out var year) && year is >= 1 and <= 9999)
+        range = new();
+        DateOnly? from = null, through = null;
+        foreach (var (text, start) in new[] { (state.FromDate, true), (state.ThroughDate, false) })
         {
-            var from = new DateTimeOffset(year, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            return (from, from.AddYears(1).AddTicks(-1));
+            if (string.IsNullOrWhiteSpace(text)) continue;
+            if (!DateOnly.TryParseExact(text.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date))
+            { DateRangeError = "Enter dates as yyyy-MM-dd."; return false; }
+            if (start) from = date; else through = date;
         }
-
-        if (int.TryParse(decadeText, out var decadeStart) && decadeStart is >= 1 and <= 9990)
-        {
-            var normalizedStart = decadeStart / 10 * 10;
-            var from = new DateTimeOffset(normalizedStart, 1, 1, 0, 0, 0, TimeSpan.Zero);
-            return (from, from.AddYears(10).AddTicks(-1));
-        }
-
-        return (null, null);
+        if (from is not null && through is not null && from > through)
+        { DateRangeError = "The start date must be on or before the end date."; return false; }
+        DateRangeError = string.Empty;
+        range = new CalendarDateRange(from, through).Intersect(CalendarDateRange.ForPeriod(
+            int.TryParse(state.Year, out var year) ? year : null, int.TryParse(state.Decade, out var decade) ? decade : null));
+        return true;
     }
 
     private static string BuildPageText(ReviewPhotoPage page)
@@ -696,4 +723,6 @@ public sealed record HomeFilterState(
     bool IncludeDeleted,
     bool UncertainOrUnprocessedOnly,
     ReviewMediaTypeFilter MediaType,
-    ReviewSortMode SortMode);
+    ReviewSortMode SortMode,
+    string? FromDate = null,
+    string? ThroughDate = null);
