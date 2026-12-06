@@ -15,6 +15,7 @@ public sealed partial class PhotoInspectionControl : UserControl
     private ImagePixelRegion? renderedRegion;
     private IPointer? dragPointer;
     private Point dragPosition;
+    private Task? openingTask;
 
     public PhotoInspectionControl() => InitializeComponent();
 
@@ -34,24 +35,27 @@ public sealed partial class PhotoInspectionControl : UserControl
         AttachedToVisualTree += async (_, _) =>
         {
             ResizeViewport();
-            await viewModel.OpenAsync();
+            openingTask = viewModel.OpenAsync();
+            await openingTask;
         };
         DetachedFromVisualTree += async (_, _) =>
         {
-            if (dragPointer is { } pointer)
-            {
-                EndDrag(pointer);
-            }
-
-            RegionImage.Source = null;
-            bitmap?.Dispose();
-            bitmap = null;
-            renderedRegion = null;
-            await viewModel.CloseAsync();
+            await CloseAsync();
         };
     }
 
     public string? SourcePath { get; }
+
+    public async Task CloseAsync()
+    {
+        if (dragPointer is { } pointer) EndDrag(pointer);
+        RegionImage.Source = null;
+        bitmap?.Dispose(); bitmap = null; renderedRegion = null;
+        var opening = openingTask;
+        if (viewModel is not null) await viewModel.CloseAsync();
+        if (opening is not null) await opening;
+        if (ReferenceEquals(openingTask, opening)) openingTask = null;
+    }
 
     private void ResizeViewport() => viewModel?.Resize(ImageViewport.Bounds.Width, ImageViewport.Bounds.Height,
         TopLevel.GetTopLevel(this)?.RenderScaling ?? 1);

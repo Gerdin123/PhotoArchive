@@ -11,6 +11,8 @@ public sealed class EditPageViewModel : ObservableViewModel
     private readonly Guid photoId;
     private readonly Action<string> setStatus;
     private readonly Func<Task> hiddenAsync;
+    private readonly Func<Task> releaseMediaAsync;
+    private readonly Action resumeMedia;
     private string titleText = string.Empty;
     private string dateText = string.Empty;
     private string tagNameText = string.Empty;
@@ -23,6 +25,7 @@ public sealed class EditPageViewModel : ObservableViewModel
     private bool isEmbeddedWriteConfirmationVisible;
     private bool isMetadataWriteBusy;
     private bool isTagManagerVisible;
+    private bool isFileMutationBusy;
     private ReviewPreviewState previewState = ReviewPreviewState.Placeholder("No preview", string.Empty);
 
     public EditPageViewModel(
@@ -30,11 +33,15 @@ public sealed class EditPageViewModel : ObservableViewModel
         ReviewPhoto photo,
         IReadOnlyList<ReviewPhoto> canonicalOptions,
         Action<string>? setStatus = null,
-        Func<Task>? hiddenAsync = null)
+        Func<Task>? hiddenAsync = null,
+        Func<Task>? releaseMediaAsync = null,
+        Action? resumeMedia = null)
     {
         this.repository = repository;
         this.setStatus = setStatus ?? (_ => { });
         this.hiddenAsync = hiddenAsync ?? (() => Task.CompletedTask);
+        this.releaseMediaAsync = releaseMediaAsync ?? (() => Task.CompletedTask);
+        this.resumeMedia = resumeMedia ?? (() => { });
         photoId = photo.Id;
         TagManager = new TagManagerViewModel(new SqliteTagRepository(repository.DatabasePath), () => LoadDetailsAsync(preserveEdits: true), () => IsTagManagerVisible = false);
         ManageTagsCommand = new AsyncRelayCommand(_ => OpenTagManagerAsync());
@@ -56,6 +63,7 @@ public sealed class EditPageViewModel : ObservableViewModel
         });
         MarkDuplicateCommand = new AsyncRelayCommand(_ => MarkDuplicateWithStatusAsync());
         SoftDeleteCommand = new AsyncRelayCommand(_ => SoftDeleteWithStatusAsync());
+        RestoreCommand = new AsyncRelayCommand(_ => MutateFileWithStatusAsync(restore: true));
         ToggleMetadataCommand = new RelayCommand(_ =>
         {
             isMetadataExpanded = !isMetadataExpanded;
@@ -80,11 +88,14 @@ public sealed class EditPageViewModel : ObservableViewModel
     public ICommand WriteImageMetadataCommand { get; }
     public ICommand ManageTagsCommand { get; }
     public TagManagerViewModel TagManager { get; }
-    public bool IsTagManagerVisible { get => isTagManagerVisible; private set => SetProperty(ref isTagManagerVisible, value); }
+    public bool IsTagManagerVisible { get => isTagManagerVisible; private set { if (SetProperty(ref isTagManagerVisible, value)) OnPropertyChanged(nameof(CanUsePhotoActions)); } }
+    public bool CanUsePhotoActions => !isTagManagerVisible && !isFileMutationBusy && !isMetadataWriteBusy;
+    public bool IsDeleted => Photo?.Status == ArchiveFileStatus.Deleted;
+    public ICommand RestoreCommand { get; }
     public ICommand RequestEmbeddedWriteCommand { get; }
     public ICommand CancelEmbeddedWriteCommand { get; }
     public ICommand ConfirmEmbeddedWriteCommand { get; }
-    public bool CanWriteMetadata => !isMetadataWriteBusy && Photo is { MediaKind: MediaKind.SupportedImage, CurrentPath: { } path } photo
+    public bool CanWriteMetadata => !isMetadataWriteBusy && !isFileMutationBusy && Photo is { MediaKind: MediaKind.SupportedImage, CurrentPath: { } path } photo
         && photo.Status != ArchiveFileStatus.Deleted && !string.Equals(path, photo.OriginalPath, StringComparison.OrdinalIgnoreCase);
     public bool CanWriteEmbeddedMetadata => CanWriteMetadata && new[] { ".jpg", ".jpeg" }.Contains(Path.GetExtension(Photo!.CurrentPath), StringComparer.OrdinalIgnoreCase);
     public bool IsEmbeddedWriteConfirmationVisible
@@ -188,6 +199,7 @@ public sealed class EditPageViewModel : ObservableViewModel
 
     public async Task<string> CorrectDateAsync(string? dateText)
     {
+        if (IsDeleted) return "Restore this file before changing its date.";
         if (!DateTimeOffset.TryParse(dateText, out var date))
         {
             return "Invalid date.";
@@ -230,6 +242,7 @@ public sealed class EditPageViewModel : ObservableViewModel
     {
         if (isMetadataWriteBusy) return "Metadata write-back is already running.";
         isMetadataWriteBusy = true;
+        OnPropertyChanged(nameof(CanUsePhotoActions));
         OnPropertyChanged(nameof(CanWriteMetadata));
         OnPropertyChanged(nameof(CanWriteEmbeddedMetadata));
         try
@@ -246,6 +259,7 @@ public sealed class EditPageViewModel : ObservableViewModel
         finally
         {
             isMetadataWriteBusy = false;
+            OnPropertyChanged(nameof(CanUsePhotoActions));
             OnPropertyChanged(nameof(CanWriteMetadata));
             OnPropertyChanged(nameof(CanWriteEmbeddedMetadata));
         }
@@ -253,6 +267,7 @@ public sealed class EditPageViewModel : ObservableViewModel
 
     public async Task<string?> MarkDuplicateAsync(ReviewPhoto? canonical)
     {
+        if (IsDeleted || canonical?.Status == ArchiveFileStatus.Deleted) return "Restore deleted files before marking duplicates.";
         if (canonical is null || canonical.Id == photoId)
         {
             return null;
@@ -270,8 +285,7 @@ public sealed class EditPageViewModel : ObservableViewModel
 
     public async Task<string> SoftDeleteAsync()
     {
-        await repository.HideAsync(photoId);
-        return "Deleted.";
+        return (await MutateFileAsync(restore: false)).Message;
     }
 
     private async Task CorrectDateWithStatusAsync()
@@ -312,8 +326,34 @@ public sealed class EditPageViewModel : ObservableViewModel
 
     private async Task SoftDeleteWithStatusAsync()
     {
-        ReportFeedback(await SoftDeleteAsync());
-        await hiddenAsync();
+        await MutateFileWithStatusAsync(restore: false);
+    }
+
+    private async Task<ArchiveFileMutationResult> MutateFileAsync(bool restore)
+    {
+        if (isFileMutationBusy) return new(false, false, "A file review action is already running.");
+        isFileMutationBusy = true;
+        OnPropertyChanged(nameof(CanUsePhotoActions));
+        try
+        {
+            await releaseMediaAsync();
+            return restore ? await repository.RestoreAsync(photoId) : await repository.DeleteWithResultAsync(photoId);
+        }
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or UnauthorizedAccessException
+            or Microsoft.Data.Sqlite.SqliteException or Microsoft.EntityFrameworkCore.DbUpdateException)
+        {
+            Diagnostics.AppLog.Current.Error(nameof(EditPageViewModel), "File review action failed.", exception);
+            return new(false, false, restore ? "The deleted copy could not be restored. Review the operation log." : "The managed copy could not be moved. No file was deleted.");
+        }
+        finally { isFileMutationBusy = false; OnPropertyChanged(nameof(CanUsePhotoActions)); }
+    }
+
+    private async Task MutateFileWithStatusAsync(bool restore)
+    {
+        var result = await MutateFileAsync(restore);
+        ReportFeedback(result.Message);
+        if (result.Succeeded && result.Changed) await hiddenAsync();
+        else resumeMedia();
     }
 
     private async Task RemoveTagWithStatusAsync(Tag tag)
@@ -330,6 +370,7 @@ public sealed class EditPageViewModel : ObservableViewModel
         OnPropertyChanged(nameof(MetadataRows));
         OnPropertyChanged(nameof(Details));
         OnPropertyChanged(nameof(Photo));
+        OnPropertyChanged(nameof(IsDeleted));
         IsEmbeddedWriteConfirmationVisible = false;
         OnPropertyChanged(nameof(CanWriteMetadata));
         OnPropertyChanged(nameof(CanWriteEmbeddedMetadata));

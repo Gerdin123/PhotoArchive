@@ -1,0 +1,13 @@
+# Soft delete and restore
+
+Delete hides the record from the default gallery. When a distinct, safe managed copy exists, it is transferred under `Deleted` beside the SQLite database. Original-only records are hidden without moving any file, and the operation explicitly records that the original stayed in place. Missing managed copies are also hidden without falling back to an original path.
+
+To restore, enable **Include deleted** in Home, open the record in Edit, and choose **Restore**. The previous managed path and review status are retained in the deletion audit. Occupied paths are never overwritten. Dated supported images use another available `yyyyMMdd - n.ext` name; videos, duplicates, and unsupported files keep their basename with a deterministic collision suffix. A missing managed copy restores as `NeedsReview`. Original-only records are unhidden without moving the original.
+
+Older deletion logs are supported. If an old managed path can be recovered, it is reused when available. If no safe managed path is known, the copy is restored under a managed Photos/Unsupported location beside the database and marked `NeedsReview`. A legacy source that points to an original is never used as a restore destination. Changed or missing deleted copies stay deleted with a failure record.
+
+Each transfer has a durable `Prepared` operation before file changes. The service copies into an owned staging file beside the destination, flushes it, verifies SHA-256, publishes without overwrite, verifies the published copy and source again, and only then removes the source entry. This applies on the same drive and across drives. A failed database commit rolls the transfer back. Interrupted transfers are recovered on archive opening; conflicting source data is preserved and marked `RecoveryRequired`, blocking further review moves for that record until resolved.
+
+Edit releases video sessions and waits for image-reader cancellation before moving files. On failure it remains open and recreates the preview. Deleted records must be restored before date correction or duplicate marking. Rename/resequence also excludes original-path records. Metadata sidecars, thumbnails, and manifests remain preserved archive artifacts; delete/restore does not rewrite them. Database metadata remains authoritative, and sidecars can be exported explicitly after restoring under a different name.
+
+Tests cover original-only records, missing copies, prior statuses, repeated actions, dated-image/video naming, occupied destinations, locked sources, failed moves and commits, interrupted and partial transfers, conflicting data, old logs, and actual MP4/AVI playback during delete/restore. A reviewed screenshot covers the Restore action in Edit.

@@ -298,9 +298,9 @@ public sealed class EditRedesignTests
             return fixture;
         }
 
-        public async Task<(EditPage Page, EditPageViewModel Model)> OpenAsync()
+        public async Task<(EditPage Page, EditPageViewModel Model)> OpenAsync(bool includeDeleted = false)
         {
-            var photos = (await Repository.GetPhotoPageAsync(new ReviewFilter(), 1, 10)).Photos;
+            var photos = (await Repository.GetPhotoPageAsync(new ReviewFilter(IncludeDeleted: includeDeleted), 1, 10)).Photos;
             var page = new EditPage(Repository, photos.Single(photo => photo.Id == PhotoId), photos, _ => { }, () => { Hidden = true; return Task.CompletedTask; });
             await page.InitializeAsync();
             return (page, Assert.IsType<EditPageViewModel>(page.DataContext));

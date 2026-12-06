@@ -32,6 +32,7 @@ public sealed class ScreenshotRegressionTests
     [InlineData("edit-wide", 1280, 820)]
     [InlineData("edit-narrow", 720, 820)]
     [InlineData("edit-confirmation", 1280, 1000)]
+    [InlineData("edit-deleted", 1280, 1000)]
     [InlineData("edit-tags-wide", 1280, 1000)]
     [InlineData("edit-tags-narrow", 720, 1000)]
     [InlineData("edit-tags-merge", 1280, 1000)]
@@ -230,7 +231,8 @@ public sealed class ScreenshotRegressionTests
                     await archive.Repository.AddTagAsync(archive.PhotoId, "Family", TagType.Person);
                     await archive.Repository.AddTagAsync(archive.PhotoId, "Gathering", TagType.Event);
                 }
-                var (page, editModel) = await archive.OpenAsync();
+                if (scenario == "edit-deleted") await archive.Repository.SoftDeleteAsync(archive.PhotoId);
+                var (page, editModel) = await archive.OpenAsync(includeDeleted: scenario == "edit-deleted");
                 if (scenario == "edit-confirmation") editModel.RequestEmbeddedWriteCommand.Execute(null);
                 if (scenario.StartsWith("edit-tags", StringComparison.Ordinal))
                 {

@@ -28,7 +28,8 @@ public sealed partial class EditPage : UserControl
         Func<Task> hiddenAsync)
     {
         InitializeComponent();
-        viewModel = new EditPageViewModel(repository, photo, canonicalOptions, setStatus, hiddenAsync);
+        viewModel = new EditPageViewModel(repository, photo, canonicalOptions, setStatus, hiddenAsync, ReleasePreviewAsync,
+            () => LoadPreview(viewModel!.PreviewState));
         DataContext = viewModel;
         viewModel.PropertyChanged += ViewModelPropertyChanged;
         ApplyResponsiveLayout(1280);
@@ -123,6 +124,14 @@ public sealed partial class EditPage : UserControl
         }
 
         PreviewContent.Content = new PhotoInspectionControl(state.Path);
+    }
+
+    private async Task ReleasePreviewAsync()
+    {
+        if (PreviewContent.Content is VideoPlayerControl video) video.Dispose();
+        if (PreviewContent.Content is PhotoInspectionControl image) await image.CloseAsync();
+        PreviewContent.Content = null;
+        displayedPreview = null;
     }
 
     private static ReviewPhoto CreateDesignPhoto()

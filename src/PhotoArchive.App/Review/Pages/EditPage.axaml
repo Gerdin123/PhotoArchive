@@ -8,7 +8,7 @@
       <Button x:Name="ShowMetadataButton" Content="{loc:Loc Text='Show Metadata'}" IsVisible="{Binding IsMetadataCollapsed}" Command="{Binding ToggleMetadataCommand}" />
       <Button x:Name="ShowRelatedButton" Content="{loc:Loc Text='Show Images'}" IsVisible="{Binding IsRelatedCollapsed}" Command="{Binding ToggleRelatedCommand}" />
     </StackPanel>
-    <ScrollViewer Grid.Row="1" x:Name="EditScrollViewer" HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding !IsTagManagerVisible}">
+    <ScrollViewer Grid.Row="1" x:Name="EditScrollViewer" HorizontalScrollBarVisibility="Disabled" IsEnabled="{Binding CanUsePhotoActions}">
       <Grid x:Name="EditGrid" ColumnDefinitions="*,6,720" RowDefinitions="*" ColumnSpacing="16" RowSpacing="16">
         <Grid x:Name="PreviewPanel" RowDefinitions="*,Auto" RowSpacing="10">
           <Border Classes="editPreview" Padding="10">
@@ -57,7 +57,7 @@
                   <TextBlock Text="{loc:Loc Text='Taken date'}" Classes="label" />
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                     <TextBox x:Name="DateTextBox" Text="{Binding DateText, Mode=TwoWay}" PlaceholderText="yyyy-MM-dd HH:mm" />
-                    <Button Grid.Column="1" Content="{loc:Loc Text='Save Date'}" Command="{Binding SaveDateCommand}" Classes="compact" />
+                    <Button Grid.Column="1" Content="{loc:Loc Text='Save Date'}" Command="{Binding SaveDateCommand}" Classes="compact" IsEnabled="{Binding !IsDeleted}" />
                   </Grid>
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="{loc:Loc Text='Tags'}" Classes="label" VerticalAlignment="Center" />
@@ -105,8 +105,9 @@
                     <ComboBox.ItemTemplate><DataTemplate><review:PhotoListItem Photo="{Binding}" ToolTip.Tip="{Binding OriginalPath}" /></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                   <WrapPanel>
-                    <Button Content="{loc:Loc Text='Mark Duplicate'}" Command="{Binding MarkDuplicateCommand}" Margin="0,0,8,6" />
-                    <Button Content="{loc:Loc Text='Delete'}" Classes="danger" Command="{Binding SoftDeleteCommand}" Margin="0,0,0,6" />
+                    <Button Content="{loc:Loc Text='Mark Duplicate'}" Command="{Binding MarkDuplicateCommand}" IsEnabled="{Binding !IsDeleted}" Margin="0,0,8,6" />
+                    <Button Content="{loc:Loc Text='Delete'}" Classes="danger" Command="{Binding SoftDeleteCommand}" IsVisible="{Binding !IsDeleted}" Margin="0,0,0,6" />
+                    <Button Content="{loc:Loc Text='Restore'}" Classes="primary" Command="{Binding RestoreCommand}" IsVisible="{Binding IsDeleted}" Margin="0,0,0,6" />
                   </WrapPanel>
                 </StackPanel>
               </StackPanel>
