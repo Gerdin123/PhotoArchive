@@ -3,6 +3,11 @@
 ###############################################################################
 * text=auto
 
+# Retained machine output has recorded hashes; preserve its original bytes.
+reports/**/history/** -text whitespace=cr-at-eol
+# Captured logs may legitimately finish with blank lines.
+reports/**/history/**/*.log whitespace=cr-at-eol,-blank-at-eof
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

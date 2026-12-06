@@ -1,0 +1,30 @@
+  Determining projects to restore...
+  Restored E:\PhotoArchive\src\PhotoArchive.Core\PhotoArchive.Core.csproj (in 81 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.Cli\PhotoArchive.Cli.csproj (in 222 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.App\PhotoArchive.App.csproj (in 222 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.Infrastructure\PhotoArchive.Infrastructure.csproj (in 235 ms).
+  4 of 8 projects are up-to-date for restore.
+  PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Debug\net10.0\PhotoArchive.Core.dll
+  PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Debug\net10.0\PhotoArchive.Infrastructure.dll
+  PhotoArchive.App -> E:\PhotoArchive\src\PhotoArchive.App\bin\Debug\net10.0\PhotoArchive.App.dll
+  PhotoArchive.App.Tests -> E:\PhotoArchive\tests\PhotoArchive.App.Tests\bin\Debug\net10.0\PhotoArchive.App.Tests.dll
+Test run for E:\PhotoArchive\tests\PhotoArchive.App.Tests\bin\Debug\net10.0\PhotoArchive.App.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    94, Skipped:     0, Total:    94, Duration: 311 ms - PhotoArchive.App.Tests.dll (net10.0)
+  PhotoArchive.Core.Tests -> E:\PhotoArchive\tests\PhotoArchive.Core.Tests\bin\Debug\net10.0\PhotoArchive.Core.Tests.dll
+Test run for E:\PhotoArchive\tests\PhotoArchive.Core.Tests\bin\Debug\net10.0\PhotoArchive.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    85, Skipped:     0, Total:    85, Duration: 47 ms - PhotoArchive.Core.Tests.dll (net10.0)
+  PhotoArchive.Gui.Tests -> E:\PhotoArchive\tests\PhotoArchive.Gui.Tests\bin\Debug\net10.0\PhotoArchive.Gui.Tests.dll
+Test run for E:\PhotoArchive\tests\PhotoArchive.Gui.Tests\bin\Debug\net10.0\PhotoArchive.Gui.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    66, Skipped:     0, Total:    66, Duration: 49 s - PhotoArchive.Gui.Tests.dll (net10.0)
+  PhotoArchive.Cli -> E:\PhotoArchive\src\PhotoArchive.Cli\bin\Debug\net10.0\PhotoArchive.Cli.dll
+  PhotoArchive.IntegrationTests -> E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\bin\Debug\net10.0\PhotoArchive.IntegrationTests.dll
+Test run for E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\bin\Debug\net10.0\PhotoArchive.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   257, Skipped:     0, Total:   257, Duration: 12 s - PhotoArchive.IntegrationTests.dll (net10.0)

@@ -1,0 +1,79 @@
+{
+  "date": "2026-12-06",
+  "repository_base": "a63458d10c6487577d613372ca506051e1589bca",
+  "relevant_uncommitted_changes": true,
+  "dotnet_build": {
+    "command": "dotnet build PhotoArchive.slnx -m:1",
+    "warnings": 0,
+    "errors": 0,
+    "note": "Clean restore/build; first sandbox attempt could not reach NuGet advisory feed. Successful run used network access without disabling auditing."
+  },
+  "dotnet_tests": {
+    "initial_command": "dotnet test PhotoArchive.slnx -m:1 --no-build",
+    "initial_passed": 497,
+    "initial_failed": 5,
+    "verified_unique_tests": 502,
+    "remaining_failures": 0,
+    "skipped": 0,
+    "reruns": [
+      {
+        "command": "dotnet test tests/PhotoArchive.IntegrationTests/PhotoArchive.IntegrationTests.csproj -m:1 --no-build",
+        "passed": 257
+      },
+      {
+        "command": "dotnet test tests/PhotoArchive.Gui.Tests/PhotoArchive.Gui.Tests.csproj -m:1 --no-build --filter FullyQualifiedName~EditRedesignTests.Embedded_JPEG_write_needs_confirmation_and_cancel_leaves_files_untouched",
+        "passed": 1
+      }
+    ],
+    "environment_note": "Inherited C.UTF-8 is unsupported by Windows ExifTool Perl. The four metadata failures and related GUI timeout passed with LC_ALL=C, LC_CTYPE=C, LANG=C. App/Core, other GUI tests and benchmark passed on the first run; successful checks were not repeated."
+  },
+  "rust": {
+    "build_command": "cargo build --release --locked --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml",
+    "test_command": "cargo test --locked --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml",
+    "passed": 15,
+    "failed": 0,
+    "ignored": 0
+  },
+  "benchmark": {
+    "report": "reports/benchmarks/home/history/2026-12-06/cleanup-validation.json",
+    "sha256": "dd11377b99214f101bc9e50791f098ca2913fffc33ce68b0fb302cfa1bc77a0a",
+    "p95_milliseconds": {
+      "filter": 108.8463,
+      "sort": 52.1033,
+      "page": 129.0395
+    }
+  },
+  "dependency_check": "Source/project references were inspected for old scratch paths; .NET and Rust were rebuilt after deleting all existing build outputs. Fixture/tool installations under obj were not required.",
+  "files": [
+    {
+      "file": "dotnet-clean-build.log",
+      "sha256": "a1fc7e9d7e078141f0f98f163242231489fb6818c88cc2c526e594794940d3e0",
+      "bytes": 1795
+    },
+    {
+      "file": "dotnet-tests.log",
+      "sha256": "56af97f3fff84b61f786ec86f827e90a763101b06771816fb00bc2128c633944",
+      "bytes": 14433
+    },
+    {
+      "file": "integration-tests-windows-locale.log",
+      "sha256": "3ccc7b19dc3920b02585b77a22879f608ffd16b496f0c5726ee74391babc8066",
+      "bytes": 337
+    },
+    {
+      "file": "metadata-gui-windows-locale.log",
+      "sha256": "c711815e64d7be4ac2fdaf18786d96b569774e5103f2d2d30c763f42b6d15d2b",
+      "bytes": 315
+    },
+    {
+      "file": "rust-clean-build.log",
+      "sha256": "dad12a5c7222e427b47bc1c91ce3f3f96b5c27475252a4bb859af65a19b96b64",
+      "bytes": 2030
+    },
+    {
+      "file": "rust-tests.log",
+      "sha256": "e277d0bf6b45cb2942bd2ccba9db571957baa686e657881810e47d677a4b0ec3",
+      "bytes": 3750
+    }
+  ]
+}

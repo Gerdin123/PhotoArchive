@@ -1,0 +1,335 @@
+{
+  "Date": "2026-12-06",
+  "RepositoryBase": "a63458d10c6487577d613372ca506051e1589bca",
+  "RelevantUncommittedChanges": true,
+  "Preservation": "Reports retained with hashes under reports/benchmarks/home/history/2026-12-06 and reports/verification/history/2026-12-06",
+  "Removed": [
+    {
+      "Path": "_tmp_build_preprocessor_abstraction",
+      "Files": 1490,
+      "Bytes": 963119726,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_orientation_probe",
+      "Files": 8,
+      "Bytes": 369417,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_probe_bin",
+      "Files": 7,
+      "Bytes": 305134,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_bin",
+      "Files": 1490,
+      "Bytes": 963040620,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_bin_orientation",
+      "Files": 1479,
+      "Bytes": 962812862,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_bin_orientation_full",
+      "Files": 1485,
+      "Bytes": 962870142,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_bin2",
+      "Files": 1490,
+      "Bytes": 963040668,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_orientation_raw_decode",
+      "Files": 1479,
+      "Bytes": 962835298,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_orientation_raw_decode_full",
+      "Files": 1485,
+      "Bytes": 962892498,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_preprocessor_abstraction",
+      "Files": 1479,
+      "Bytes": 962831518,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_preprocessor_abstraction_full",
+      "Files": 1485,
+      "Bytes": 962888718,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_thumbnail_perf_fix",
+      "Files": 1479,
+      "Bytes": 962834002,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_thumbnail_perf_fix_full",
+      "Files": 1485,
+      "Bytes": 962891202,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_video_frame_thumb",
+      "Files": 1479,
+      "Bytes": 962843637,
+      "Result": "Removed"
+    },
+    {
+      "Path": "_tmp_test_video_frame_thumb_full",
+      "Files": 1485,
+      "Bytes": 962900837,
+      "Result": "Removed"
+    },
+    {
+      "Path": "obj",
+      "Files": 3205,
+      "Bytes": 1126242904,
+      "Result": "Removed"
+    },
+    {
+      "Path": ".vs",
+      "Files": 18,
+      "Bytes": 3025924,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Preprocessor\\target",
+      "Files": 4843,
+      "Bytes": 2863074747,
+      "Result": "Removed"
+    },
+    {
+      "Path": "docs\\implementation-plan-temporary.md",
+      "Files": 1,
+      "Bytes": 15275,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.App\\bin",
+      "Files": 2911,
+      "Bytes": 1713536184,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.App\\obj",
+      "Files": 1529,
+      "Bytes": 484219998,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Cli\\bin",
+      "Files": 2810,
+      "Bytes": 1151578667,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Cli\\obj",
+      "Files": 42,
+      "Bytes": 1306889,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Core\\bin",
+      "Files": 6,
+      "Bytes": 188994,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Core\\obj",
+      "Files": 32,
+      "Bytes": 353101,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Infrastructure\\bin",
+      "Files": 2536,
+      "Bytes": 586594604,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Infrastructure\\obj",
+      "Files": 41,
+      "Bytes": 2003387,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.App.Tests\\bin",
+      "Files": 1485,
+      "Bytes": 1175837843,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.App.Tests\\obj",
+      "Files": 22,
+      "Bytes": 834533,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Core.Tests\\bin",
+      "Files": 89,
+      "Bytes": 5458904,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Core.Tests\\obj",
+      "Files": 22,
+      "Bytes": 260511,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Gui.Tests\\bin",
+      "Files": 1557,
+      "Bytes": 1183648742,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Gui.Tests\\obj",
+      "Files": 28,
+      "Bytes": 1268815,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.IntegrationTests\\bin",
+      "Files": 1492,
+      "Bytes": 1176750886,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.IntegrationTests\\obj",
+      "Files": 23,
+      "Bytes": 3607566,
+      "Result": "Removed"
+    }
+  ],
+  "PostVerificationCleanup": [
+    {
+      "Path": "obj",
+      "Files": 0,
+      "Bytes": 0,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Preprocessor\\target",
+      "Files": 1954,
+      "Bytes": 1054516073,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.App\\bin",
+      "Files": 1398,
+      "Bytes": 1170370336,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.App\\obj",
+      "Files": 25,
+      "Bytes": 1986771,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Cli\\bin",
+      "Files": 1329,
+      "Bytes": 673204813,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Cli\\obj",
+      "Files": 22,
+      "Bytes": 674474,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Core\\bin",
+      "Files": 3,
+      "Bytes": 96421,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Core\\obj",
+      "Files": 18,
+      "Bytes": 199277,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Infrastructure\\bin",
+      "Files": 1268,
+      "Bytes": 293314544,
+      "Result": "Removed"
+    },
+    {
+      "Path": "src\\PhotoArchive.Infrastructure\\obj",
+      "Files": 21,
+      "Bytes": 1035388,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.App.Tests\\bin",
+      "Files": 1485,
+      "Bytes": 1175837843,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.App.Tests\\obj",
+      "Files": 22,
+      "Bytes": 827486,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Core.Tests\\bin",
+      "Files": 89,
+      "Bytes": 5458908,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Core.Tests\\obj",
+      "Files": 21,
+      "Bytes": 250421,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Gui.Tests\\bin",
+      "Files": 1557,
+      "Bytes": 1183648746,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.Gui.Tests\\obj",
+      "Files": 28,
+      "Bytes": 1262189,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.IntegrationTests\\bin",
+      "Files": 1492,
+      "Bytes": 1176750886,
+      "Result": "Removed"
+    },
+    {
+      "Path": "tests\\PhotoArchive.IntegrationTests\\obj",
+      "Files": 22,
+      "Bytes": 1683160,
+      "Result": "Removed"
+    },
+    {
+      "Path": "reports\\verification\\runs\\temporary-cleanup",
+      "Files": 6,
+      "Bytes": 22660,
+      "Result": "Removed"
+    }
+  ],
+  "VerificationSummary": "reports/verification/history/2026-12-06/temporary-cleanup/summary.json"
+}

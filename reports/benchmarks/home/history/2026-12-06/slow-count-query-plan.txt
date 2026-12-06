@@ -1,0 +1,4 @@
+SCAN a
+LIST SUBQUERY 1
+SEARCH p USING COVERING INDEX IX_PhotoMetadata_TakenDateUtcTicks_ArchiveFileId (TakenDateUtcTicks>?)
+CREATE BLOOM FILTER

@@ -1,0 +1,16 @@
+  Determining projects to restore...
+  Restored E:\PhotoArchive\src\PhotoArchive.Core\PhotoArchive.Core.csproj (in 176 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.Infrastructure\PhotoArchive.Infrastructure.csproj (in 241 ms).
+  1 of 3 projects are up-to-date for restore.
+  PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Release\net10.0\PhotoArchive.Core.dll
+  PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Release\net10.0\PhotoArchive.Infrastructure.dll
+  PhotoArchive.App -> E:\PhotoArchive\src\PhotoArchive.App\bin\Release\net10.0\win-x64\PhotoArchive.App.dll
+      Finished `release` profile [optimized] target(s) in 0.09s
+    Determining projects to restore...
+    Restored E:\PhotoArchive\src\PhotoArchive.Cli\PhotoArchive.Cli.csproj (in 257 ms).
+    2 of 3 projects are up-to-date for restore.
+    PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Release\net10.0\PhotoArchive.Core.dll
+    PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Release\net10.0\PhotoArchive.Infrastructure.dll
+    PhotoArchive.Cli -> E:\PhotoArchive\src\PhotoArchive.Cli\bin\Release\net10.0\win-x64\PhotoArchive.Cli.dll
+    PhotoArchive.Cli -> E:\PhotoArchive\src\PhotoArchive.App\obj\Release\net10.0\win-x64\CSharpCli\
+  PhotoArchive.App -> E:\PhotoArchive\obj\windows-verification\publish\

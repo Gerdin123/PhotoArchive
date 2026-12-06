@@ -45,7 +45,7 @@ public sealed class HomePerformanceTests
             await home.InitializeAsync();
             Assert.Equal("50000", (await CountAllAsync(database)).ToString(CultureInfo.InvariantCulture));
             var results = new List<LatencyResult>();
-            var path = Path.Combine(RepositoryRoot(), "obj", "benchmarks", "home-50000-latest.json");
+            var path = Path.Combine(RepositoryRoot(), "reports", "benchmarks", "home", "latest.json");
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);
             File.Delete(path);
             foreach (var category in new[] { "filter", "sort", "page" })

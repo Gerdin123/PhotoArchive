@@ -1,0 +1,108 @@
+Test run for E:\PhotoArchive\tests\PhotoArchive.App.Tests\bin\Debug\net10.0\PhotoArchive.App.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    94, Skipped:     0, Total:    94, Duration: 346 ms - PhotoArchive.App.Tests.dll (net10.0)
+Test run for E:\PhotoArchive\tests\PhotoArchive.Core.Tests\bin\Debug\net10.0\PhotoArchive.Core.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:    85, Skipped:     0, Total:    85, Duration: 74 ms - PhotoArchive.Core.Tests.dll (net10.0)
+Test run for E:\PhotoArchive\tests\PhotoArchive.Gui.Tests\bin\Debug\net10.0\PhotoArchive.Gui.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:01:03.28]     PhotoArchive.IntegrationTests.EditRedesignTests.Embedded_JPEG_write_needs_confirmation_and_cancel_leaves_files_untouched [FAIL]
+  Failed PhotoArchive.IntegrationTests.EditRedesignTests.Embedded_JPEG_write_needs_confirmation_and_cancel_leaves_files_untouched [15 s]
+  Error Message:
+   The UI operation did not complete.
+  Stack Trace:
+     at PhotoArchive.IntegrationTests.EditRedesignTests.WaitForAsync(Func`1 ready) in E:\PhotoArchive\tests\PhotoArchive.Gui.Tests\EditRedesignTests.cs:line 252
+   at PhotoArchive.IntegrationTests.EditRedesignTests.Embedded_JPEG_write_needs_confirmation_and_cancel_leaves_files_untouched() in E:\PhotoArchive\tests\PhotoArchive.Gui.Tests\EditRedesignTests.cs:line 42
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     1, Passed:    65, Skipped:     0, Total:    66, Duration: 1 m 10 s - PhotoArchive.Gui.Tests.dll (net10.0)
+Test run for E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\bin\Debug\net10.0\PhotoArchive.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:05.74]     PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Embedding_clears_title_and_tags_without_removing_other_metadata [FAIL]
+  Failed PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Embedding_clears_title_and_tags_without_removing_other_metadata [477 ms]
+  Error Message:
+   System.InvalidOperationException : ExifTool could not safely write or verify the JPEG staging copy: perl: warning: Setting locale failed.
+perl: warning: Please check that your locale settings:
+	LC_ALL = "C.UTF-8",
+	LC_CTYPE = "C.UTF-8",
+	LANG = "C.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+  Stack Trace:
+     at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 94
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 105
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.WriteAsync(MetadataWriteRequest request, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 44
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 96
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 147
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteAsync(Guid fileId, MetadataWriteMode mode, Boolean confirmed, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 29
+   at PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Embedding_clears_title_and_tags_without_removing_other_metadata() in E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\ManagedMetadataWriteTests.cs:line 58
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:07.05]     PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Unknown_database_date_preserves_existing_embedded_capture_date [FAIL]
+  Failed PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Unknown_database_date_preserves_existing_embedded_capture_date [899 ms]
+  Error Message:
+   System.InvalidOperationException : ExifTool could not safely write or verify the JPEG staging copy: perl: warning: Setting locale failed.
+perl: warning: Please check that your locale settings:
+	LC_ALL = "C.UTF-8",
+	LC_CTYPE = "C.UTF-8",
+	LANG = "C.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+  Stack Trace:
+     at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 94
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 105
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.WriteAsync(MetadataWriteRequest request, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 44
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 96
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 147
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteAsync(Guid fileId, MetadataWriteMode mode, Boolean confirmed, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 29
+   at PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Unknown_database_date_preserves_existing_embedded_capture_date() in E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\ManagedMetadataWriteTests.cs:line 381
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:07.81]     PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Unicode_paths_and_multiline_values_round_trip_without_becoming_tool_options [FAIL]
+  Failed PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Unicode_paths_and_multiline_values_round_trip_without_becoming_tool_options [473 ms]
+  Error Message:
+   System.InvalidOperationException : ExifTool could not safely write or verify the JPEG staging copy: perl: warning: Setting locale failed.
+perl: warning: Please check that your locale settings:
+	LC_ALL = "C.UTF-8",
+	LC_CTYPE = "C.UTF-8",
+	LANG = "C.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+  Stack Trace:
+     at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 94
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 105
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.WriteAsync(MetadataWriteRequest request, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 44
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 96
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 147
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteAsync(Guid fileId, MetadataWriteMode mode, Boolean confirmed, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 29
+   at PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Unicode_paths_and_multiline_values_round_trip_without_becoming_tool_options() in E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\ManagedMetadataWriteTests.cs:line 309
+--- End of stack trace from previous location ---
+[xUnit.net 00:00:09.13]     PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Confirmed_embedding_preserves_original_pixels_and_unrelated_metadata_and_keeps_a_verified_backup [FAIL]
+  Failed PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Confirmed_embedding_preserves_original_pixels_and_unrelated_metadata_and_keeps_a_verified_backup [857 ms]
+  Error Message:
+   System.InvalidOperationException : ExifTool could not safely write or verify the JPEG staging copy: perl: warning: Setting locale failed.
+perl: warning: Please check that your locale settings:
+	LC_ALL = "C.UTF-8",
+	LC_CTYPE = "C.UTF-8",
+	LANG = "C.UTF-8"
+    are supported and installed on your system.
+perl: warning: Falling back to the standard locale ("C").
+  Stack Trace:
+     at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 94
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.RunAsync(IReadOnlyList`1 arguments, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 105
+   at PhotoArchive.Infrastructure.Metadata.ExifToolJpegMetadataWriter.WriteAsync(MetadataWriteRequest request, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Metadata\ExifToolJpegMetadataWriter.cs:line 44
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 96
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 147
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteCoreAsync(Guid fileId, MetadataWriteMode mode, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 149
+   at PhotoArchive.Infrastructure.Persistence.ManagedMetadataWriteService.WriteAsync(Guid fileId, MetadataWriteMode mode, Boolean confirmed, CancellationToken cancellationToken) in E:\PhotoArchive\src\PhotoArchive.Infrastructure\Persistence\ManagedMetadataWriteService.cs:line 29
+   at PhotoArchive.IntegrationTests.ManagedMetadataWriteTests.Confirmed_embedding_preserves_original_pixels_and_unrelated_metadata_and_keeps_a_verified_backup() in E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\ManagedMetadataWriteTests.cs:line 26
+--- End of stack trace from previous location ---
+
+Failed!  - Failed:     4, Passed:   253, Skipped:     0, Total:   257, Duration: 14 s - PhotoArchive.IntegrationTests.dll (net10.0)

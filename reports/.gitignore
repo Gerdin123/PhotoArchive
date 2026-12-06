@@ -1,0 +1,6 @@
+# Mutable local results are retained across build cleanup, but not committed.
+/benchmarks/home/latest.json
+/verification/runs/
+
+# Curated historical evidence is intentionally versioned, including small logs.
+!/verification/history/**/*.log

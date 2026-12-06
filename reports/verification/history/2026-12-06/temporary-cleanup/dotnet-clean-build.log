@@ -1,0 +1,23 @@
+  Determining projects to restore...
+  Restored E:\PhotoArchive\tests\PhotoArchive.Gui.Tests\PhotoArchive.Gui.Tests.csproj (in 684 ms).
+  Restored E:\PhotoArchive\tests\PhotoArchive.Core.Tests\PhotoArchive.Core.Tests.csproj (in 684 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.App\PhotoArchive.App.csproj (in 684 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.Cli\PhotoArchive.Cli.csproj (in 684 ms).
+  Restored E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\PhotoArchive.IntegrationTests.csproj (in 684 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.Infrastructure\PhotoArchive.Infrastructure.csproj (in 694 ms).
+  Restored E:\PhotoArchive\tests\PhotoArchive.App.Tests\PhotoArchive.App.Tests.csproj (in 684 ms).
+  1 of 8 projects are up-to-date for restore.
+  PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Debug\net10.0\PhotoArchive.Core.dll
+  PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Debug\net10.0\PhotoArchive.Infrastructure.dll
+  PhotoArchive.App -> E:\PhotoArchive\src\PhotoArchive.App\bin\Debug\net10.0\PhotoArchive.App.dll
+  PhotoArchive.Cli -> E:\PhotoArchive\src\PhotoArchive.Cli\bin\Debug\net10.0\PhotoArchive.Cli.dll
+  PhotoArchive.App.Tests -> E:\PhotoArchive\tests\PhotoArchive.App.Tests\bin\Debug\net10.0\PhotoArchive.App.Tests.dll
+  PhotoArchive.Core.Tests -> E:\PhotoArchive\tests\PhotoArchive.Core.Tests\bin\Debug\net10.0\PhotoArchive.Core.Tests.dll
+  PhotoArchive.Gui.Tests -> E:\PhotoArchive\tests\PhotoArchive.Gui.Tests\bin\Debug\net10.0\PhotoArchive.Gui.Tests.dll
+  PhotoArchive.IntegrationTests -> E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\bin\Debug\net10.0\PhotoArchive.IntegrationTests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:38.91

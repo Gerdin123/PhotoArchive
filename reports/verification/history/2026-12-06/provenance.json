@@ -1,0 +1,57 @@
+{
+  "retained_on": "2026-12-06",
+  "inspected_repository_base": "a63458d10c6487577d613372ca506051e1589bca",
+  "historical_tested_commit": null,
+  "note": "Historical output; source file timestamps are not guaranteed run timestamps. The inspected base is not proof of the historical tested commit.",
+  "files": [
+    {
+      "source": "obj/full-tests.log",
+      "preserved_as": "dotnet-tests.log",
+      "sha256": "45bf0ef7502224881ea32f230f843d0460e6320dfc6850c4d8f0246259eedb3b",
+      "bytes": 2675,
+      "source_last_write_utc": "2026-12-06T20:18:56.132046+00:00"
+    },
+    {
+      "source": "obj/rust-tests.log",
+      "preserved_as": "rust-tests.log",
+      "sha256": "b3bf64bc724570d901c6fbc346394235ed6ab9555fbf1ce45002bd4b2a9360f7",
+      "bytes": 1924,
+      "source_last_write_utc": "2026-12-06T20:11:08.295487+00:00"
+    },
+    {
+      "source": "obj/nuget-advisories.log",
+      "preserved_as": "nuget-advisories.log",
+      "sha256": "305b9e130d89e72ce9485de3ce4bb0bd01a7102b5c11489cd512ec8e08655076",
+      "bytes": 997,
+      "source_last_write_utc": "2026-12-06T20:06:33.579159+00:00"
+    },
+    {
+      "source": "obj/rust-advisories.json",
+      "preserved_as": "rust-advisories.json",
+      "sha256": "c75990b332510e3e95495360a619bc33613485fdb09c66043a1c3ba37a6db72e",
+      "bytes": 100,
+      "source_last_write_utc": "2026-12-06T20:11:34.839266+00:00"
+    },
+    {
+      "source": "obj/windows-publish.log",
+      "preserved_as": "windows-publish.log",
+      "sha256": "1739a0e60d310571e57f6090701e6fb10aaed5edb7314fe261959919b6510fa5",
+      "bytes": 1397,
+      "source_last_write_utc": "2026-12-06T20:16:57.060123+00:00"
+    },
+    {
+      "source": "obj/windows-smoke.log",
+      "preserved_as": "windows-smoke.log",
+      "sha256": "ddcd1b36f03f5a6b494213610b2ff114249f99348a8f072ecd0d22e1407a65a4",
+      "bytes": 3474,
+      "source_last_write_utc": "2026-12-06T20:17:16.878725+00:00"
+    },
+    {
+      "source": "obj/verification/agent-workflow/document-checks.json",
+      "preserved_as": "agent-workflow-document-checks.json",
+      "sha256": "7343c43da2c96848c17541b23229408b98f409a35761f96adc0ea4e74c152c42",
+      "bytes": 341,
+      "source_last_write_utc": "2026-12-06T20:41:37.974408+00:00"
+    }
+  ]
+}
