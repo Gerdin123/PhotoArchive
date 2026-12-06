@@ -316,5 +316,15 @@
   "Settings were recovered from the last valid backup.": "Inställningarna återställdes från den senaste giltiga säkerhetskopian.",
   "Settings could not be recovered. Defaults are being used.": "Inställningarna kunde inte återställas. Standardvärden används.",
   "Settings were saved, but their backup could not be updated.": "Inställningarna sparades, men säkerhetskopian kunde inte uppdateras.",
-  "Recovery details could not be written to a log.": "Information om återställningen kunde inte skrivas till en logg."
+  "Recovery details could not be written to a log.": "Information om återställningen kunde inte skrivas till en logg.",
+  "Write XMP sidecar": "Skriv XMP-sidofil",
+  "Cancel": "Avbryt",
+  "Embed EXIF/XMP in JPEG...": "Bädda in EXIF/XMP i JPEG...",
+  "Write-back uses saved metadata and requires a managed image copy. Originals stay unchanged.": "Skrivning använder sparade metadata och kräver en hanterad bildkopia. Originalen lämnas oförändrade.",
+  "Write saved title, date, and tags into this managed JPEG? A verified backup will be kept before replacing the copy.": "Skriv sparad titel, datum och taggar i denna hanterade JPEG? En verifierad säkerhetskopia sparas innan kopian ersätts.",
+  "Confirm embedded write": "Bekräfta inbäddning",
+  "EXIF and XMP written to the managed JPEG. A verified backup was retained.": "EXIF och XMP har skrivits till den hanterade JPEG-filen. En verifierad säkerhetskopia har sparats.",
+  "Saved metadata written to an XMP sidecar.": "Sparade metadata har skrivits till en XMP-sidofil.",
+  "Metadata write-back is already running.": "Skrivning av metadata pågår redan.",
+  "Metadata could not be written. Review the operation log; backups were retained.": "Metadata kunde inte skrivas. Granska åtgärdsloggen; säkerhetskopior har sparats."
 }

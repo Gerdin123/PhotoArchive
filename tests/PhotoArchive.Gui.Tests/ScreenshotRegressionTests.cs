@@ -29,6 +29,7 @@ public sealed class ScreenshotRegressionTests
     [InlineData("home-narrow", 720, 1100)]
     [InlineData("edit-wide", 1280, 820)]
     [InlineData("edit-narrow", 720, 820)]
+    [InlineData("edit-confirmation", 1280, 1000)]
     [InlineData("video-poster", 720, 520)]
     [InlineData("video-playing", 720, 520)]
     public async Task Windows_views_match_reviewed_screenshots(string scenario, int width, int height)
@@ -217,7 +218,12 @@ public sealed class ScreenshotRegressionTests
             }
             if (scenario.StartsWith("video-", StringComparison.Ordinal)) return CreateVideo();
             archive = await EditRedesignTests.EditFixture.CreateAsync(localClock: true);
-            if (scenario.StartsWith("edit-", StringComparison.Ordinal)) return (await archive.OpenAsync()).Page;
+            if (scenario.StartsWith("edit-", StringComparison.Ordinal))
+            {
+                var (page, editModel) = await archive.OpenAsync();
+                if (scenario == "edit-confirmation") editModel.RequestEmbeddedWriteCommand.Execute(null);
+                return page;
+            }
             await archive.Repository.AddTagAsync(archive.PhotoId, "Family", TagType.Person);
             await using (var context = PhotoArchiveDbContextFactory.Create(archive.DatabasePath))
             {

@@ -19,6 +19,8 @@ public sealed class EditPageViewModel : ObservableViewModel
     private bool isMetadataExpanded = true;
     private bool isRelatedExpanded = true;
     private string feedback = string.Empty;
+    private bool isEmbeddedWriteConfirmationVisible;
+    private bool isMetadataWriteBusy;
     private ReviewPreviewState previewState = ReviewPreviewState.Placeholder("No preview", string.Empty);
 
     public EditPageViewModel(
@@ -37,6 +39,17 @@ public sealed class EditPageViewModel : ObservableViewModel
         SaveDateCommand = new AsyncRelayCommand(_ => CorrectDateWithStatusAsync());
         AddTagCommand = new AsyncRelayCommand(_ => AddTagWithStatusAsync());
         WriteImageMetadataCommand = new AsyncRelayCommand(_ => WriteImageMetadataWithStatusAsync());
+        RequestEmbeddedWriteCommand = new RelayCommand(_ =>
+        {
+            if (CanWriteEmbeddedMetadata) IsEmbeddedWriteConfirmationVisible = true;
+        });
+        CancelEmbeddedWriteCommand = new RelayCommand(_ => IsEmbeddedWriteConfirmationVisible = false);
+        ConfirmEmbeddedWriteCommand = new AsyncRelayCommand(async _ =>
+        {
+            if (!IsEmbeddedWriteConfirmationVisible || !CanWriteEmbeddedMetadata) return;
+            IsEmbeddedWriteConfirmationVisible = false;
+            ReportFeedback(await WriteMetadataAsync(embedded: true));
+        });
         MarkDuplicateCommand = new AsyncRelayCommand(_ => MarkDuplicateWithStatusAsync());
         SoftDeleteCommand = new AsyncRelayCommand(_ => SoftDeleteWithStatusAsync());
         ToggleMetadataCommand = new RelayCommand(_ =>
@@ -61,6 +74,17 @@ public sealed class EditPageViewModel : ObservableViewModel
     public ICommand SaveDateCommand { get; }
     public ICommand AddTagCommand { get; }
     public ICommand WriteImageMetadataCommand { get; }
+    public ICommand RequestEmbeddedWriteCommand { get; }
+    public ICommand CancelEmbeddedWriteCommand { get; }
+    public ICommand ConfirmEmbeddedWriteCommand { get; }
+    public bool CanWriteMetadata => !isMetadataWriteBusy && Photo is { MediaKind: MediaKind.SupportedImage, CurrentPath: { } path } photo
+        && photo.Status != ArchiveFileStatus.Deleted && !string.Equals(path, photo.OriginalPath, StringComparison.OrdinalIgnoreCase);
+    public bool CanWriteEmbeddedMetadata => CanWriteMetadata && new[] { ".jpg", ".jpeg" }.Contains(Path.GetExtension(Photo!.CurrentPath), StringComparer.OrdinalIgnoreCase);
+    public bool IsEmbeddedWriteConfirmationVisible
+    {
+        get => isEmbeddedWriteConfirmationVisible;
+        private set => SetProperty(ref isEmbeddedWriteConfirmationVisible, value);
+    }
     public ICommand MarkDuplicateCommand { get; }
     public ICommand SoftDeleteCommand { get; }
     public ICommand ToggleMetadataCommand { get; }
@@ -183,20 +207,30 @@ public sealed class EditPageViewModel : ObservableViewModel
         return "Tag removed.";
     }
 
-    public async Task<string> WriteImageMetadataAsync()
+    public Task<string> WriteImageMetadataAsync() => WriteMetadataAsync(embedded: false);
+
+    private async Task<string> WriteMetadataAsync(bool embedded)
     {
+        if (isMetadataWriteBusy) return "Metadata write-back is already running.";
+        isMetadataWriteBusy = true;
+        OnPropertyChanged(nameof(CanWriteMetadata));
+        OnPropertyChanged(nameof(CanWriteEmbeddedMetadata));
         try
         {
-            await repository.WriteImageMetadataAsync(photoId);
-            return "Title and tags written to image.";
+            if (embedded) await repository.WriteEmbeddedImageMetadataAsync(photoId, confirmed: true);
+            else await repository.WriteImageMetadataAsync(photoId);
+            return embedded ? "EXIF and XMP written to the managed JPEG. A verified backup was retained." : "Saved metadata written to an XMP sidecar.";
         }
-        catch (NotSupportedException ex)
+        catch (Exception exception) when (exception is IOException or InvalidDataException or UnauthorizedAccessException or InvalidOperationException
+            or NotSupportedException or TimeoutException or System.Xml.XmlException or System.ComponentModel.Win32Exception or Microsoft.EntityFrameworkCore.DbUpdateException)
         {
-            return ex.Message;
+            return "Metadata could not be written. Review the operation log; backups were retained.";
         }
-        catch (InvalidOperationException ex)
+        finally
         {
-            return ex.Message;
+            isMetadataWriteBusy = false;
+            OnPropertyChanged(nameof(CanWriteMetadata));
+            OnPropertyChanged(nameof(CanWriteEmbeddedMetadata));
         }
     }
 
@@ -278,6 +312,9 @@ public sealed class EditPageViewModel : ObservableViewModel
         OnPropertyChanged(nameof(MetadataRows));
         OnPropertyChanged(nameof(Details));
         OnPropertyChanged(nameof(Photo));
+        IsEmbeddedWriteConfirmationVisible = false;
+        OnPropertyChanged(nameof(CanWriteMetadata));
+        OnPropertyChanged(nameof(CanWriteEmbeddedMetadata));
         OnPropertyChanged(nameof(DisplayTakenDate));
         OnPropertyChanged(nameof(CameraText));
         OnPropertyChanged(nameof(DimensionsText));

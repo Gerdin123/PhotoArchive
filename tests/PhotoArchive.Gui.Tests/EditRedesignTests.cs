@@ -17,6 +17,37 @@ namespace PhotoArchive.IntegrationTests;
 [Collection("Avalonia GUI")]
 public sealed class EditRedesignTests
 {
+    [AvaloniaFact]
+    public async Task Embedded_JPEG_write_needs_confirmation_and_cancel_leaves_files_untouched()
+    {
+        using var fixture = await EditFixture.CreateAsync();
+        var (page, model) = await fixture.OpenAsync();
+        var window = new Window { Width = 1280, Height = 920, Content = page };
+        var before = await File.ReadAllBytesAsync(model.Photo!.CurrentPath!);
+        try
+        {
+            window.Show();
+            Assert.True(model.CanWriteEmbeddedMetadata);
+            model.ConfirmEmbeddedWriteCommand.Execute(null); // Cannot bypass the request stage.
+            Assert.False(model.IsEmbeddedWriteConfirmationVisible);
+            Click(FindButton(page, "Embed EXIF/XMP in JPEG..."));
+            Assert.True(model.IsEmbeddedWriteConfirmationVisible);
+            Assert.Equal(before, await File.ReadAllBytesAsync(model.Photo.CurrentPath!));
+            Click(FindButton(page, "Cancel"));
+            Assert.False(model.IsEmbeddedWriteConfirmationVisible);
+            await using (var context = PhotoArchiveDbContextFactory.Create(fixture.DatabasePath))
+                Assert.Empty(await context.OperationLogs.Where(log => log.OperationType == "EmbeddedMetadataWrite").ToListAsync());
+            Click(FindButton(page, "Embed EXIF/XMP in JPEG..."));
+            Click(FindButton(page, "Confirm embedded write"));
+            await WaitForAsync(() => model.Feedback == "EXIF and XMP written to the managed JPEG. A verified backup was retained.");
+            Assert.False(model.IsEmbeddedWriteConfirmationVisible);
+            Assert.Equal(before, await File.ReadAllBytesAsync(fixture.OriginalPath));
+            Assert.NotEqual(before, await File.ReadAllBytesAsync(model.Photo.CurrentPath!));
+            Assert.True(model.CanWriteEmbeddedMetadata);
+        }
+        finally { window.Close(); }
+    }
+
     [AvaloniaTheory]
     [InlineData(720)]
     [InlineData(960)]
@@ -132,8 +163,8 @@ public sealed class EditRedesignTests
             Assert.Equal(string.Empty, model.TagNameText);
 
             // Existing explicit write action is exercised only against the managed fixture copy.
-            Click(FindButton(page, "Write title and tags to image"));
-            await WaitForAsync(() => model.Feedback == "Title and tags written to image.");
+            Click(FindButton(page, "Write XMP sidecar"));
+            await WaitForAsync(() => model.Feedback == "Saved metadata written to an XMP sidecar.");
             Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(fixture.OriginalPath)));
             var remove = page.GetLogicalDescendants().OfType<Button>().Single(button => button.DataContext is TagRowItem);
             Click(remove);

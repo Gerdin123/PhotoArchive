@@ -76,10 +76,20 @@
                     </ComboBox>
                     <Button Content="{loc:Loc Text='Add Tag'}" Command="{Binding AddTagCommand}" Margin="0,0,0,6" />
                   </WrapPanel>
-                  <Button Content="{loc:Loc Text='Write title and tags to image'}" Classes="primary" Command="{Binding WriteImageMetadataCommand}" HorizontalAlignment="Stretch">
+                  <Button Content="{loc:Loc Text='Write XMP sidecar'}" Classes="primary" Command="{Binding WriteImageMetadataCommand}" IsEnabled="{Binding CanWriteMetadata}" HorizontalAlignment="Stretch">
                     <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Brush.OnAccent}" /></DataTemplate></Button.ContentTemplate>
                   </Button>
-                  <TextBlock Text="{loc:Loc Text='Metadata write-back is a separate action.'}" Classes="secondary" TextWrapping="Wrap" />
+                  <Button Content="{loc:Loc Text='Embed EXIF/XMP in JPEG...'}" Command="{Binding RequestEmbeddedWriteCommand}" IsEnabled="{Binding CanWriteEmbeddedMetadata}" />
+                  <TextBlock Text="{loc:Loc Text='Write-back uses saved metadata and requires a managed image copy. Originals stay unchanged.'}" Classes="secondary" TextWrapping="Wrap" />
+                  <Border Classes="card" IsVisible="{Binding IsEmbeddedWriteConfirmationVisible}">
+                    <StackPanel Spacing="8">
+                      <TextBlock Text="{loc:Loc Text='Write saved title, date, and tags into this managed JPEG? A verified backup will be kept before replacing the copy.'}" TextWrapping="Wrap" />
+                      <WrapPanel>
+                        <Button Content="{loc:Loc Text='Confirm embedded write'}" Command="{Binding ConfirmEmbeddedWriteCommand}" IsEnabled="{Binding CanWriteEmbeddedMetadata}" Margin="0,0,6,6" />
+                        <Button Content="{loc:Loc Text='Cancel'}" Command="{Binding CancelEmbeddedWriteCommand}" />
+                      </WrapPanel>
+                    </StackPanel>
+                  </Border>
                 </StackPanel>
                 <StackPanel Classes="editSection" Spacing="8">
                   <TextBlock Text="{loc:Loc Text='Duplicate Group'}" Classes="label" />

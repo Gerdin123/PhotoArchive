@@ -1,14 +1,16 @@
 using System.Security;
 using System.Text;
+using System.Xml;
+using System.Xml.Linq;
 using PhotoArchive.Core.Preprocessing;
 
 namespace PhotoArchive.Infrastructure.Metadata;
 
-public sealed class XmpSidecarMetadataWriter : IMetadataWriter
+public sealed class XmpSidecarMetadataWriter(bool requireTakenDate = true, bool overwrite = true, string? existingSidecarPath = null) : IMetadataWriter
 {
     public async Task WriteAsync(MetadataWriteRequest request, CancellationToken cancellationToken = default)
     {
-        if (request.TakenDate is null)
+        if (requireTakenDate && request.TakenDate is null)
         {
             throw new InvalidOperationException("Taken date is required for metadata write-back.");
         }
@@ -20,8 +22,13 @@ public sealed class XmpSidecarMetadataWriter : IMetadataWriter
             Directory.CreateDirectory(directory);
         }
 
-        var timestamp = request.TakenDate.Value.ToString("yyyy-MM-ddTHH:mm:sszzz");
+        var timestamp = request.TakenDate?.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture);
         var escapedTimestamp = SecurityElement.Escape(timestamp);
+        var dateXml = request.TakenDate is null ? string.Empty : $$"""
+                  <exif:DateTimeOriginal>{{escapedTimestamp}}</exif:DateTimeOriginal>
+                  <xmp:CreateDate>{{escapedTimestamp}}</xmp:CreateDate>
+                  <xmp:MetadataDate>{{escapedTimestamp}}</xmp:MetadataDate>
+            """;
         var titleXml = string.IsNullOrWhiteSpace(request.Title)
             ? string.Empty
             : $$"""
@@ -53,9 +60,7 @@ public sealed class XmpSidecarMetadataWriter : IMetadataWriter
                     xmlns:exif="http://ns.adobe.com/exif/1.0/"
                     xmlns:dc="http://purl.org/dc/elements/1.1/"
                     xmlns:xmp="http://ns.adobe.com/xap/1.0/">
-                  <exif:DateTimeOriginal>{{escapedTimestamp}}</exif:DateTimeOriginal>
-                  <xmp:CreateDate>{{escapedTimestamp}}</xmp:CreateDate>
-                  <xmp:MetadataDate>{{escapedTimestamp}}</xmp:MetadataDate>
+            {{dateXml}}
             {{titleXml}}
             {{subjectXml}}
                 </rdf:Description>
@@ -63,11 +68,39 @@ public sealed class XmpSidecarMetadataWriter : IMetadataWriter
             </x:xmpmeta>
             """;
 
-        await File.WriteAllTextAsync(sidecarPath, content, Encoding.UTF8, cancellationToken);
+        if (existingSidecarPath is not null) content = MergeExisting(existingSidecarPath, content, request.TakenDate is not null);
+        await using var output = new FileStream(sidecarPath, overwrite ? FileMode.Create : FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        var bytes = Encoding.UTF8.GetBytes(content);
+        await output.WriteAsync(bytes, cancellationToken);
+        output.Flush(flushToDisk: true);
     }
 
     public static string GetSidecarPath(string filePath)
     {
         return Path.ChangeExtension(filePath, ".xmp");
+    }
+
+    private static string MergeExisting(string path, string content, bool writesDate)
+    {
+        using var reader = XmlReader.Create(path, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null, MaxCharactersInDocument = 4 * 1024 * 1024 });
+        var existing = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        XNamespace rdf = "http://www.w3.org/1999/02/22-rdf-syntax-ns#";
+        XNamespace dc = "http://purl.org/dc/elements/1.1/";
+        XNamespace exif = "http://ns.adobe.com/exif/1.0/";
+        XNamespace xmp = "http://ns.adobe.com/xap/1.0/";
+        var graph = existing.Descendants(rdf + "RDF").SingleOrDefault()
+            ?? throw new InvalidDataException("Existing sidecar is not a supported XMP document.");
+        var descriptions = graph.Elements(rdf + "Description").Where(element => string.IsNullOrEmpty((string?)element.Attribute(rdf + "about"))).ToList();
+        HashSet<XName> fields = [dc + "title", dc + "subject"];
+        if (writesDate) fields.UnionWith([exif + "DateTimeOriginal", xmp + "CreateDate", xmp + "MetadataDate"]);
+        foreach (var description in descriptions)
+        {
+            description.Attributes().Where(attribute => fields.Contains(attribute.Name)).Remove();
+            description.Elements().Where(element => fields.Contains(element.Name)).Remove();
+        }
+        var target = descriptions.FirstOrDefault();
+        if (target is null) { target = new XElement(rdf + "Description", new XAttribute(rdf + "about", string.Empty)); graph.Add(target); }
+        target.Add(XDocument.Parse(content).Descendants(rdf + "Description").Single().Elements().Select(element => new XElement(element)));
+        return existing.ToString(SaveOptions.DisableFormatting);
     }
 }

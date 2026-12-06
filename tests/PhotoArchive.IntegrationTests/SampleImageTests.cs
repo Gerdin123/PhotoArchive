@@ -44,7 +44,7 @@ public sealed class SampleImageTests
     }
 
     [Fact]
-    public async Task Application_can_write_title_and_tags_to_sample_jpeg()
+    public async Task Application_defaults_to_a_sidecar_for_title_and_tags()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-sample-write-{Guid.NewGuid():N}");
         var databasePath = Path.Combine(root, "photoarchive.db");
@@ -62,7 +62,7 @@ public sealed class SampleImageTests
                 dbContext.ArchiveFiles.Add(new ArchiveFile
                 {
                     Id = fileId,
-                    OriginalPath = imagePath,
+                    OriginalPath = sourcePath,
                     CurrentPath = imagePath,
                     OriginalFileName = Path.GetFileName(imagePath),
                     Extension = ".jpg",
@@ -86,15 +86,13 @@ public sealed class SampleImageTests
             await repository.AddTagAsync(fileId, "Holiday", TagType.Event);
             await repository.WriteImageMetadataAsync(fileId);
 
-            var bytes = await File.ReadAllBytesAsync(imagePath);
-            var text = Encoding.UTF8.GetString(bytes);
-            Assert.Contains("http://ns.adobe.com/xap/1.0/", text);
+            Assert.Equal(await File.ReadAllBytesAsync(sourcePath), await File.ReadAllBytesAsync(imagePath));
+            var text = await File.ReadAllTextAsync(XmpSidecarMetadataWriter.GetSidecarPath(imagePath));
             Assert.Contains("<rdf:li xml:lang=\"x-default\">New Year Sample</rdf:li>", text);
             Assert.Contains("<rdf:li>Family</rdf:li>", text);
             Assert.Contains("<rdf:li>Holiday</rdf:li>", text);
-            Assert.False(File.Exists(XmpSidecarMetadataWriter.GetSidecarPath(imagePath)));
             await using var verification = PhotoArchiveDbContextFactory.Create(databasePath);
-            Assert.Equal(1, await verification.OperationLogs.CountAsync(log => log.OperationType == "EmbeddedMetadataWrite" && log.Result == "Written"));
+            Assert.Equal(1, await verification.OperationLogs.CountAsync(log => log.OperationType == "XmpSidecarMetadataWrite" && log.Result == "Written"));
         }
         finally
         {
@@ -117,7 +115,7 @@ public sealed class SampleImageTests
         try
         {
             var exception = await Assert.ThrowsAsync<NotSupportedException>(() =>
-                new EmbeddedXmpMetadataWriter().WriteAsync(new MetadataWriteRequest(
+                new ExifToolJpegMetadataWriter().WriteAsync(new MetadataWriteRequest(
                     imagePath,
                     TakenDate: null,
                     PreferSidecar: false,

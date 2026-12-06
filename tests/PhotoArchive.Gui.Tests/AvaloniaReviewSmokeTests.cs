@@ -226,7 +226,7 @@ public sealed class AvaloniaReviewSmokeTests
             Assert.Contains(GetListBoxes(editPage), listBox => listBox.Height == 180);
             Assert.Contains(GetListBoxes(editPage), listBox => listBox.Height == 240);
             Assert.Contains("Mark as duplicate of", GetTextBlocks(editPage).Select(textBlock => textBlock.Text));
-            Assert.Contains("Write title and tags to image", GetButtons(editPage).Select(button => button.Content));
+            Assert.Contains("Write XMP sidecar", GetButtons(editPage).Select(button => button.Content));
             Assert.NotEmpty(statuses);
             Assert.Null(selectedPhoto);
         }

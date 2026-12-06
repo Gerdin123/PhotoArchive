@@ -25,6 +25,7 @@ public sealed class PhotoReviewRepository
     {
         await using var dbContext = CreateDbContext();
         await dbContext.Database.MigrateAsync(cancellationToken);
+        await new ManagedMetadataWriteService(databasePath).RecoverPendingAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<TagOption>> GetTagOptionsAsync(CancellationToken cancellationToken = default)
@@ -322,42 +323,11 @@ public sealed class PhotoReviewRepository
         logger.Info(nameof(PhotoReviewRepository), $"Updated title for file '{archiveFileId}'.");
     }
 
-    public async Task WriteImageMetadataAsync(Guid archiveFileId, CancellationToken cancellationToken = default)
-    {
-        await using var dbContext = CreateDbContext();
-        var row = await (from file in dbContext.ArchiveFiles
-                         join metadata in dbContext.PhotoMetadata on file.Id equals metadata.ArchiveFileId into metadataJoin
-                         from metadata in metadataJoin.DefaultIfEmpty()
-                         where file.Id == archiveFileId
-                         select new { file, metadata })
-            .SingleOrDefaultAsync(cancellationToken)
-            ?? throw LogAndCreateInvalidOperation("Image was not found.", archiveFileId);
-        var targetPath = row.file.CurrentPath ?? row.file.OriginalPath;
-        var tags = await (from photoTag in dbContext.PhotoTags
-                          join tag in dbContext.Tags on photoTag.TagId equals tag.Id
-                          where photoTag.ArchiveFileId == archiveFileId
-                          orderby tag.Type, tag.Name
-                          select tag.Name)
-            .ToListAsync(cancellationToken);
+    public Task WriteImageMetadataAsync(Guid archiveFileId, CancellationToken cancellationToken = default) =>
+        new ManagedMetadataWriteService(databasePath).WriteAsync(archiveFileId, MetadataWriteMode.XmpSidecar, cancellationToken: cancellationToken);
 
-        await new EmbeddedXmpMetadataWriter().WriteAsync(
-            new MetadataWriteRequest(
-                targetPath,
-                row.metadata?.InferredTakenDate,
-                PreferSidecar: false,
-                Title: row.metadata?.Title,
-                Tags: tags),
-            cancellationToken);
-        dbContext.OperationLogs.Add(new OperationLog
-        {
-            OperationType = "EmbeddedMetadataWrite",
-            SourcePath = targetPath,
-            DestinationPath = targetPath,
-            Result = "Written"
-        });
-        await dbContext.SaveChangesAsync(cancellationToken);
-        logger.Info(nameof(PhotoReviewRepository), $"Wrote embedded metadata for file '{archiveFileId}'.");
-    }
+    public Task WriteEmbeddedImageMetadataAsync(Guid archiveFileId, bool confirmed, CancellationToken cancellationToken = default) =>
+        new ManagedMetadataWriteService(databasePath).WriteAsync(archiveFileId, MetadataWriteMode.EmbeddedJpeg, confirmed, cancellationToken);
 
     public async Task RemoveTagAsync(Guid archiveFileId, Guid tagId, CancellationToken cancellationToken = default)
     {
