@@ -8,7 +8,7 @@ name = "Rust-preprocessor"
 path = "src/main.rs"
 
 [dependencies]
-chrono = { version = "0.4", features = ["serde"] }
+time = { version = "0.3.55", features = ["serde", "local-offset", "parsing", "formatting", "macros"] }
 fs2 = "0.4"
 image = { version = "0.25", default-features = false, features = ["bmp", "gif", "jpeg", "png", "tiff", "webp"] }
 regex = "1"

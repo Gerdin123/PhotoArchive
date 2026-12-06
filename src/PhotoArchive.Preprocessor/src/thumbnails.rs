@@ -6,8 +6,8 @@ use std::fs::{self, OpenOptions};
 use std::io::{self, BufWriter, Write};
 use std::path::Path;
 
-pub fn generate(file: &mut FileRecord, output: &Path) {
-    match generate_thumbnail(file, output) {
+pub fn generate(file: &mut FileRecord, output: &Path, image_decoder: Option<&Path>) {
+    match generate_thumbnail(file, output, image_decoder) {
         Ok(()) => file.thumbnail_status = Some(ThumbnailStatus::Generated),
         Err(error) => {
             file.thumbnail_status = Some(ThumbnailStatus::Failed);
@@ -19,11 +19,18 @@ pub fn generate(file: &mut FileRecord, output: &Path) {
 fn generate_thumbnail(
     file: &mut FileRecord,
     output: &Path,
+    image_decoder: Option<&Path>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let (thumbnail, width, height) = if file.media_kind == MediaKind::SupportedVideo {
         (video_poster(), 480, 270)
     } else {
-        decode_image(&file.planned_destination)?
+        decode_image(&file.planned_destination).or_else(|primary_error| {
+            crate::decoder::decode(&file.planned_destination, image_decoder).map_err(|error| {
+                io::Error::other(format!(
+                    "Image decoder: {primary_error}; bounded decoder: {error}"
+                ))
+            })
+        })?
     };
     let directory = output.join("Thumbnails");
     let destination = directory.join(format!("{}.jpg", file.sha256_hash));

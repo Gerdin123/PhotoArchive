@@ -1,10 +1,10 @@
 use crate::analysis::{self, AnalyzedFile, is_link, metadata_score, path_key};
 use crate::manifest::{ExecutionResult, FileRecord, Manifest, MediaKind};
-use chrono::Datelike;
 use std::collections::{HashMap, HashSet};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, BufWriter, Write};
 use std::path::{Path, PathBuf};
+use time::macros::format_description;
 
 pub fn plan(files: Vec<AnalyzedFile>, output: &Path) -> Vec<FileRecord> {
     let mut canonical = HashMap::new();
@@ -34,7 +34,7 @@ pub fn plan(files: Vec<AnalyzedFile>, output: &Path) -> Vec<FileRecord> {
     let mut counts = HashMap::new();
     let mut sequences = HashMap::new();
     for index in dated {
-        let day = files[index].date.expect("dated media").date_naive();
+        let day = files[index].date.expect("dated media").date();
         let count = counts.entry(day).or_insert(0);
         *count += 1;
         sequences.insert(index, *count);
@@ -123,7 +123,8 @@ fn destination(
         match (file.date, sequence) {
             (Some(date), Some(sequence)) => path.join(format!(
                 "{} - {sequence}.{extension}",
-                date.format("%Y%m%d")
+                date.format(format_description!("[year][month][day]"))
+                    .expect("valid date format")
             )),
             _ => path.join(format!("UnknownDate - {}.{extension}", &file.hash[..12])),
         }

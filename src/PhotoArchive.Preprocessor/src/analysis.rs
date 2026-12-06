@@ -1,5 +1,4 @@
 use crate::manifest::{Confidence, DateEvidence, EvidenceDate, MediaKind};
-use chrono::{DateTime, Datelike, FixedOffset, Local, NaiveDate, NaiveDateTime, TimeZone, Utc};
 use regex::Regex;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -8,6 +7,10 @@ use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::sync::LazyLock;
+use time::{
+    Date, Duration, Month, OffsetDateTime, PrimitiveDateTime, UtcOffset,
+    format_description::well_known::Rfc3339, macros::format_description,
+};
 
 static FILENAME_DATE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"(19[0-9]{2}|20[0-9]{2})[-_ ]?(0[1-9]|1[0-2])[-_ ]?(0[1-9]|[12][0-9]|3[01])")
@@ -146,14 +149,8 @@ pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
             .unwrap_or_default()
             .to_string_lossy()
             .into_owned(),
-        file_created_date: metadata
-            .created()
-            .ok()
-            .map(|time| DateTime::<Utc>::from(time).fixed_offset()),
-        file_modified_date: metadata
-            .modified()
-            .ok()
-            .map(|time| DateTime::<Utc>::from(time).fixed_offset()),
+        file_created_date: metadata.created().ok().map(OffsetDateTime::from),
+        file_modified_date: metadata.modified().ok().map(OffsetDateTime::from),
         ..DateEvidence::default()
     };
     enrich_with_exiftool(&path, &mut evidence);
@@ -230,27 +227,50 @@ fn json_dimension(value: &Value) -> Option<u32> {
 }
 
 fn parse_metadata_date(text: &str) -> EvidenceDate {
-    if let Ok(date) = DateTime::parse_from_rfc3339(text) {
+    if let Ok(date) = OffsetDateTime::parse(text, &Rfc3339) {
         return Some(date);
     }
-    for format in ["%Y:%m:%d %H:%M:%S%:z", "%Y:%m:%d %H:%M:%S%z"] {
-        if let Ok(date) = DateTime::parse_from_str(text, format) {
+    for format in [
+        format_description!(
+            "[year]:[month]:[day] [hour]:[minute]:[second][offset_hour sign:mandatory]:[offset_minute]"
+        ),
+        format_description!(
+            "[year]:[month]:[day] [hour]:[minute]:[second][offset_hour sign:mandatory][offset_minute]"
+        ),
+    ] {
+        if let Ok(date) = OffsetDateTime::parse(text, format) {
             return Some(date);
         }
     }
-    for format in ["%Y:%m:%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"] {
-        if let Ok(date) = NaiveDateTime::parse_from_str(text, format) {
+    for format in [
+        format_description!("[year]:[month]:[day] [hour]:[minute]:[second]"),
+        format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]"),
+    ] {
+        if let Ok(date) = PrimitiveDateTime::parse(text, format) {
             return local_date(date);
         }
     }
     None
 }
 
-fn local_date(date: NaiveDateTime) -> EvidenceDate {
-    Local
-        .from_local_datetime(&date)
-        .latest()
-        .map(|time| time.fixed_offset())
+fn local_date(date: PrimitiveDateTime) -> EvidenceDate {
+    resolve_local_date(date, |instant| UtcOffset::local_offset_at(instant).ok())
+}
+
+fn resolve_local_date(
+    date: PrimitiveDateTime,
+    offset_at: impl Fn(OffsetDateTime) -> Option<UtcOffset>,
+) -> EvidenceDate {
+    // Sample both sides of any nearby offset transition, then validate each candidate
+    // against the OS. Preserve the previous policy: reject gaps and choose the later
+    // instant during an autumn overlap, without normalizing missing local times.
+    [-48, -24, 0, 24, 48]
+        .into_iter()
+        .filter_map(|hours| date.assume_utc().checked_add(Duration::hours(hours)))
+        .filter_map(&offset_at)
+        .map(|offset| date.assume_offset(offset))
+        .filter(|candidate| offset_at(*candidate) == Some(candidate.offset()))
+        .max()
 }
 
 fn infer(evidence: &DateEvidence) -> (EvidenceDate, Confidence, &'static str) {
@@ -297,15 +317,16 @@ fn filename_date(name: &str) -> EvidenceDate {
     if matches.next().is_some() {
         return None;
     }
-    let date = NaiveDate::from_ymd_opt(
+    let date = Date::from_calendar_date(
         found[1].parse().ok()?,
-        found[2].parse().ok()?,
+        Month::try_from(found[2].parse::<u8>().ok()?).ok()?,
         found[3].parse().ok()?,
-    )?;
-    local_date(date.and_hms_opt(0, 0, 0)?)
+    )
+    .ok()?;
+    local_date(date.midnight())
 }
 
-pub fn metadata_score(evidence: &DateEvidence, date: Option<DateTime<FixedOffset>>) -> u8 {
+pub fn metadata_score(evidence: &DateEvidence, date: EvidenceDate) -> u8 {
     u8::from(evidence.exif_date_time_original.is_some()) * 4
         + u8::from(evidence.exif_create_date.is_some()) * 3
         + u8::from(evidence.xmp_date_created.is_some()) * 2
@@ -336,6 +357,98 @@ mod tests {
         assert_eq!(date.unwrap().year(), 2007);
         assert_eq!(confidence, Confidence::High);
         assert_eq!(source, "EXIF:DateTimeOriginal");
+    }
+
+    #[test]
+    fn metadata_parsing_preserves_offset_precision_and_rejects_bad_dates() {
+        let expected = parse_metadata_date("2007-04-14T09:30:00+02:00").unwrap();
+        for value in ["2007:04:14 09:30:00+02:00", "2007:04:14 09:30:00+0200"] {
+            let actual = parse_metadata_date(value).unwrap();
+            assert_eq!(actual, expected);
+            assert_eq!(actual.offset(), expected.offset());
+        }
+        let precise = parse_metadata_date("2007-04-14T09:30:00.1234567-05:45").unwrap();
+        assert_eq!(precise.nanosecond(), 123456700);
+        assert_eq!(precise.offset().whole_seconds(), -(5 * 3600 + 45 * 60));
+        for value in [
+            "2021:02:29 00:00:00+0200",
+            "2020:13:01 00:00:00",
+            "not a date",
+            "",
+        ] {
+            assert!(parse_metadata_date(value).is_none());
+        }
+    }
+
+    #[test]
+    fn local_times_reject_dst_gaps_and_choose_the_later_overlap_on_both_sides_of_utc() {
+        for (spring, autumn, winter_hours, summer_hours, gap, overlap) in [
+            (
+                "2020-03-29T01:00:00Z",
+                "2020-10-25T01:00:00Z",
+                1,
+                2,
+                "2020-03-29T02:30:00",
+                "2020-10-25T02:30:00",
+            ),
+            (
+                "2020-03-08T07:00:00Z",
+                "2020-11-01T06:00:00Z",
+                -5,
+                -4,
+                "2020-03-08T02:30:00",
+                "2020-11-01T01:30:00",
+            ),
+        ] {
+            let spring = OffsetDateTime::parse(spring, &Rfc3339).unwrap();
+            let autumn = OffsetDateTime::parse(autumn, &Rfc3339).unwrap();
+            let winter = UtcOffset::from_hms(winter_hours, 0, 0).unwrap();
+            let summer = UtcOffset::from_hms(summer_hours, 0, 0).unwrap();
+            let offset_at = |instant| {
+                Some(if instant >= spring && instant < autumn {
+                    summer
+                } else {
+                    winter
+                })
+            };
+            let format = format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]");
+            assert!(
+                resolve_local_date(PrimitiveDateTime::parse(gap, format).unwrap(), offset_at)
+                    .is_none()
+            );
+            let overlap = PrimitiveDateTime::parse(overlap, format).unwrap();
+            let resolved = resolve_local_date(overlap, offset_at).unwrap();
+            assert_eq!(resolved, overlap.assume_offset(winter));
+            assert_eq!(resolved.offset(), winter);
+            assert!(resolve_local_date(overlap, |_| None).is_none());
+        }
+    }
+
+    #[test]
+    fn manifest_dates_remain_rfc3339_strings_with_optional_legacy_fields() {
+        for text in [
+            "2007-04-14T09:30:00.1234567+02:00",
+            "1999-12-31T23:59:59-05:45",
+            "2020-01-01T00:00:00Z",
+        ] {
+            let date = parse_metadata_date(text).unwrap();
+            let evidence = DateEvidence {
+                exif_date_time_original: Some(date),
+                ..DateEvidence::default()
+            };
+            let json = serde_json::to_value(&evidence).unwrap();
+            assert_eq!(json["ExifDateTimeOriginal"], text);
+            assert!(json["ExifCreateDate"].is_null());
+            assert_eq!(
+                serde_json::from_value::<DateEvidence>(json).unwrap(),
+                evidence
+            );
+        }
+        let evidence: DateEvidence = serde_json::from_value(serde_json::json!({"OriginalFileName":"fixture.jpg","CameraMake":null,"CameraModel":null,"Width":null,"Height":null})).unwrap();
+        assert!(evidence.exif_date_time_original.is_none());
+        let early = parse_metadata_date("2007-04-14T11:00:00+05:00").unwrap();
+        let late = parse_metadata_date("2007-04-14T09:00:00Z").unwrap();
+        assert!(early < late); // Chronological sequence compares instants, not local clock text.
     }
 
     #[test]

@@ -167,3 +167,36 @@ fn refuses_a_destination_collision_and_preserves_existing_bytes() {
     assert!(String::from_utf8_lossy(&result.stderr).contains("Destination already exists"));
     assert_eq!(fs::read(destination).unwrap(), b"existing");
 }
+
+#[test]
+fn missing_decoder_preserves_the_copy_and_records_a_thumbnail_failure() {
+    let fixture = Fixture::new();
+    let source = fixture.input.join("20070414-corrupt.heic");
+    fs::write(&source, b"corrupt HEIC fixture").unwrap();
+    let decoder = fixture.root.join("missing-decoder.exe");
+    let (result, preview) = fixture.run("preview", &[], None);
+    assert_success(result);
+    let (result, executed) = fixture.run(
+        "executed",
+        &["--execute", "--image-decoder", decoder.to_str().unwrap()],
+        Some(&preview),
+    );
+    assert_success(result);
+    let final_manifest = manifest(&executed);
+    assert_eq!(final_manifest["ExecutionCompleted"], true);
+    let file = &final_manifest["Files"][0];
+    assert_eq!(file["ExecutionResult"], "Copied");
+    assert_eq!(file["ThumbnailStatus"], "Failed");
+    assert!(file["ThumbnailPath"].is_null());
+    assert!(
+        file["ThumbnailError"]
+            .as_str()
+            .unwrap()
+            .contains("--image-decoder")
+    );
+    assert_eq!(fs::read(&source).unwrap(), b"corrupt HEIC fixture");
+    assert_eq!(
+        fs::read(file["PlannedDestination"].as_str().unwrap()).unwrap(),
+        b"corrupt HEIC fixture"
+    );
+}

@@ -1,17 +1,18 @@
 mod analysis;
 mod archive;
+mod decoder;
 mod manifest;
 mod thumbnails;
 
 use crate::manifest::{ExecutionResult, Manifest, ManifestSettings, SCHEMA_VERSION};
-use chrono::Utc;
 use std::env;
 use std::fs::File;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use time::{OffsetDateTime, macros::format_description};
 
-const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input]";
+const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input] [--image-decoder <PhotoArchive.App.exe>]";
 
 struct Options {
     input: PathBuf,
@@ -21,6 +22,7 @@ struct Options {
     preview_replacing_output: bool,
     manifest_path: Option<PathBuf>,
     approved_plan: Option<PathBuf>,
+    image_decoder: Option<PathBuf>,
 }
 
 fn main() -> ExitCode {
@@ -51,6 +53,7 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
     let mut output = None;
     let mut manifest_path = None;
     let mut approved_plan = None;
+    let mut image_decoder = None;
     let mut execute = false;
     let mut allow_output_inside_input = false;
     let mut preview_replacing_output = false;
@@ -64,6 +67,7 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
             "--output" => &mut output,
             "--manifest" => &mut manifest_path,
             "--approved-plan" => &mut approved_plan,
+            "--image-decoder" => &mut image_decoder,
             "--execute" if !execute => {
                 execute = true;
                 continue;
@@ -103,6 +107,7 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
         preview_replacing_output,
         manifest_path,
         approved_plan,
+        image_decoder,
     })
 }
 
@@ -125,11 +130,15 @@ fn run(options: Options) -> Result<bool, Box<dyn std::error::Error>> {
         .into());
     }
 
-    let run_timestamp = Utc::now();
+    let run_timestamp = OffsetDateTime::now_utc();
     let audit_directory = options.output.join("Manifests");
     let run_name = format!(
         "{}-{}",
-        run_timestamp.format("%Y%m%d-%H%M%S-%f"),
+        run_timestamp
+            .format(format_description!(
+                "[year][month][day]-[hour][minute][second]-[subsecond digits:9]"
+            ))
+            .expect("valid run timestamp format"),
         std::process::id()
     );
     let manifest_path = options
@@ -191,7 +200,7 @@ fn run(options: Options) -> Result<bool, Box<dyn std::error::Error>> {
     archive::write_log(&operation_log, &manifest)?;
     progress("Writing manifest", 1, 1, "Pre-copy manifest written.");
     if options.execute {
-        execute_plan(&mut manifest);
+        execute_plan(&mut manifest, options.image_decoder.as_deref());
         progress(
             "Writing final manifest",
             0,
@@ -253,7 +262,7 @@ fn validate_approval(path: &Path, manifest: &Manifest) -> Result<(), Box<dyn std
     Ok(())
 }
 
-fn execute_plan(manifest: &mut Manifest) {
+fn execute_plan(manifest: &mut Manifest, image_decoder: Option<&Path>) {
     let total = manifest.files.len();
     progress("Copying", 0, total, "Copying and verifying files.");
     for (index, file) in manifest.files.iter_mut().enumerate() {
@@ -279,7 +288,7 @@ fn execute_plan(manifest: &mut Manifest) {
         let count = media.len();
         progress("Thumbnails", 0, count, "Generating thumbnails.");
         for (index, file) in media.into_iter().enumerate() {
-            thumbnails::generate(file, &manifest.output_root);
+            thumbnails::generate(file, &manifest.output_root, image_decoder);
             progress(
                 "Thumbnails",
                 index + 1,
@@ -298,4 +307,30 @@ fn progress(phase: &str, processed: usize, total: usize, message: &str) {
 
 fn invalid(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message.into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn image_decoder_option_requires_one_path_and_is_available_to_dry_runs() {
+        let base = ["--input", "input", "--output", "output"];
+        for extra in [
+            vec!["--image-decoder"],
+            vec!["--image-decoder", "--execute"],
+            vec!["--image-decoder", "one.exe", "--image-decoder", "two.exe"],
+        ] {
+            assert!(parse(base.iter().copied().chain(extra).map(Into::into).collect()).is_err());
+        }
+        let parsed = parse(
+            base.into_iter()
+                .chain(["--image-decoder", "PhotoArchive.App.exe"])
+                .map(Into::into)
+                .collect(),
+        )
+        .unwrap();
+        assert!(parsed.image_decoder.unwrap().is_absolute());
+        assert!(!parsed.execute);
+    }
 }

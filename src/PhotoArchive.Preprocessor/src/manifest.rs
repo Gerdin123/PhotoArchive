@@ -1,9 +1,9 @@
-use chrono::{DateTime, FixedOffset, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
+use time::OffsetDateTime;
 
 pub const SCHEMA_VERSION: u32 = 1;
-pub type EvidenceDate = Option<DateTime<FixedOffset>>;
+pub type EvidenceDate = Option<OffsetDateTime>;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MediaKind {
@@ -39,10 +39,15 @@ pub enum Confidence {
 #[serde(rename_all = "PascalCase")]
 pub struct DateEvidence {
     pub original_file_name: String,
+    #[serde(default, with = "time::serde::rfc3339::option")]
     pub exif_date_time_original: EvidenceDate,
+    #[serde(default, with = "time::serde::rfc3339::option")]
     pub exif_create_date: EvidenceDate,
+    #[serde(default, with = "time::serde::rfc3339::option")]
     pub xmp_date_created: EvidenceDate,
+    #[serde(default, with = "time::serde::rfc3339::option")]
     pub file_created_date: EvidenceDate,
+    #[serde(default, with = "time::serde::rfc3339::option")]
     pub file_modified_date: EvidenceDate,
     pub camera_make: Option<String>,
     pub camera_model: Option<String>,
@@ -57,6 +62,7 @@ pub struct FileRecord {
     pub planned_destination: PathBuf,
     pub sha256_hash: String,
     pub media_kind: MediaKind,
+    #[serde(default, with = "time::serde::rfc3339::option")]
     pub inferred_date: EvidenceDate,
     pub date_confidence: Confidence,
     pub date_source: String,
@@ -85,7 +91,8 @@ pub struct ManifestSettings {
 #[serde(rename_all = "PascalCase")]
 pub struct Manifest {
     pub app_version: String,
-    pub run_timestamp_utc: DateTime<Utc>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub run_timestamp_utc: OffsetDateTime,
     pub input_root: PathBuf,
     pub output_root: PathBuf,
     pub settings: ManifestSettings,
