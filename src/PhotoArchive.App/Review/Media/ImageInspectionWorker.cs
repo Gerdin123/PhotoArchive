@@ -52,7 +52,7 @@ internal static class ImageInspectionWorker
 
             return 0;
         }
-        catch (Exception error) when (error is MagickException or IOException or UnauthorizedAccessException
+        catch (Exception error) when (error is MagickException or IOException or InvalidDataException or UnauthorizedAccessException
             or NotSupportedException or ArgumentException or OverflowException or JsonException)
         {
             Console.Error.WriteLine(error.GetType().Name + ": " + error.Message);

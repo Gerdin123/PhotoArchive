@@ -14,6 +14,11 @@ internal static class Program
             Environment.ExitCode = ImageInspectionWorker.Run();
             return;
         }
+        if (args is [ThumbnailDecodeWorker.Argument])
+        {
+            Environment.ExitCode = ThumbnailDecodeWorker.Run();
+            return;
+        }
 
         AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
             AppLog.Current.Error("AppDomain", "Unhandled exception.", eventArgs.ExceptionObject as Exception);
