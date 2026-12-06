@@ -33,7 +33,7 @@
       <CSharpPreprocessorPublish>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)CSharpCli</CSharpPreprocessorPublish>
     </PropertyGroup>
     <Exec Command="cargo build --release --locked --target x86_64-pc-windows-msvc --manifest-path &quot;$(RustPreprocessorProject)\Cargo.toml&quot;" />
-    <Exec Command="dotnet publish &quot;$(CSharpPreprocessorProject)&quot; -c $(Configuration) -r win-x64 --self-contained false -o &quot;$(CSharpPreprocessorPublish)&quot;" />
+    <Exec Command="dotnet publish &quot;$(CSharpPreprocessorProject)&quot; -c $(Configuration) -r win-x64 --self-contained $(SelfContained) -o &quot;$(CSharpPreprocessorPublish)&quot;" />
     <ItemGroup>
       <ResolvedFileToPublish Include="$(RustPreprocessorProject)\target\x86_64-pc-windows-msvc\release\Rust-preprocessor.exe">
         <RelativePath>Rust-preprocessor.exe</RelativePath>
