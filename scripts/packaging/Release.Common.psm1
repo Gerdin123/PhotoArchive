@@ -4,6 +4,11 @@ function Get-PhotoArchiveReleaseSettings {
     param([Parameter(Mandatory)][string]$RepositoryPath)
     [xml]$properties = Get-Content -LiteralPath (Join-Path $RepositoryPath 'eng/Version.props') -Raw
     $values = $properties.Project.PropertyGroup
+    $product = [string]$values.Product
+    $publisher = [string]$values.Company
+    if ([string]::IsNullOrWhiteSpace($product) -or [string]::IsNullOrWhiteSpace($publisher)) {
+        throw 'Product and Company must identify the release.'
+    }
     $version = [string]$values.Version
     if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$') {
         throw 'Release version must be SemVer without build metadata or path characters.'
@@ -22,7 +27,7 @@ function Get-PhotoArchiveReleaseSettings {
     if ($rustVersion -ne $version) { throw 'Cargo package version must match eng/Version.props.' }
     $tools = Get-Content -LiteralPath (Join-Path $RepositoryPath '.config/dotnet-tools.json') -Raw | ConvertFrom-Json
     if ($tools.tools.vpk.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Pin a stable, exact vpk tool version.' }
-    [pscustomobject]@{Version=$version; AssemblyVersion=$assembly; PackagingToolVersion=$tools.tools.vpk.version}
+    [pscustomobject]@{Version=$version; AssemblyVersion=$assembly; Product=$product; Publisher=$publisher; PackagingToolVersion=$tools.tools.vpk.version}
 }
 
 function Resolve-PhotoArchiveArtifactDirectory {

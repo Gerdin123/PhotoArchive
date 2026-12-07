@@ -10,6 +10,7 @@ Read this for Avalonia views, review interactions, full-resolution inspection, o
 - Put colors, spacing, typography, borders, corners, and state styles in shared resources. Prefer reusable `UserControl` components for cards, panels, tags, timelines, duplicate views, and unsupported rows.
 - Bind real state or explicit design-time constructors; no hardcoded runtime sample data. Navigation and responsive layout must preserve unsaved edits, filters, and media state without reusing controls across incompatible visual parents.
 - All visible strings, including validation, instructions, tooltips, and errors, come from the language store. Preserve live English/Swedish switching from setup/settings, persisted preference, supported-system-language selection, and English fallback. See [localization](localization.md).
+- Use the shared [product identity](product-identity.md) and icon. About opens modally without replacing the current archive page or saving/discarding edits.
 
 ## Setup and Home
 

@@ -1,0 +1,71 @@
+{
+  "task": "REL-03",
+  "date": "2026-12-07",
+  "source_base": "c7413ff6af40f16c03fbdf6f4fb3a8c7b836080d",
+  "source_dirty_during_validation": true,
+  "version": "1.0.0-beta.1",
+  "product": "PhotoArchive",
+  "publisher": "PhotoArchive",
+  "dotnet_tests": 523,
+  "additional_final_localization_tests": 1,
+  "warnings": 0,
+  "skipped_tests": 0,
+  "reuse": "The full .NET pass is reused for unchanged worker/media and About inputs. The later main-window title binding was rebuilt, checked for localization, and included in the final production smoke. Rust source and dependencies are unchanged from REL-02.",
+  "artifact_files": 1188,
+  "artifact_bytes": 289721944,
+  "icon_sha256": "17a84203d9ed086ca6be8791e0a1da1a36225ea22e2ca2ee1402b7e4435a5e27",
+  "icon_sizes": [
+    16,
+    20,
+    24,
+    32,
+    40,
+    48,
+    64,
+    128,
+    256
+  ],
+  "checks": [
+    "English/Swedish About screenshots reviewed and subsequently compared without update mode",
+    "About language switching and close preserve editor instance/unsaved title without database save",
+    "GUI PE subsystem plus RT_ICON/RT_GROUP_ICON/version resources in published executable",
+    "Icon regeneration from SVG produced identical SHA-256",
+    "Release metadata/publisher guards and existing traversal/junction/hash guards",
+    "Packaged Rust/C# CLI/in-process workflows, HEIF/binary worker pipe, bundled ExifTool export and MP4/AVI playback under System32-only PATH"
+  ],
+  "limitations": [
+    "Production candidate allowed dirty source; no official release or publication.",
+    "Installer, Start menu shortcuts and uninstall surfaces are created/verified in REL-05.",
+    "Clean-machine install/update/uninstall certification remains REL-08."
+  ],
+  "evidence": [
+    {
+      "path": "artifact-manifest.json",
+      "sha256": "cb74646a0496f5e7f13606d90573e5f72df8cd04ceb8010c1034d970f562d8a4"
+    },
+    {
+      "path": "dotnet-tests.log",
+      "sha256": "96af6c028fcc6d423576e5ad96168bbb0a59b980a6c93389523646e40ab08629"
+    },
+    {
+      "path": "icon-regeneration.log",
+      "sha256": "e38b23e92efda5f77904e35c359c4a068c46ed01ecd991826e715f1c477cd957"
+    },
+    {
+      "path": "localization-final.log",
+      "sha256": "4744321086a3bb60912f23c530b59bb6b0426ceae1841a72dc15bfe7a760a072"
+    },
+    {
+      "path": "pe-resources.json",
+      "sha256": "5d26a9d4724f9cb6ff6192ee9f7a2f4c75595edd4f70a9a4b6c3e1a271fef5d1"
+    },
+    {
+      "path": "production-publish.log",
+      "sha256": "8b8b98fcc54efff89db1202e5421d1422042398f158caf56bccdec389e0676a1"
+    },
+    {
+      "path": "release-contracts.log",
+      "sha256": "1102e084b964ef403784d0a32d4c093a6b768d785e70a0491ac8e519601fcc35"
+    }
+  ]
+}

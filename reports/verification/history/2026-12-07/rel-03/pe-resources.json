@@ -1,0 +1,6 @@
+{
+  "gui_subsystem": true,
+  "icon_resource": true,
+  "group_icon_resource": true,
+  "version_resource": true
+}

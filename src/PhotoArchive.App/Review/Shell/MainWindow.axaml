@@ -4,7 +4,8 @@
         xmlns:review="using:PhotoArchive.App.Review"
         x:Class="PhotoArchive.App.Review.MainWindow"
         x:CompileBindings="False"
-        Title="PhotoArchive"
+        Title="{Binding ProductName}"
+        Icon="/Assets/photoarchive.ico"
         Width="1280"
         Height="820"
         MinWidth="720"
@@ -35,6 +36,7 @@
               <StackPanel Width="240"
                           Spacing="10">
                 <loc:LanguagePicker DataContext="{Binding LanguageSettings}" />
+                <Button Content="{loc:Loc Text='About PhotoArchive'}" Command="{Binding ShowAboutCommand}" />
                 <StackPanel Spacing="5">
                   <TextBlock Text="{loc:Loc Text='Theme'}"
                              Classes="label" />

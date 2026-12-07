@@ -9,8 +9,14 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
-        if (args is ["--verify-workflows", var scratchDirectory])
+        if (args.Length > 0 && args[0] == "--verify-workflows")
         {
+            if (args is not [_, var scratchDirectory])
+            {
+                Console.Error.WriteLine("Usage: --verify-workflows <new-scratch-directory>");
+                Environment.ExitCode = 2;
+                return;
+            }
             Environment.ExitCode = ProductionWorkflowVerifier.RunAsync(scratchDirectory).GetAwaiter().GetResult();
             return;
         }

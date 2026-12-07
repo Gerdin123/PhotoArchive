@@ -1,6 +1,6 @@
 # Windows 1.0 release plan
 
-Recorded: 2026-12-06. Updated: 2026-12-07. Status: REL-01 and REL-02 complete; REL-03 is next; subsequent tasks are open. This is the next-work backlog requested after the workflow and temporary-file cleanup. Production-folder checks are not evidence that an end-user installer or updater is finished.
+Recorded: 2026-12-06. Updated: 2026-12-07. Status: REL-01 through REL-03 complete; REL-04 is next; subsequent tasks are open. This is the next-work backlog requested after the workflow and temporary-file cleanup. Production-folder checks are not evidence that an end-user installer or updater is finished.
 
 Keep task status and release-specific choices here. The [checkpoint](handoff-next-session.md) points to the next task; [approved decisions](approved-decisions.md) records established product behavior; [reports](../reports/README.md) holds verification evidence. Do not copy this backlog into `AGENTS.md` or append competing task lists elsewhere.
 
@@ -41,10 +41,12 @@ Completed 2026-12-07: the user-supplied official ExifTool 13.66 x64 ZIP matched 
 
 ### REL-03 — Product identity and desktop launch
 
-- [ ] Create an original icon master and multi-resolution Windows `.ico`; apply it to the application, windows, installer, shortcuts, and uninstall entry.
-- [ ] Add consistent product/publisher/version metadata and a localized About view. Make ordinary app launch a GUI experience without a console window; preserve decoder-worker arguments and redirected binary/stdout protocols.
+- [x] Create an original icon master and multi-resolution Windows `.ico`; apply it to the application and windows. Provide the same asset for installer, shortcut, and uninstall wiring in REL-05.
+- [x] Add consistent product/publisher/version metadata and a localized About view. Make ordinary app launch a GUI experience without a console window; preserve decoder-worker arguments and redirected binary/stdout protocols.
 
-Done when Explorer, Start menu, taskbar/window, installer, and About identify the same product and version, and hidden helper modes still pass their tests.
+Done when the executable/window and About share the original icon and release identity, the executable uses the Windows GUI subsystem, and hidden helper modes still pass their tests. Start menu, installer and uninstall surfaces are verified after REL-05 creates them.
+
+Completed 2026-12-07: [identity contract and icon regeneration](product-identity.md), original SVG/PNG/nine-size ICO, Windows GUI executable metadata, and a localized modal About view that preserves unsaved edits. Reviewed English/Swedish screenshots, all 523 .NET tests, release guards, and the production package's redirected worker/runtime/workflow checks passed. [Evidence](../reports/verification/history/2026-12-07/rel-03/summary.json) records the package and remaining installer-surface boundary.
 
 ### REL-04 — Installation and user-data boundaries
 

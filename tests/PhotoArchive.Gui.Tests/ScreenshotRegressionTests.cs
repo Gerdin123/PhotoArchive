@@ -20,6 +20,32 @@ namespace PhotoArchive.IntegrationTests;
 public sealed class ScreenshotRegressionTests
 {
     [AvaloniaTheory]
+    [InlineData("en")]
+    [InlineData("sv")]
+    public async Task About_matches_reviewed_screenshot(string language)
+    {
+        var store = PhotoArchive.App.Localization.LanguageStore.Current;
+        var previous = store.Language;
+        store.SetLanguage(language);
+        var window = new AboutWindow();
+        try
+        {
+            window.Show();
+            await Task.Delay(150);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream);
+            using var bitmap = SKBitmap.Decode(stream.ToArray());
+            Assert.NotNull(bitmap);
+            AssertScreenshot("about-" + language, bitmap);
+        }
+        finally { window.Close(); store.SetLanguage(previous); }
+    }
+
+    [AvaloniaTheory]
     [InlineData("setup-selection", 1280, 820)]
     [InlineData("setup-plan", 1280, 820)]
     [InlineData("setup-progress", 1280, 820)]

@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  Restored E:\PhotoArchive\src\PhotoArchive.Core\PhotoArchive.Core.csproj (in 79 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.App\PhotoArchive.App.csproj (in 240 ms).
+  Restored E:\PhotoArchive\src\PhotoArchive.Infrastructure\PhotoArchive.Infrastructure.csproj (in 251 ms).
+  1 of 4 projects are up-to-date for restore.
+  PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Debug\net10.0\PhotoArchive.Core.dll
+  PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Debug\net10.0\PhotoArchive.Infrastructure.dll
+  PhotoArchive.App -> E:\PhotoArchive\src\PhotoArchive.App\bin\Debug\net10.0\PhotoArchive.App.dll
+  PhotoArchive.App.Tests -> E:\PhotoArchive\tests\PhotoArchive.App.Tests\bin\Debug\net10.0\PhotoArchive.App.Tests.dll
+Test run for E:\PhotoArchive\tests\PhotoArchive.App.Tests\bin\Debug\net10.0\PhotoArchive.App.Tests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:     1, Skipped:     0, Total:     1, Duration: 187 ms - PhotoArchive.App.Tests.dll (net10.0)

@@ -39,7 +39,8 @@ try {
     }
     foreach ($name in @('PhotoArchive.App.dll','PhotoArchive.Cli.dll','PhotoArchive.Core.dll','PhotoArchive.Infrastructure.dll')) {
         $identity = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $destination $name))
-        if ($identity.ProductVersion.Split('+')[0] -ne $settings.Version -or $identity.FileVersion -ne $settings.AssemblyVersion) {
+        if ($identity.ProductVersion.Split('+')[0] -ne $settings.Version -or $identity.FileVersion -ne $settings.AssemblyVersion -or
+            $identity.ProductName -ne $settings.Product -or $identity.CompanyName -ne $settings.Publisher) {
             throw "Incorrect published version: $name"
         }
     }
@@ -48,6 +49,7 @@ try {
     $inventory = @(Get-PhotoArchiveArtifactInventory -PackagePath $destination)
     $manifest = [ordered]@{
         SchemaVersion=1; Version=$settings.Version; AssemblyVersion=$settings.AssemblyVersion
+        Product=$settings.Product; Publisher=$settings.Publisher
         SourceCommit=$commit; SourceDirty=$dirty; Configuration='Release'; RuntimeIdentifier='win-x64'
         SelfContained=$true; PackagingToolVersion=$settings.PackagingToolVersion; DotnetSdk=$sdk; RustCompiler=$rust
         BuiltUtc=[DateTimeOffset]::UtcNow.ToString('O'); PackageSmokePassed=$true

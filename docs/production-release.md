@@ -35,6 +35,7 @@ C# preprocessing defaults to the running Core assembly's release identity, exclu
 After published-assembly and packaged Rust/C# smoke checks pass, `release-manifest.json` records:
 
 - Release and assembly versions, full source commit, and whether source changes were present.
+- Product and publisher from shared assembly metadata; published assembly resources must match them.
 - Target/configuration, self-contained mode, SDK/compiler and pinned packaging-tool versions, and build timestamp.
 - Relative path, byte length, and SHA-256 for each production file, in stable order. The manifest excludes itself from this inventory.
 - Smoke-check status and any remaining dependency-packaging limitations.
@@ -48,3 +49,5 @@ Do not distribute a candidate with `SourceDirty=true` as an official release. Us
 ```
 
 These tests use disposable fixtures to exercise version/path rejection, overwrite refusal, artifact hashing/change detection, and development-file exclusion. Core tests cover default release identity and explicit legacy versions; integration/golden tests cover serialized manifests. Follow [verification](verification.md) for .NET/Rust, advisory, and native-media checks. The production script runs [package smoke checks](rust-preprocessing.md#self-contained-package-verification) with an expected release version before emitting its artifact manifest.
+
+The app's [identity and desktop-launch contract](product-identity.md) keeps the Windows GUI subsystem, icon, About metadata, and redirected binary worker modes consistent. The installer task must reuse these assets and verify installed shortcuts/uninstall identity.

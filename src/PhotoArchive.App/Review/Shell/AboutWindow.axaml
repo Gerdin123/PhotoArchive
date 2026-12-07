@@ -1,0 +1,28 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PhotoArchive.App.Localization"
+        x:Class="PhotoArchive.App.Review.AboutWindow"
+        x:CompileBindings="False"
+        Title="{loc:Loc Text='About PhotoArchive'}"
+        Icon="/Assets/photoarchive.ico"
+        Width="440" Height="470" MinWidth="360" MinHeight="440"
+        CanResize="False" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="*,Auto" Margin="28" RowSpacing="24">
+    <StackPanel Spacing="16">
+      <Image Source="/Assets/photoarchive.png" Width="88" Height="88" HorizontalAlignment="Left"
+             AutomationProperties.Name="{Binding ProductName}" />
+      <TextBlock Text="{Binding ProductName}" FontSize="28" FontWeight="SemiBold" />
+      <TextBlock Text="{loc:Loc Text='A local home for your photo archive.'}" TextWrapping="Wrap" />
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="10">
+        <TextBlock Text="{loc:Loc Text='Version'}" Classes="secondary" />
+        <TextBlock x:Name="VersionText" Grid.Column="1" Text="{Binding Version}" />
+        <TextBlock Grid.Row="1" Text="{loc:Loc Text='Publisher'}" Classes="secondary" />
+        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding Publisher}" />
+      </Grid>
+      <TextBlock Text="{loc:Loc Text='Your archives stay on your computer. Photo management works offline.'}"
+                 TextWrapping="Wrap" Classes="secondary" />
+    </StackPanel>
+    <Button Grid.Row="1" Content="{loc:Loc Text='Close'}" Command="{Binding CloseCommand}"
+            HorizontalAlignment="Right" IsDefault="True" IsCancel="True" />
+  </Grid>
+</Window>

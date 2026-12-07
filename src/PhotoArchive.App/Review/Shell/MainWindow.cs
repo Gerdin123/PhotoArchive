@@ -35,6 +35,7 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         ShowSetupCommand = new RelayCommand(_ => ShowSetupView());
         ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeViewAsync());
         ShowEditCommand = new AsyncRelayCommand(_ => ShowEditViewAsync(selectedPhoto));
+        ShowAboutCommand = new AsyncRelayCommand(_ => new AboutWindow().ShowDialog(this));
         DataContext = this;
         ShowSetupView();
     }
@@ -42,6 +43,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     public ICommand ShowSetupCommand { get; }
     public ICommand ShowHomeCommand { get; }
     public ICommand ShowEditCommand { get; }
+    public ICommand ShowAboutCommand { get; }
+    public string ProductName => Core.ProductIdentity.Name;
     public ApplicationSettingsViewModel Settings { get; }
     public Localization.LanguageSettingsViewModel LanguageSettings { get; }
     public IReadOnlyList<string> ThemeOptions { get; } = ["Light", "Dark"];

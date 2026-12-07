@@ -1,6 +1,29 @@
 param([string]$PackagePath, [string]$ExpectedVersion, [switch]$VerifyBundledDependencies, [string]$ExpectedExifToolVersion)
 
 $ErrorActionPreference = 'Stop'
+function Invoke-PackageDiagnostic([string]$Executable, [string[]]$Arguments) {
+    $start = [Diagnostics.ProcessStartInfo]::new($Executable)
+    $start.UseShellExecute = $false
+    $start.CreateNoWindow = $true
+    $start.RedirectStandardOutput = $true
+    $start.RedirectStandardError = $true
+    foreach ($argument in $Arguments) { $start.ArgumentList.Add($argument) }
+    $process = [Diagnostics.Process]::Start($start)
+    try {
+        $stdout = $process.StandardOutput.ReadToEndAsync()
+        $stderr = $process.StandardError.ReadToEndAsync()
+        if (-not $process.WaitForExit(60000)) {
+            $process.Kill($true)
+            $process.WaitForExit()
+            throw 'Packaged diagnostic timed out.'
+        }
+        $result = $stdout.GetAwaiter().GetResult()
+        $errorText = $stderr.GetAwaiter().GetResult()
+        if ($process.ExitCode -ne 0) { throw ('Packaged diagnostic failed: ' + $result + $errorText) }
+        if ([string]::IsNullOrWhiteSpace($result)) { throw 'Packaged diagnostic returned no JSON.' }
+        $result
+    } finally { $process.Dispose() }
+}
 $env:LC_ALL='C'; $env:LC_CTYPE='C'; $env:LANG='C'
 $repository = Split-Path -Parent $PSScriptRoot
 $package = if ($PackagePath) { (Resolve-Path -LiteralPath $PackagePath).Path } else { Join-Path $repository 'obj/windows-verification/publish' }
@@ -51,15 +74,13 @@ if ($ExpectedVersion) {
 if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $fixtureHash) { throw 'C# CLI changed the source.' }
 'Packaged Windows smoke passed: Rust preview/approval, HEIF decoder discovery, JPEG publication, original/copy hashes, and C# CLI SQLite import.'
 if ($VerifyBundledDependencies) {
-    $workflow = & (Join-Path $package 'PhotoArchive.App.exe') --verify-workflows (Join-Path $root 'workflow')
-    if ($LASTEXITCODE -ne 0) { throw ('Packaged preprocessing/export probe failed: ' + $workflow) }
+    $workflow = Invoke-PackageDiagnostic (Join-Path $package 'PhotoArchive.App.exe') @('--verify-workflows', (Join-Path $root 'workflow'))
     if (-not ($workflow | ConvertFrom-Json).Success) { throw 'Packaged workflow verification failed.' }
     Write-Output $workflow
     foreach ($extension in @('mp4','avi')) {
         $sample = Join-Path $root ('playback.' + $extension)
         Copy-Item -LiteralPath (Join-Path $repository ('tests/PhotoArchive.Gui.Tests/Fixtures/playback.' + $extension)) -Destination $sample
-        $diagnostic = & (Join-Path $package 'PhotoArchive.App.exe') --verify-runtime $sample
-        if ($LASTEXITCODE -ne 0) { throw ('Packaged native dependency probe failed: ' + $diagnostic) }
+        $diagnostic = Invoke-PackageDiagnostic (Join-Path $package 'PhotoArchive.App.exe') @('--verify-runtime', $sample)
         $report = $diagnostic | ConvertFrom-Json
         if (-not $report.Success -or -not $report.VideoDecoded -or $report.AudioTracks -le 0 -or ($ExpectedExifToolVersion -and $report.ExifTool -ne $ExpectedExifToolVersion)) { throw 'Unexpected packaged runtime dependency report.' }
         Write-Output $diagnostic
