@@ -5,4 +5,9 @@ public sealed record PreprocessingSettings(
     string OutputRoot,
     bool Execute,
     bool AllowOutputInsideInput = false,
-    string AppVersion = "0.1.0");
+    string AppVersion = "")
+{
+    public string AppVersion { get; init; } = string.IsNullOrWhiteSpace(AppVersion)
+        ? ApplicationVersion.Current
+        : AppVersion;
+}

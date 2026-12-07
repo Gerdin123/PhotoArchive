@@ -1,0 +1,66 @@
+Set-StrictMode -Version Latest
+
+function Get-PhotoArchiveReleaseSettings {
+    param([Parameter(Mandatory)][string]$RepositoryPath)
+    [xml]$properties = Get-Content -LiteralPath (Join-Path $RepositoryPath 'eng/Version.props') -Raw
+    $values = $properties.Project.PropertyGroup
+    $version = [string]$values.Version
+    if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$') {
+        throw 'Release version must be SemVer without build metadata or path characters.'
+    }
+    $semantic = [System.Management.Automation.SemanticVersion]::Parse($version)
+    if (@($semantic.Major, $semantic.Minor, $semantic.Patch | Where-Object { $_ -gt 65534 }).Count -ne 0) {
+        throw 'Release version components must fit Windows assembly/file versions.'
+    }
+    $assembly = '{0}.{1}.{2}.0' -f $semantic.Major, $semantic.Minor, $semantic.Patch
+    if ($values.AssemblyVersion -ne $assembly -or $values.FileVersion -ne $assembly) {
+        throw 'AssemblyVersion and FileVersion must match the release numeric version.'
+    }
+    $cargo = Get-Content -LiteralPath (Join-Path $RepositoryPath 'src/PhotoArchive.Preprocessor/Cargo.toml') -Raw
+    $package = [regex]::Match($cargo, '(?ms)^\[package\]\s*(.*?)(?=^\[|\z)').Groups[1].Value
+    $rustVersion = [regex]::Match($package, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+    if ($rustVersion -ne $version) { throw 'Cargo package version must match eng/Version.props.' }
+    $tools = Get-Content -LiteralPath (Join-Path $RepositoryPath '.config/dotnet-tools.json') -Raw | ConvertFrom-Json
+    if ($tools.tools.vpk.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Pin a stable, exact vpk tool version.' }
+    [pscustomobject]@{Version=$version; AssemblyVersion=$assembly; PackagingToolVersion=$tools.tools.vpk.version}
+}
+
+function Resolve-PhotoArchiveArtifactDirectory {
+    param([Parameter(Mandatory)][string]$RepositoryPath, [Parameter(Mandatory)][string]$OutputDirectory)
+    $repository = [IO.Path]::GetFullPath($RepositoryPath)
+    $allowed = [IO.Path]::GetFullPath((Join-Path $repository 'artifacts/releases'))
+    $full = [IO.Path]::GetFullPath($OutputDirectory, $repository)
+    if (-not $full.StartsWith($allowed + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Release output must be a new directory beneath artifacts/releases/.'
+    }
+    if (Test-Path -LiteralPath $full) { throw 'Release output already exists; choose a new directory.' }
+    $ancestor = Split-Path -Parent $full
+    while ($ancestor.Length -ge $repository.Length) {
+        if (Test-Path -LiteralPath $ancestor) {
+            if ((Get-Item -LiteralPath $ancestor -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) {
+                throw 'Release output must not traverse symlinks or junctions.'
+            }
+        }
+        if ($ancestor -eq $repository) { break }
+        $ancestor = Split-Path -Parent $ancestor
+    }
+    $full
+}
+
+function Get-PhotoArchiveArtifactInventory {
+    param([Parameter(Mandatory)][string]$PackagePath)
+    $root = (Resolve-Path -LiteralPath $PackagePath).ProviderPath
+    $entries = Get-ChildItem -LiteralPath $root -Recurse -Force
+    if (@($entries | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint }).Count -ne 0) {
+        throw 'Release files must not contain symlinks or junctions.'
+    }
+    foreach ($file in @($entries | Where-Object { -not $_.PSIsContainer } | Sort-Object FullName)) {
+        $relative = [IO.Path]::GetRelativePath($root, $file.FullName).Replace('\', '/')
+        if ($file.Extension -in @('.pdb','.cs','.csproj','.rs') -or $file.Name -like '*.Tests.*' -or $file.Name -like 'testhost*') {
+            throw "Development/test artifact in production output: $relative"
+        }
+        [pscustomobject]@{Path=$relative; Bytes=$file.Length; Sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
+    }
+}
+
+Export-ModuleMember -Function Get-PhotoArchiveReleaseSettings,Resolve-PhotoArchiveArtifactDirectory,Get-PhotoArchiveArtifactInventory

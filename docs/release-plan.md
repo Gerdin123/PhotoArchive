@@ -1,0 +1,98 @@
+# Windows 1.0 release plan
+
+Recorded: 2026-12-06. Updated: 2026-12-07. Status: REL-01 complete; REL-02 is next and subsequent tasks are open. This is the next-work backlog requested after the workflow and temporary-file cleanup. Production-folder checks are not evidence that an end-user installer or updater is finished.
+
+Keep task status and release-specific choices here. The [checkpoint](handoff-next-session.md) points to the next task; [approved decisions](approved-decisions.md) records established product behavior; [reports](../reports/README.md) holds verification evidence. Do not copy this backlog into `AGENTS.md` or append competing task lists elsewhere.
+
+## Goal and constraints
+
+Deliver an easy-to-install Windows desktop application with an original icon, clear version information, safe updates, and preserved user archives. The user downloads one setup `.exe`; the installed application may contain the native libraries and helper executables it needs.
+
+- Start with Windows x64, self-contained .NET publishing, the existing Rust/C# engines, and required native dependencies. Users must not need the .NET SDK, Rust toolchain, developer tools, or a separately configured ExifTool installation.
+- Keep photo management local and functional offline. Network access is for optional update checks/downloads, not archive hosting.
+- Do not require the user to operate or pay for a hosting server. Public GitHub Releases is the proposed download/update location, subject to confirming public distribution is acceptable.
+- Use one agent and sequential work. Docker is not part of this desktop distribution plan. Package the application before considering size optimizations; do not enable aggressive trimming/AOT or force a single installed executable without compatibility evidence.
+
+## Delivery choices
+
+On 2026-12-07 the user selected public GitHub downloads, publisher name `PhotoArchive`, and an unsigned first beta. Use the open-source Velopack tooling for setup/updates and GitHub Releases for the public feed. Implementation is authorized task by task; publication is still a separate release action. Final icon design and any later trusted-signing route remain future choices. No paid Velopack hosting service is required.
+
+If the requirement means no online file storage anywhere, use manually shared installers instead; automatic discovery/download of new versions requires a reachable release location. Trusted code signing is a separate possible expense from file hosting. Do not promise that signing will immediately remove Windows reputation warnings.
+
+## Ordered tasks
+
+### REL-01 — Repeatable production build
+
+- [x] Define a versioned Windows x64 Release publish profile/script and pinned packaging-tool version. Bundle the .NET runtime and retained preprocessors; exclude tests, development tools, and unnecessary build artifacts. Preserve required native plugins and notices rather than deleting DLLs by guesswork.
+- [x] Establish app/assembly/installer/update version consistency, starting with `1.0.0-beta.1`. Record the source commit and artifact hashes. Build on Windows; use the existing [publish and smoke checks](rust-preprocessing.md#self-contained-package-verification) as the starting point.
+
+Done when the same documented process produces a complete production folder without dependencies on scratch directories or the developer's installed tools.
+
+Completed 2026-12-07: [production build instructions](production-release.md), SDK/tool pins, shared version checks, guarded output paths, packaged Rust/C# version/hash smoke checks, and a 675-file x64 runtime inventory. [Verification evidence](../reports/verification/history/2026-12-07/rel-01/summary.json) records 507 .NET tests, 17 Rust tests, warning-free linting, and clean advisory checks after updating serde_json to 1.0.157. External-tool bundling and clean-machine certification remain REL-02/REL-08; no installer or public release is implied by this completion.
+
+### REL-02 — Complete dependency packaging
+
+- [ ] Bundle ExifTool and its required support files; replace implicit reliance on `PATH` with explicit installed-tool resolution, preserving deliberate configuration overrides where supported.
+- [ ] Verify image decoding, HEIC/HEIF, SQLite, LibVLC audio/video, Rust, both C# engines, and any native runtime prerequisites from the installed package. Keep helper processes hidden and their paths independent of the working directory.
+
+Done when the installed app can preprocess, inspect media, and perform explicit metadata export on a clean Windows machine without separately installing development or metadata tools.
+
+### REL-03 — Product identity and desktop launch
+
+- [ ] Create an original icon master and multi-resolution Windows `.ico`; apply it to the application, windows, installer, shortcuts, and uninstall entry.
+- [ ] Add consistent product/publisher/version metadata and a localized About view. Make ordinary app launch a GUI experience without a console window; preserve decoder-worker arguments and redirected binary/stdout protocols.
+
+Done when Explorer, Start menu, taskbar/window, installer, and About identify the same product and version, and hidden helper modes still pass their tests.
+
+### REL-04 — Installation and user-data boundaries
+
+- [ ] Choose a stable installer identity and installation folder separate from the existing `%LocalAppData%\PhotoArchive` settings/log directory and user-selected databases/media. Check Velopack's replaceable installation layout before choosing its package ID.
+- [ ] Define upgrade/uninstall retention, SQLite backup-before-migration, interrupted-upgrade recovery, and incompatible-version handling. A binary rollback must not be assumed to undo a database migration. Preserve existing settings and archive paths.
+
+Done when upgrade and uninstall cannot remove user archives, databases, corrections, tags, or settings, with failure/recovery tests proving the boundaries.
+
+### REL-05 — Installer and updater integration
+
+- [ ] Package `PhotoArchive-Setup.exe` with Velopack, shortcuts, uninstall support, and a documented install scope. Integrate its lifecycle without breaking app startup or decoder-helper execution.
+- [ ] Add localized update state/actions behind application services/viewmodels: check, download, confirm, apply/restart. Keep offline operation available and defer replacement/restart during preprocessing, metadata writes, transfers, or other active archive operations. Handle failed/interrupted downloads and updates without damaging the installed app or user data.
+
+Done when setup and an installed-version update work from production artifacts, with meaningful lifecycle and failure-path coverage.
+
+### REL-06 — Distribution and release process
+
+- [ ] Confirm public-download acceptability and the release repository/feed. Configure GitHub Releases publication of the installer, required update packages/feed metadata, checksums, and release notes. Do not embed a private GitHub credential in the distributed application.
+- [ ] Separate beta and stable channels, document version/tag/publication steps, and retain prior packages needed for recovery or update generation. Start with local Windows builds; add CI only when useful and its usage/cost is understood.
+
+Done when an installed beta discovers and downloads the next intended beta from the chosen feed. Publishing remains an explicit release action, not an automatic consequence of development or tests.
+
+### REL-07 — Signing and redistribution readiness
+
+- [ ] Inventory bundled dependencies and include their required licenses/notices and redistribution materials. Confirm a signing route, publisher identity, and budget before broad distribution.
+- [ ] If signing is configured, sign/timestamp the appropriate executables and installer in the correct packaging order, verify signatures, and test the actual downloaded artifact. Clearly document unsigned-beta limitations if that is the chosen initial route.
+
+Done when the release's dependency notices and signing/distribution limitations are documented and verified without claiming guaranteed immediate SmartScreen trust.
+
+### REL-08 — Clean-machine installation and upgrade validation
+
+- [ ] Test without the developer's SDK, Rust, ExifTool, or tool-specific `PATH`. Cover first install, ordinary-user launch, original-safe preprocessing, image/video inspection, metadata export, localization, and offline use.
+- [ ] Test `beta.1` to `beta.2`, restart/defer behavior, interrupted updates, database backup/recovery, reinstall, and uninstall. Verify archive/settings integrity before and after each operation using disposable fixture copies.
+- [ ] Run affected tests, package checks and dependency advisories under [verification guidance](verification.md); retain source commit, environment, commands, results, hashes, and material limitations under `reports/`.
+
+Done when clean-machine installation, updating, and uninstall pass without deleting user data or relying on development-machine state.
+
+### REL-09 — Beta delivery and version 1.0
+
+- [ ] Deliver `1.0.0-beta.1` to an initial test audience, then prove a real update to `beta.2`. Collect installation/update/usability issues and resolve release blockers.
+- [ ] Produce the stable `1.0.0` artifacts, release notes, download/update instructions, and support/log-location guidance after the production checks pass. Link the final evidence from the checkpoint and move only settled behavior into its owning contract documents.
+
+Done when the tested installer and update path are ready for a deliberate stable release. Do not mark the release complete merely because development builds pass.
+
+## Reference material
+
+- [Current Windows publish/decoder/package contract](rust-preprocessing.md)
+- [Velopack installation layout and icon options](https://docs.velopack.io/packaging/installer)
+- [Velopack distribution and release assets](https://docs.velopack.io/distributing/overview)
+- [GitHub Releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+- [Windows signing and SmartScreen reputation](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation)
+
+These external references were checked during the release discussion. Recheck applicable tooling, signing, distribution terms, and security guidance when implementing those tasks.

@@ -1,0 +1,66 @@
+{
+  "task": "REL-01",
+  "date": "2026-12-07",
+  "source_base": "df02aefe1eb6fe53851a422a02b6f838c6a065b3",
+  "source_dirty_during_validation": true,
+  "version": "1.0.0-beta.1",
+  "dotnet_tests": 507,
+  "rust_tests": 17,
+  "additional_post_patch_parity_tests": 2,
+  "warnings": 0,
+  "skipped_tests": 0,
+  "release_contract_tests": "passed, including version/metadata mismatch, traversal, junction, overwrite, dirty source, and changed-file hashes",
+  "artifact_files": 675,
+  "artifact_bytes": 254774057,
+  "artifact_manifest_sha256": "13abb75d65628a826569cb26892ae4f590ce423f66c44a354d8ca786963d85ba",
+  "advisories": {
+    "nuget": "no findings",
+    "osv_packages": 68,
+    "osv_findings": 0,
+    "resolved": [
+      "RUSTSEC-2026-0649",
+      "RUSTSEC-2026-0650"
+    ],
+    "fix": "serde_json minimum/lock updated to 1.0.157"
+  },
+  "reuse": "The full .NET pass preceded the JSON-only Rust patch; the patched Rust suite, Rust lint, C#/Rust parity and production package smoke were rerun afterwards.",
+  "limitations": [
+    "Test candidate deliberately allowed dirty source; clean default publish rejects it.",
+    "ExifTool bundling and clean-machine certification remain REL-02/REL-08.",
+    "No installer, signing, or publication was performed."
+  ],
+  "evidence": [
+    {
+      "path": "release-contracts.log",
+      "sha256": "1102e084b964ef403784d0a32d4c093a6b768d785e70a0491ac8e519601fcc35"
+    },
+    {
+      "path": "dotnet-tests.log",
+      "sha256": "42e076c7e5d22090aedf9b777b3e99770ae30339bec86a72044e3e6ab1a630b8"
+    },
+    {
+      "path": "rust-tests.log",
+      "sha256": "9117ad86a50456c21ec2164c31dc23e23d8cecafbb84dcaa1cc662c024d5107d"
+    },
+    {
+      "path": "rust-clippy.log",
+      "sha256": "ac56c201ba66ce7c980aee9703de143c624ddd8e14aad92bb95a9bbf99f76c61"
+    },
+    {
+      "path": "parity.log",
+      "sha256": "73739e155bc04a659a4806df8ba0a1d378818fa67a821c95fd3658b5b366abc5"
+    },
+    {
+      "path": "nuget-advisories.log",
+      "sha256": "305b9e130d89e72ce9485de3ce4bb0bd01a7102b5c11489cd512ec8e08655076"
+    },
+    {
+      "path": "osv-advisories.json",
+      "sha256": "1fc8610f6efaff04d55b9f765afcf4c136114d5ca0499e20059880ffff754e11"
+    },
+    {
+      "path": "production-publish.log",
+      "sha256": "770244e2167128519c40c5ff5bccc2af098ecf92eda867a136fe32af67cce654"
+    }
+  ]
+}

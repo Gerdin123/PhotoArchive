@@ -33,7 +33,7 @@
       <CSharpPreprocessorPublish>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)CSharpCli</CSharpPreprocessorPublish>
     </PropertyGroup>
     <Exec Command="cargo build --release --locked --target x86_64-pc-windows-msvc --manifest-path &quot;$(RustPreprocessorProject)\Cargo.toml&quot;" />
-    <Exec Command="dotnet publish &quot;$(CSharpPreprocessorProject)&quot; -c $(Configuration) -r win-x64 --self-contained $(SelfContained) -o &quot;$(CSharpPreprocessorPublish)&quot;" />
+    <Exec Command="dotnet publish &quot;$(CSharpPreprocessorProject)&quot; -c $(Configuration) -r win-x64 --self-contained $(SelfContained) -p:DebugType=$(DebugType) -p:DebugSymbols=$(DebugSymbols) -p:SourceRevisionId=$(SourceRevisionId) -o &quot;$(CSharpPreprocessorPublish)&quot;" />
     <ItemGroup>
       <ResolvedFileToPublish Include="$(RustPreprocessorProject)\target\x86_64-pc-windows-msvc\release\Rust-preprocessor.exe">
         <RelativePath>Rust-preprocessor.exe</RelativePath>
@@ -55,6 +55,17 @@
         <RelativePath>PhotoArchive.Cli.runtimeconfig.json</RelativePath>
         <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       </ResolvedFileToPublish>
+    </ItemGroup>
+  </Target>
+
+  <Target Name="FilterProductionPublishFiles" AfterTargets="PublishRustPreprocessor"
+          Condition="'$(PhotoArchiveProductionRelease)' == 'true'">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').ToLowerInvariant().EndsWith('.pdb'))" />
+      <!-- These are explicitly other CPU architectures; retain every x64 VLC plugin. -->
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)"
+        Condition="$([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('libvlc/win-arm64/')) Or $([System.String]::Copy('%(ResolvedFileToPublish.RelativePath)').Replace('\', '/').StartsWith('libvlc/win-x86/'))" />
     </ItemGroup>
   </Target>
 

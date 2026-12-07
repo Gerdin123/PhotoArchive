@@ -90,7 +90,7 @@ public sealed class PreprocessingMilestoneTests
             var rootElement = document.RootElement;
             var file = rootElement.GetProperty("Files")[0];
 
-            Assert.Equal("0.1.0", rootElement.GetProperty("AppVersion").GetString());
+            Assert.Equal(PhotoArchive.Core.ApplicationVersion.Current, rootElement.GetProperty("AppVersion").GetString());
             Assert.Equal(input, rootElement.GetProperty("InputRoot").GetString());
             Assert.False(rootElement.GetProperty("Settings").GetProperty("Execute").GetBoolean());
             Assert.Equal(source, file.GetProperty("SourcePath").GetString());
@@ -123,7 +123,7 @@ public sealed class PreprocessingMilestoneTests
         {
             var takenDate = new DateTimeOffset(2007, 4, 14, 9, 30, 0, TimeSpan.Zero);
             var plan = new OutputPlan(
-                new PreprocessingSettings(input, output, Execute: false),
+                new PreprocessingSettings(input, output, Execute: false, AppVersion: "0.1.0"),
                 new DateTimeOffset(2026, 6, 18, 12, 0, 0, TimeSpan.Zero),
                 [
                     new PlannedFileOperation(

@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+
+The following sources were used:
+   https://api.nuget.org/v3/index.json
+   C:\Program Files (x86)\Microsoft SDKs\NuGetPackages\
+
+The given project `PhotoArchive.App` has no vulnerable packages given the current sources.
+The given project `PhotoArchive.Cli` has no vulnerable packages given the current sources.
+The given project `PhotoArchive.Core` has no vulnerable packages given the current sources.
+The given project `PhotoArchive.Infrastructure` has no vulnerable packages given the current sources.
+The given project `PhotoArchive.App.Tests` has no vulnerable packages given the current sources.
+The given project `PhotoArchive.Core.Tests` has no vulnerable packages given the current sources.
+The given project `PhotoArchive.Gui.Tests` has no vulnerable packages given the current sources.
+The given project `PhotoArchive.IntegrationTests` has no vulnerable packages given the current sources.

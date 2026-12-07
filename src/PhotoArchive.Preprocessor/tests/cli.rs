@@ -68,6 +68,34 @@ fn assert_success(result: Output) {
 }
 
 #[test]
+fn deeply_nested_json_value_is_rejected_with_a_bounded_parser_error() {
+    let input = format!("{}null{}", "[".repeat(2_000), "]".repeat(2_000));
+    let error = serde_json::from_str::<Value>(&input).unwrap_err();
+    assert!(error.to_string().contains("recursion limit"));
+}
+
+#[test]
+fn malformed_deep_approved_plan_exits_cleanly_without_mutating_sources_or_archive() {
+    let fixture = Fixture::new();
+    let source = fixture.input.join("20070414.txt");
+    fs::write(&source, b"preserve original").unwrap();
+    let approved = fixture.root.join("malformed.json");
+    let input = format!(
+        "{{\"unknown\":{}null{}}}",
+        "[".repeat(2_000),
+        "]".repeat(2_000)
+    );
+    fs::write(&approved, input).unwrap();
+    let (result, executed) = fixture.run("executed", &["--execute"], Some(&approved));
+    assert_eq!(result.status.code(), Some(2));
+    assert!(!result.stderr.is_empty());
+    assert_eq!(fs::read(source).unwrap(), b"preserve original");
+    assert!(!executed.exists());
+    assert!(!fixture.output.join("Photos").exists());
+    assert!(!fixture.output.join("Unsupported").exists());
+}
+
+#[test]
 fn preview_is_repeatable_and_execute_copies_supported_and_unsupported_files() {
     let fixture = Fixture::new();
     let png = image::RgbImage::from_pixel(24, 16, image::Rgb([12, 24, 36]));

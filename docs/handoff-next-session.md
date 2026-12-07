@@ -1,31 +1,23 @@
 # Current checkpoint
 
-Updated: 2026-12-06. Keep this file short and replace obsolete state; use Git history for prior checkpoints.
+Updated: 2026-12-07. Replace obsolete state; use Git history and reports for earlier checkpoints.
 
 ## Product baseline
 
-The fifteen approved implementation tasks are recorded as complete on Windows. The maintained [approved decisions](approved-decisions.md) and task-specific contracts replace the old ignored implementation plan as the durable source of requirements.
+The fifteen prior approved implementation tasks are complete on Windows. The maintained [approved decisions](approved-decisions.md) and feature contracts describe that behavior. Workflow/cleanup work is committed through `df02aefe1eb6fe53851a422a02b6f838c6a065b3`.
 
-Implemented areas include:
+## Release progress and next task
 
-- Rust plus both C# engines, preview approval, versioned/legacy manifest import, strict CLI parsing, cancellation/timeouts, and force-clean rollback.
-- Bounded full-resolution inspection with orientation, TIFF/HEIC/HEIF support, and Rust thumbnail decoding through the packaged helper.
-- English/Swedish runtime switching, responsive native-XAML Edit, and settings backup/recovery.
-- In-app MP4/AVI playback and failure/retry/replay/disposal coverage, plus inspected GUI baselines.
-- Sidecar-first metadata export and separately confirmed managed-JPEG embedding with backup/recovery.
-- Archive tag management, inclusive local-calendar Home ranges, original-safe delete/restore, and SQLite Home filtering/sorting/paging.
-- Windows self-contained publishing and packaged Rust/C# smoke checks.
+REL-01 is complete: pinned, guarded Windows x64 production publishing; release identity `1.0.0-beta.1`; self-contained .NET and retained Rust/C# engines; artifact hashes and version checks. Follow [production build](production-release.md).
 
-There is no unfinished task carried forward from that approved sequence. Follow the next user request; do not restart completed milestones from old backlog descriptions. Cross-platform release validation beyond the documented Windows work is not established by this checkpoint.
+Continue with REL-02 in the [release plan](release-plan.md): bundle ExifTool and validate installed runtime dependencies without developer-machine PATH assumptions. Installer, update integration, icon/About, clean-machine certification, and publication are still pending.
 
-## Verification evidence
+Confirmed user choices: public GitHub downloads, publisher `PhotoArchive`, unsigned first beta. Publication remains a separate release action. Use one agent and commit each completed task after its checks pass.
 
-The previous checkpoint recorded 502 .NET tests and 15 Rust tests passing without warnings/skips, clean NuGet/OSV advisory checks on 2026-12-06, a Windows self-contained publish, and packaged Rust/C# smoke checks. These are historical results, not tests rerun for the workflow documentation change. That checkpoint did not record the exact tested commit or full commands; do not infer them.
+## Latest verification
 
-Repository baseline inspected for the workflow update: `a63458d10c6487577d613372ca506051e1589bca` (2026-12-06). The initial working tree was clean. Verification commands and selection rules now live in [verification](verification.md).
+REL-01 was verified on 2026-12-07 against base `df02aefe1eb6fe53851a422a02b6f838c6a065b3` with relevant uncommitted changes. All 507 .NET tests passed. A fresh advisory query surfaced two serde_json advisories; the minimum and lockfile were updated to 1.0.157. All 17 patched Rust tests, warning-as-error linting, two C#/Rust parity tests, and packaged smoke checks passed. NuGet and OSV checks were clean (68 locked Cargo/tool packages). The full .NET pass was reused for unchanged C# code; affected Rust/parity/package checks were repeated after the dependency patch.
 
-Workflow and temporary-file cleanup verification on 2026-12-06, against the above base with relevant uncommitted changes: clean .NET/Rust rebuilds succeeded, the .NET build had zero warnings/errors, all 502 .NET tests were verified after rerunning affected metadata tests with the Windows-compatible C locale, and 15 Rust tests passed. The first .NET run had five locale-related metadata/GUI failures; the passing reruns and exact commands are recorded in [cleanup verification](../reports/verification/history/2026-12-06/temporary-cleanup/summary.json). The Home benchmark now writes outside build output and passed at approximately 109/52/129 ms p95 for filter/sort/page. Useful historical reports are preserved under [reports](../reports/README.md), while obsolete scratch/build outputs and the superseded temporary plan were removed. Build outputs regenerated for verification are disposable and must be rebuilt before the next code test run. The skill frontmatter was checked directly because the bundled validator lacks PyYAML.
+The 675-file production candidate passed version, HEIF decoder discovery, copy/hash, C# database-import, and payload-exclusion checks. It is not yet a complete end-user installation: ExifTool bundling and clean-machine checks remain open. Source state, exact checks, artifact inventory, hashes, and limitations are retained in [REL-01 evidence](../reports/verification/history/2026-12-07/rel-01/summary.json).
 
-## Agent workflow
-
-Use one agent, relevant documents only, and the repository-local `photoarchive-verify` skill for code verification. No parallel delegation unless the user explicitly requests it for the current task. Keep scope and acceptance criteria in the task chat; create a durable handoff only when work spans sessions or remains incomplete.
+Use [verification guidance](verification.md) for subsequent checks. Disposable build outputs are not source dependencies and can be rebuilt; reusable evidence belongs under reports.

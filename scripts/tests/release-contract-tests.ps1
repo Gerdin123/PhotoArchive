@@ -1,0 +1,63 @@
+#Requires -Version 7.0
+$ErrorActionPreference = 'Stop'
+Set-StrictMode -Version Latest
+Import-Module (Join-Path $PSScriptRoot '../packaging/Release.Common.psm1') -Force
+$root = Join-Path ([IO.Path]::GetTempPath()) ('photoarchive-release-contract-' + [Guid]::NewGuid().ToString('N'))
+$null = New-Item -ItemType Directory -Path $root
+$junction = $null
+function Expect-Failure([scriptblock]$Action, [string]$Pattern) {
+    try { $null = & $Action } catch { if ($_.Exception.Message -like $Pattern) { return }; throw }
+    throw "Expected failure matching: $Pattern"
+}
+try {
+    foreach ($folder in @('eng','.config','src/PhotoArchive.Preprocessor','artifacts/releases/new-package')) {
+        $null = New-Item -ItemType Directory -Path (Join-Path $root $folder) -Force
+    }
+    '<Project><PropertyGroup><Version>1.0.0-beta.1</Version><AssemblyVersion>1.0.0.0</AssemblyVersion><FileVersion>1.0.0.0</FileVersion></PropertyGroup></Project>' | Set-Content (Join-Path $root 'eng/Version.props')
+    "[package]`nname = `"test`"`nversion = `"1.0.0-beta.1`"" | Set-Content (Join-Path $root 'src/PhotoArchive.Preprocessor/Cargo.toml')
+    '{"tools":{"vpk":{"version":"1.2.161"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
+    if ((Get-PhotoArchiveReleaseSettings $root).Version -ne '1.0.0-beta.1') { throw 'Valid release rejected.' }
+    $valid = Get-Content -LiteralPath (Join-Path $root 'eng/Version.props') -Raw
+    foreach ($invalid in @('../escape','1.0.0-beta.01','1.0.0+metadata')) {
+        $valid.Replace('1.0.0-beta.1', $invalid) | Set-Content (Join-Path $root 'eng/Version.props')
+        Expect-Failure { Get-PhotoArchiveReleaseSettings $root } '*'
+    }
+    $valid.Replace('<FileVersion>1.0.0.0</FileVersion>', '<FileVersion>2.0.0.0</FileVersion>') | Set-Content (Join-Path $root 'eng/Version.props')
+    Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'AssemblyVersion and FileVersion*'
+    $valid | Set-Content (Join-Path $root 'eng/Version.props')
+    '{"tools":{"vpk":{"version":"1.*"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
+    Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Pin a stable*'
+    '{"tools":{"vpk":{"version":"1.2.161"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
+    "[package]`nversion = `"0.1.0`"" | Set-Content (Join-Path $root 'src/PhotoArchive.Preprocessor/Cargo.toml')
+    Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Cargo package version*'
+    Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'src/overwrite' } 'Release output must*'
+    Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/../../../escape' } 'Release output must*'
+    Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/new-package' } 'Release output already exists*'
+    $resolved = Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/valid output'
+    if ($resolved -ne (Join-Path $root 'artifacts/releases/valid output')) { throw 'Output resolution differs.' }
+    $package = Join-Path $root 'artifacts/releases/new-package'
+    [IO.File]::WriteAllBytes((Join-Path $package 'original.bin'), [byte[]]@(1,2,3))
+    $first = @(Get-PhotoArchiveArtifactInventory $package)
+    if ($first.Count -ne 1 -or $first[0].Sha256 -ne '039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81') { throw 'Artifact hashing failed.' }
+    [IO.File]::WriteAllBytes((Join-Path $package 'original.bin'), [byte[]]@(1,2,4))
+    if ((Get-PhotoArchiveArtifactInventory $package).Sha256 -eq $first[0].Sha256) { throw 'Changed artifact was not detected.' }
+    'test' | Set-Content (Join-Path $package 'PhotoArchive.Core.Tests.dll')
+    Expect-Failure { Get-PhotoArchiveArtifactInventory $package } 'Development/test artifact*'
+    if ($IsWindows) {
+        $outside = Join-Path $root 'elsewhere'
+        $null = New-Item -ItemType Directory -Path $outside
+        $junction = Join-Path $package 'redirect'
+        $null = New-Item -ItemType Junction -Path $junction -Target $outside
+        Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/new-package/redirect/escape' } 'Release output must not traverse*'
+        Expect-Failure { Get-PhotoArchiveArtifactInventory $package } 'Release files must not contain*'
+        Remove-Item -LiteralPath $junction -Force
+        $junction = $null
+    }
+    'Release contracts passed: versions, mismatch refusal, path boundaries, overwrite refusal, artifact hashes and test-file exclusion.'
+} finally {
+    if ($junction -and (Test-Path -LiteralPath $junction)) { Remove-Item -LiteralPath $junction -Force }
+    $absolute = (Resolve-Path -LiteralPath $root).ProviderPath
+    $allowed = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd([IO.Path]::DirectorySeparatorChar)
+    if (-not $absolute.StartsWith($allowed + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe test cleanup path.' }
+    Remove-Item -LiteralPath $absolute -Recurse -Force
+}

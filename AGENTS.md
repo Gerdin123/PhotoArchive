@@ -45,6 +45,7 @@ Read the relevant rows, not the entire table's documents. These linked contracts
 | Naming, duplicates, collisions, manifest/import | [Archive rules](docs/archive-rules.md) |
 | Date inference or metadata writes | [Metadata policy](docs/metadata-policy.md) |
 | Rust runner, decoding bridge, Windows packaging | [Rust preprocessing](docs/rust-preprocessing.md) |
+| Versioned production folder or release artifact | [Production build](docs/production-release.md) |
 | Avalonia layout, review behavior, playback | [UI guidelines](docs/ui-guidelines.md) |
 | Localization or settings persistence | [Localization](docs/localization.md), [settings recovery](docs/settings-recovery.md) |
 | Delete/restore, tags, date filtering | [Lifecycle](docs/delete-and-restore.md), [tags](docs/tag-management.md), [date ranges](docs/home-date-ranges.md) as applicable |
@@ -52,6 +53,7 @@ Read the relevant rows, not the entire table's documents. These linked contracts
 | Verification or screenshot baselines | [Verification](docs/verification.md), [GUI checks](docs/gui-regression-tests.md) when relevant |
 | Benchmark history or retained verification evidence | [Reports and retention](reports/README.md) |
 | Why an approved behavior exists | [Approved decisions](docs/approved-decisions.md) |
+| Next Windows installer, update, and 1.0 release work | [Release plan](docs/release-plan.md) |
 | Resuming unfinished work | [Current checkpoint](docs/handoff-next-session.md) |
 
 ## Verification and maintenance

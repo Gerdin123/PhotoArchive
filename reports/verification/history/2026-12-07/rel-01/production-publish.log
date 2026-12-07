@@ -1,0 +1,71 @@
+Tool 'vpk' (version '1.2.161') was restored. Available commands: vpk
+
+Restore was successful.
+  Determining projects to restore...
+  Restored E:\PhotoArchive\src\PhotoArchive.App\PhotoArchive.App.csproj (in 289 ms).
+  2 of 3 projects are up-to-date for restore.
+  PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Release\net10.0\PhotoArchive.Core.dll
+  PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Release\net10.0\PhotoArchive.Infrastructure.dll
+  PhotoArchive.App -> E:\PhotoArchive\src\PhotoArchive.App\bin\Release\net10.0\win-x64\PhotoArchive.App.dll
+     Compiling serde_json v1.0.157
+     Compiling photoarchive-preprocessor v1.0.0-beta.1 (E:\PhotoArchive\src\PhotoArchive.Preprocessor)
+      Finished `release` profile [optimized] target(s) in 4.36s
+    Determining projects to restore...
+    Restored E:\PhotoArchive\src\PhotoArchive.Core\PhotoArchive.Core.csproj (in 159 ms).
+    Restored E:\PhotoArchive\src\PhotoArchive.Cli\PhotoArchive.Cli.csproj (in 204 ms).
+    Restored E:\PhotoArchive\src\PhotoArchive.Infrastructure\PhotoArchive.Infrastructure.csproj (in 223 ms).
+    PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Release\net10.0\PhotoArchive.Core.dll
+    PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Release\net10.0\PhotoArchive.Infrastructure.dll
+    PhotoArchive.Cli -> E:\PhotoArchive\src\PhotoArchive.Cli\bin\Release\net10.0\win-x64\PhotoArchive.Cli.dll
+    PhotoArchive.Cli -> E:\PhotoArchive\src\PhotoArchive.App\obj\Release\net10.0\win-x64\CSharpCli\
+  PhotoArchive.App -> E:\PhotoArchive\artifacts\releases\rel-01-candidate-5\win-x64\
+PROGRESS|Scanning|1|1|Input scanned.
+PROGRESS|Analyzing|1|1|File analyzed.
+PROGRESS|Planning|0|1|Building the output plan.
+PROGRESS|Planning|1|1|Output plan validated.
+PROGRESS|Writing manifest|0|1|Writing the pre-copy manifest.
+PROGRESS|Writing manifest|1|1|Pre-copy manifest written.
+Manifest:      E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\rust archive\Manifests\preprocessing-preview.json
+Operation log: E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\rust archive\Manifests\operations-20261207-131057-342710800-26896.log
+PROGRESS|Scanning|1|1|Input scanned.
+PROGRESS|Analyzing|1|1|File analyzed.
+PROGRESS|Planning|0|1|Building the output plan.
+PROGRESS|Planning|1|1|Output plan validated.
+PROGRESS|Writing manifest|0|1|Writing the pre-copy manifest.
+PROGRESS|Writing manifest|1|1|Pre-copy manifest written.
+PROGRESS|Copying|0|1|Copying and verifying files.
+PROGRESS|Copying|1|1|Copy operation finished.
+PROGRESS|Thumbnails|0|1|Generating thumbnails.
+PROGRESS|Thumbnails|1|1|Thumbnail operation finished.
+PROGRESS|Writing final manifest|0|1|Writing copy and thumbnail results.
+PROGRESS|Writing final manifest|1|1|Copy and thumbnail results written.
+Manifest:      E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\rust archive\Manifests\preprocessing-executed.json
+Operation log: E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\rust archive\Manifests\operations-20261207-131057-618359200-21928.log
+Input:  E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\original med mellanslag 日本語
+Output: E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\csharp archive
+Mode:   execute
+PROGRESS|Scanning|1|1|Found 1 processable file(s). Skipped 0.
+PROGRESS|Analyzing|1|1|Analyzed 1 of 1: 20070414-fixture.heif
+PROGRESS|Planning|0|1|Building deterministic output plan...
+PROGRESS|Planning|1|1|Output plan validated.
+PROGRESS|Writing manifest|0|1|Writing pre-copy manifest and operation log...
+PROGRESS|Writing manifest|1|1|Pre-copy manifest and operation log written.
+PROGRESS|Copying|0|1|Copying and verifying files...
+PROGRESS|Copying|1|1|Copied and verified 1 of 1 file(s).
+PROGRESS|Importing|0|1|Importing preprocessing results into database...
+PROGRESS|Importing|1|1|Preprocessing results imported into database.
+Database:      E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\csharp-review.db
+DB files:      1
+DB metadata:   1
+DB duplicates: 0
+DB operations: 1
+PROGRESS|Thumbnails|0|1|Generated 0 of 1 thumbnail(s): 20070414-fixture.heif
+PROGRESS|Thumbnails|1|1|Processed thumbnail generation for 1 supported media file(s).
+PROGRESS|Writing final manifest|0|1|Writing post-thumbnail manifest and operation log...
+PROGRESS|Writing final manifest|1|1|Post-thumbnail manifest and operation log written.
+Files scanned: 1
+Files skipped: 0
+Manifest:      E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\csharp archive\Manifests\preprocessing-20261207-131059-8524083.json
+Operation log: E:\PhotoArchive\obj\windows-verification\smoke-a72441042c4243e39664c5403584bd0a\csharp archive\Manifests\operations-20261207-131059-8524083.log
+Packaged Windows smoke passed: Rust preview/approval, HEIF decoder discovery, JPEG publication, original/copy hashes, and C# CLI SQLite import.
+Verified production folder: E:\PhotoArchive\artifacts\releases\rel-01-candidate-5\win-x64

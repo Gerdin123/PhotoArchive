@@ -1,4 +1,4 @@
-param([string]$PackagePath)
+param([string]$PackagePath, [string]$ExpectedVersion)
 
 $ErrorActionPreference = 'Stop'
 $env:LC_ALL='C'; $env:LC_CTYPE='C'; $env:LANG='C'
@@ -19,6 +19,7 @@ $preview = Join-Path $outputPath 'Manifests/preprocessing-preview.json'
 $executed = Join-Path $outputPath 'Manifests/preprocessing-executed.json'
 & (Join-Path $package 'Rust-preprocessor.exe') --input $inputPath --output $outputPath --manifest $preview
 if ($LASTEXITCODE -ne 0) { throw 'Packaged Rust preview failed.' }
+if ($ExpectedVersion -and (Get-Content -LiteralPath $preview -Raw | ConvertFrom-Json).AppVersion -ne $ExpectedVersion) { throw 'Packaged Rust manifest version differs from the release.' }
 if (Test-Path (Join-Path $outputPath 'Photos')) { throw 'Preview copied files.' }
 # Omit --image-decoder to verify discovery beside the packaged Rust executable.
 & (Join-Path $package 'Rust-preprocessor.exe') --input $inputPath --output $outputPath --manifest $executed --execute --approved-plan $preview
@@ -37,5 +38,9 @@ $csharpOutput = Join-Path $root 'csharp archive'
 $database = Join-Path $root 'csharp-review.db'
 & (Join-Path $package 'PhotoArchive.Cli.exe') --input $inputPath --output $csharpOutput --execute --db $database
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $database)) { throw 'Packaged C# CLI/database smoke failed.' }
+if ($ExpectedVersion) {
+    $csharpManifest = Get-ChildItem -LiteralPath (Join-Path $csharpOutput 'Manifests') -Filter '*.json' | Select-Object -First 1
+    if (-not $csharpManifest -or (Get-Content -LiteralPath $csharpManifest.FullName -Raw | ConvertFrom-Json).AppVersion -ne $ExpectedVersion) { throw 'Packaged C# manifest version differs from the release.' }
+}
 if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $fixtureHash) { throw 'C# CLI changed the source.' }
 'Packaged Windows smoke passed: Rust preview/approval, HEIF decoder discovery, JPEG publication, original/copy hashes, and C# CLI SQLite import.'

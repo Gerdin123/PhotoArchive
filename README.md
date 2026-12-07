@@ -46,6 +46,8 @@ Use [verification guidance](docs/verification.md) to select affected tests and d
 
 ## CLI and desktop use
 
+For a versioned Windows x64 production folder with bundled .NET/runtime preprocessors and artifact hashes, follow [Production build](docs/production-release.md). Installer and external-tool completion remain separate release tasks.
+
 Dry-run the C# CLI:
 
 ```powershell
@@ -75,6 +77,8 @@ The CLI does not offer embedded writes. Edit's managed-JPEG option has a separat
 For Rust commands, approved-plan execution, decoder limits and Windows publishing/smoke checks, see [Rust preprocessing](docs/rust-preprocessing.md). See [archive rules](docs/archive-rules.md) for output naming, strict calendar decades, duplicates, unsupported files and the manifest contract.
 
 ## Project guidance
+
+Next planned work is the [Windows 1.0 release plan](docs/release-plan.md): a production build, bundled dependencies, icon, installer, safe updates, distribution, and clean-machine verification. The plan is the task backlog; the [checkpoint](docs/handoff-next-session.md) records current progress.
 
 [AGENTS.md](AGENTS.md) contains essential agent rules and a task-to-document routing table. Use one agent by default; parallel delegation requires an explicit request for the current task. Detailed [architecture](docs/architecture.md), [UI requirements](docs/ui-guidelines.md), and [approved decisions](docs/approved-decisions.md) are loaded only when relevant.
 
