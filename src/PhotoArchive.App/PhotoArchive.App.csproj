@@ -37,6 +37,10 @@
       <CSharpPreprocessorProject>$(MSBuildThisFileDirectory)..\PhotoArchive.Cli\PhotoArchive.Cli.csproj</CSharpPreprocessorProject>
       <CSharpPreprocessorPublish>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)CSharpCli</CSharpPreprocessorPublish>
     </PropertyGroup>
+    <!-- A beta-to-beta fixture can leave the shared binary at the newer version even
+         when Cargo considers an older package fingerprint fresh. Rebuild only our
+         root package; keep dependency caches. The package smoke verifies its version. -->
+    <Exec Command="cargo clean --release --target x86_64-pc-windows-msvc --manifest-path &quot;$(RustPreprocessorProject)\Cargo.toml&quot; -p photoarchive-preprocessor" />
     <Exec Command="cargo build --release --locked --target x86_64-pc-windows-msvc --manifest-path &quot;$(RustPreprocessorProject)\Cargo.toml&quot;" />
     <Exec Command="dotnet publish &quot;$(CSharpPreprocessorProject)&quot; -c $(Configuration) -r win-x64 --self-contained $(SelfContained) -p:DebugType=$(DebugType) -p:DebugSymbols=$(DebugSymbols) -p:SourceRevisionId=$(SourceRevisionId) -o &quot;$(CSharpPreprocessorPublish)&quot;" />
     <ItemGroup>

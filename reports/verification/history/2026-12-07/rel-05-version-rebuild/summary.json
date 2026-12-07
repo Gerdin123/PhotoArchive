@@ -1,0 +1,24 @@
+{
+  "Date": "2026-12-07",
+  "SourceCommit": "b1d57b465506d265087553a176110d8eeb0dc06a",
+  "SourceDirty": true,
+  "Problem": "Returning Cargo versions after a beta.1/beta.2 fixture left a shared Rust beta.2 executable while cargo build for beta.1 reported success/fresh. Production smoke refused the inconsistent package; no successful manifest was emitted.",
+  "Fix": "Clean only root-package Windows Release artifacts before each production Cargo build, preserving dependency caches.",
+  "Verification": [
+    "Fresh beta.1 publish/smoke/setup passed",
+    "Fresh beta.2 publish/smoke/setup passed",
+    "Real installed beta.1 to beta.2 defer/restart/native workflows/uninstall passed; fixture hashes retained",
+    "Source versions restored; subsequent beta.1 production smoke and setup passed"
+  ],
+  "FinalVersion": "1.0.0-beta.1",
+  "FinalRust": {
+    "Path": "Rust-preprocessor.exe",
+    "Bytes": 3800064,
+    "Sha256": "21addfe84c62bf7a50996ac73b5adb561e0fc9c12579436bb6cefa53c0490710"
+  },
+  "PriorEvidenceCorrection": "REL-05 final cargo build command succeeded, but did not prove that the shared developer output reverted to beta.1. Its tested beta.1 and beta.2 installers remain valid. This roundtrip establishes the corrected rebuild path.",
+  "Limitations": [
+    "These checks included concurrent in-progress REL-07 notice-collection inputs, recorded as dirty candidates. No source was changed concurrently with the version fixture.",
+    "Not clean Windows or public feed certification."
+  ]
+}

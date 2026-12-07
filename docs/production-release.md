@@ -30,6 +30,8 @@ An incomplete/failed candidate is retained for diagnosis and has no successful r
 
 C# preprocessing defaults to the running Core assembly's release identity, excluding appended source-commit metadata; explicit legacy manifest versions remain supported. Rust uses its Cargo package version. Package smoke checks compare both engines' written manifest versions with the release identity. Installer/update packaging must consume the same release version rather than inventing another counter.
 
+Production publishing cleans only the Rust root package's Windows Release artifacts before rebuilding, preserving dependency caches. A beta.1/beta.2 fixture exposed a stale shared executable when returning to an older Cargo version fingerprint. Do not equate Cargo's successful/fresh message with the output binary's release identity; retain the manifest-version smoke check. For manual builds after switching versions, run `cargo clean --release --target x86_64-pc-windows-msvc --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml -p photoarchive-preprocessor` before rebuilding.
+
 `Production.pubxml` selects Release, Windows x64, self-contained .NET, and the retained external preprocessors, without single-file extraction, trimming, or AOT. Symbol settings are passed consistently into both C# publishes. The publish plan excludes debug symbols and the explicitly unrelated VLC x86/ARM64 directories; every x64 VLC plugin is retained.
 
 After published-assembly and packaged Rust/C# smoke checks pass, `release-manifest.json` records:
