@@ -68,10 +68,12 @@ Completed 2026-12-07: [installer/update contract and commands](installer-updates
 
 ### REL-06 — Distribution and release process
 
-- [ ] Confirm public-download acceptability and the release repository/feed. Configure GitHub Releases publication of the installer, required update packages/feed metadata, checksums, and release notes. Do not embed a private GitHub credential in the distributed application.
-- [ ] Separate beta and stable channels, document version/tag/publication steps, and retain prior packages needed for recovery or update generation. Start with local Windows builds; add CI only when useful and its usage/cost is understood.
+- [x] Confirm public-download acceptability and the release repository/feed. Configure GitHub Releases publication of the installer, required update packages/feed metadata, checksums, and release notes. Do not embed a private GitHub credential in the distributed application.
+- [x] Separate beta and stable channels, document version/tag/publication steps, and retain prior packages needed for recovery or update generation. Start with local Windows builds; add CI only when useful and its usage/cost is understood.
 
 Done when an installed beta discovers and downloads the next intended beta from the chosen feed. Publishing remains an explicit release action, not an automatic consequence of development or tests.
+
+Local preparation implemented 2026-12-07: [distribution process](distribution.md), guarded bundle/checksums/notes preparation, clean-source upload refusal and draft-only GitHub CLI creation. Beta/stable and corruption/path/overwrite tests pass, including a real hashed REL-05 installer bundle. Public repository confirmed; no releases exist and CLI is not authenticated. **REL-06 acceptance remains pending** live installed-beta discovery/download after authorized publication. Continue independent redistribution and clean-machine readiness work before requesting that release action.
 
 ### REL-07 — Signing and redistribution readiness
 

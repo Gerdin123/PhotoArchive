@@ -1,0 +1,23 @@
+{
+  "Date": "2026-12-07",
+  "Task": "REL-06 local preparation; live acceptance pending",
+  "SourceCommit": "afb88f24a2d9bc9ce49de0959732838f9ea89ca0",
+  "SourceDirty": true,
+  "Checks": [
+    "distribution-contract-tests.ps1: beta/stable identity, hashes, unsafe paths, feed integrity, overwrite and dirty-source refusal, draft WhatIf passed",
+    "Real REL-05 installer validated and prepared with -AllowDirty; upload correctly refuses test-only artifacts",
+    "Public GitHub REST repository/release-list reads: public repository, zero published releases",
+    "GitHub CLI installed; not authenticated. No network mutation attempted."
+  ],
+  "Limitations": [
+    "An installed beta has not discovered/downloaded another beta from GitHub yet. REL-06 remains pending that post-publication gate.",
+    "License and clean Windows readiness remain required before release."
+  ],
+  "Mutations": {
+    "Drafts": false,
+    "Tags": false,
+    "Uploads": false,
+    "Push": false,
+    "Publication": false
+  }
+}
