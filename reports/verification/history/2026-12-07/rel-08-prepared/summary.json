@@ -1,0 +1,36 @@
+{
+  "Date": "2026-12-07",
+  "Task": "REL-08 portable preparation; clean acceptance pending",
+  "SourceCommit": "378fc02a1c05b7f25bfab0ab7a46234e8ddef407",
+  "SourceDirty": true,
+  "EnvironmentCheck": {
+    "Caption": "Microsoft Windows 11 Home",
+    "Build": 26200,
+    "SandboxExecutableExists": false,
+    "OptionalFeatureQuery": "Not available without Windows elevation; no feature was changed",
+    "UserProvidedNextEnvironment": "Another Windows computer"
+  },
+  "Checks": [
+    "Windows PowerShell 5.1 complete developer rehearsal from Japanese path passed: corrupt download, active/cached startup defer, update/restart, native image/video/HEIF and metadata workflows, original/copy hashes, reinstall and uninstall",
+    "Final transferred runner is byte-identical to rehearsed runner; only standalone README and ZIP packaging differ",
+    "PowerShell 5.1 negative preflight: schema, file hashes and traversal rejected before installation",
+    "Increasing version order and developer-environment refusal passed",
+    "Transfer ZIP entry list and every SHA-256 verified",
+    "Fresh beta.1 production publish/setup passed after version restoration"
+  ],
+  "TransferZip": {
+    "Path": "artifacts/releases/PhotoArchive-Windows-Test-Kit.zip",
+    "Bytes": 402953328,
+    "Sha256": "057f408586757b09dac28121bd73a75392f0825a3feec742e858d005f719e29f"
+  },
+  "Limitations": [
+    "Developer rehearsal only. CleanEnvironmentClaim=false; both manual GUI confirmation fields=false.",
+    "Manual first-install/updated GUI, actual persisted settings retention, forced interruption and public GitHub feed still need external runs.",
+    "Unsigned dirty-source candidates; native redistribution review remains incomplete. No upload, tag, push or publication."
+  ],
+  "HarnessCorrections": [
+    "Required preprocessing-* manifest names",
+    "Explicit UTF-8 BOM-less JSON reading and process diagnostics under PowerShell 5.1",
+    "Native Process.Start test harness uses the Windows PowerShell module path instead of inheriting PowerShell 7 modules"
+  ]
+}

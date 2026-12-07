@@ -1,0 +1,59 @@
+{
+  "SchemaVersion": 1,
+  "Purpose": "Disposable test kit, not an official release",
+  "BeforeVersion": "1.0.0-beta.1",
+  "AfterVersion": "1.0.0-beta.2",
+  "BeforeSourceCommit": "f24b55abc4c3746508059d69d2cfafe8af739424",
+  "AfterSourceCommit": "f24b55abc4c3746508059d69d2cfafe8af739424",
+  "SourceDirty": true,
+  "Channel": "win-x64-beta",
+  "UpdatePackage": "PhotoArchive.Desktop-1.0.0-beta.2-win-x64-beta-full.nupkg",
+  "UpdateFeed": "releases.win-x64-beta.json",
+  "Files": [
+    {
+      "Path": "feed/PhotoArchive.Desktop-1.0.0-beta.2-win-x64-beta-full.nupkg",
+      "Bytes": 129201251,
+      "Sha256": "9407fc68f77c4c0a5516e355621253dc121040712ef08de5c093809de61f7bd9"
+    },
+    {
+      "Path": "feed/releases.win-x64-beta.json",
+      "Bytes": 302,
+      "Sha256": "fa8d00b6739bf4ae294e5420bba337be26ce5d4e98f8209f9e6d8b9841cd0646"
+    },
+    {
+      "Path": "fixtures/inspection.heic",
+      "Bytes": 471,
+      "Sha256": "3ea0098df258a4ca5b1e039f7c41ece862e273cba67e4e9550916f5ba04f8ee4"
+    },
+    {
+      "Path": "fixtures/playback.avi",
+      "Bytes": 193122,
+      "Sha256": "1eaa2f70e3d8886057ce9573ee1a3eb157d68e7053dbd558b7291c69ad16faa5"
+    },
+    {
+      "Path": "fixtures/playback.mp4",
+      "Bytes": 53992,
+      "Sha256": "1dd089e28b4c3c651a051c84c828dffa13960b103de77d00c7a492ed27d4bb10"
+    },
+    {
+      "Path": "install-after.exe",
+      "Bytes": 136740451,
+      "Sha256": "924d8510049c2a9145f36b01d2ae1d1706a15700cb0903c6bc0e8ee3cc358734"
+    },
+    {
+      "Path": "install-before.exe",
+      "Bytes": 136740392,
+      "Sha256": "fc6351e7505969ab1cb5a1757860a10a14f29d2e97cac7a4b910b81f9865448d"
+    },
+    {
+      "Path": "README.md",
+      "Bytes": 4930,
+      "Sha256": "f18a315e17c68030d4fe8e4fe2f71912f58783139ff384e6d85a9705a244b600"
+    },
+    {
+      "Path": "verify-clean-windows.ps1",
+      "Bytes": 15144,
+      "Sha256": "4bde36b1180fb03756fd3840cc5db8aceea98b460c883c42d37d7370be107612"
+    }
+  ]
+}

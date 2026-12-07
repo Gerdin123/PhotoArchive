@@ -92,6 +92,8 @@ In progress 2026-12-07: [redistribution/signing contract](redistribution.md), ex
 
 Done when clean-machine installation, updating, and uninstall pass without deleting user data or relying on development-machine state.
 
+Preparation implemented 2026-12-07: [portable clean Windows kit](clean-windows-testing.md), a Windows PowerShell 5.1 runner, increasing-version/hash/path/environment guards, corrupt-download/defer/restart/native workflow/reinstall/uninstall coverage and two manual GUI checkpoints. Build-machine ASCII and Japanese-path rehearsals pass; the latter exposed and verified fixes for [Unicode runtime/worker paths](exiftool-windows-compatibility.md). [Preparation evidence](../reports/verification/history/2026-12-07/rel-08-prepared/summary.json) explicitly leaves clean environment, manual GUI, forced interruption and public delivery unverified. The user has another Windows computer available; the transferable kit is ready for that environment. **REL-08 acceptance remains pending**, and REL-09 publication/delivery has not begun.
+
 ### REL-09 — Beta delivery and version 1.0
 
 - [ ] Deliver `1.0.0-beta.1` to an initial test audience, then prove a real update to `beta.2`. Collect installation/update/usability issues and resolve release blockers.
