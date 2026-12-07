@@ -26,7 +26,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Rust compiler is unavailable.' }
     & dotnet tool restore
     if ($LASTEXITCODE -ne 0) { throw 'Cannot restore the pinned packaging tool.' }
-    $null = & dotnet tool run vpk --help
+    $null = & dotnet tool run vpk -- --help
     if ($LASTEXITCODE -ne 0) { throw 'The pinned packaging tool cannot run.' }
     $env:LC_ALL='C'; $env:LC_CTYPE='C'; $env:LANG='C'
     & dotnet publish src/PhotoArchive.App/PhotoArchive.App.csproj -p:PublishProfile=Production -p:DebugType=none -p:DebugSymbols=false -p:CopyOutputSymbolsToPublishDirectory=false -p:SourceRevisionId=$commit -o $destination
@@ -51,6 +51,7 @@ try {
         SchemaVersion=1; Version=$settings.Version; AssemblyVersion=$settings.AssemblyVersion
         Product=$settings.Product; Publisher=$settings.Publisher
         PackageId=$settings.PackageId; UserDataDirectoryName=$settings.UserDataDirectoryName
+        UpdateRepository=$settings.UpdateRepository; UpdateChannel=$settings.Channel; UpdaterSdkVersion=$settings.PackagingToolVersion
         SourceCommit=$commit; SourceDirty=$dirty; Configuration='Release'; RuntimeIdentifier='win-x64'
         SelfContained=$true; PackagingToolVersion=$settings.PackagingToolVersion; DotnetSdk=$sdk; RustCompiler=$rust
         BuiltUtc=[DateTimeOffset]::UtcNow.ToString('O'); PackageSmokePassed=$true

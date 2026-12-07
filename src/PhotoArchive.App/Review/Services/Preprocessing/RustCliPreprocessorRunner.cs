@@ -30,7 +30,9 @@ public sealed class RustCliPreprocessorRunner : ExternalPreprocessorRunnerBase
     {
         var executableName = OperatingSystem.IsWindows() ? "Rust-preprocessor.exe" : "Rust-preprocessor";
         var publishedExecutable = Path.Combine(AppContext.BaseDirectory, executableName);
+        var windowsExecutable = OperatingSystem.IsWindows()
+            ? FindRepositoryFile(Path.Combine("src", "PhotoArchive.Preprocessor", "target", "x86_64-pc-windows-msvc", "release", executableName)) : null;
         var repositoryExecutable = FindRepositoryFile(Path.Combine("src", "PhotoArchive.Preprocessor", "target", "release", executableName));
-        return File.Exists(publishedExecutable) ? publishedExecutable : repositoryExecutable;
+        return File.Exists(publishedExecutable) ? publishedExecutable : windowsExecutable ?? repositoryExecutable;
     }
 }

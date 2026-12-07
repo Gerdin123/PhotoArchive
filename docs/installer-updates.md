@@ -1,0 +1,29 @@
+# Windows installer and updates
+
+## Packaging and lifecycle
+
+Use the pinned Velopack SDK and CLI at the same version. Package the verified self-contained production folder with ID `PhotoArchive.Desktop`, title/publisher `PhotoArchive`, shared Windows icon, explicit `PhotoArchive.App.exe`, and the release version. Keep beta/stable feeds separate. A friendly `PhotoArchive-Setup.exe` is the user download; retain the generated full packages/feed metadata required by updating. Packaging produces local artifacts only. Publication remains an explicit release action.
+
+Installation is per user, normally `%LocalAppData%\PhotoArchive.Desktop`, with Desktop/Start menu shortcuts and a Windows uninstall entry. No administrator access or Docker is required. Existing settings remain in `%LocalAppData%\PhotoArchive`; archive/database locations remain user-selected. Uninstall removes program files and shortcuts, preserving user data outside the installation.
+
+After the [production publish](production-release.md), run `./scripts/package-windows-installer.ps1 -PackagePath artifacts/releases/1.0.0-beta.1/win-x64`. The output is a new `artifacts/releases/1.0.0-beta.1/setup` directory with a hashed installer manifest. Existing output and changed/unverified production files are refused; `-AllowDirty` is only for explicit test candidates.
+
+`./scripts/verify-installed-update.ps1` builds adjacent numbered betas, installs into disposable `obj/` storage, generates separate fixture data, tests update/defer/restart and native workflows, then uninstalls and verifies data/shortcut/registration retention. It refuses an existing installation or conflicting shortcuts. It temporarily changes shared/Cargo versions and restores exact source bytes in `finally`; unexpected outside edits are preserved with recovery bytes. Do not edit version files during this test. Successful scratch is removed; failed scratch is retained for diagnosis. Evidence stays under a new `artifacts/releases/installed-update-*/verification` directory. `-PreparedDirectory` reuses a prior harness output after verifying payload/installer hashes, avoiding a redundant build for harness-only fixes.
+
+The Windows Rust target uses the supported `crt-static` feature in the repository Cargo configuration. This removes its external `VCRUNTIME140.dll` prerequisite; inspect the resulting package imports and verify on clean Windows in REL-08. Build from the repository root so Cargo finds that configuration. Do not silently add an unrelated runtime installer or remove native libraries by guesswork.
+
+The normal GUI entry point calls Velopack before Avalonia or settings/log/database initialization. Image/thumbnail workers and existing production diagnostics retain their direct, redirected protocols and bypass lifecycle bootstrapping. Disable automatic application of downloaded updates at startup. No installer/update/uninstall hooks may reset settings, migrate databases, touch archives, or delete user data. Database upgrades remain the separate [verified backup/recovery](installation-and-data.md) workflow when an archive is opened.
+
+## Update behavior
+
+Updates are initiated by the user: check, download, confirm restart, apply. No startup network request or unattended restart. Downloading/checking may run while archive work continues; installation/restart must be deferred while preprocessing, database/file/metadata mutations, transfers, or other application commands remain active. Confirmation tells the user to save open edits. Restart retains the selected database argument and saved language/preferences. Offline/network failure leaves photo management available.
+
+Track application async commands through one activity coordinator. In an installed Windows layout, active app/C# CLI/Rust operations hold shared read leases on an empty coordination file at the installation root, outside replaceable `current`. Applying an update requires an exclusive lease, acquired atomically with the in-process idle check. Hold it until the process exits or update startup fails. New work cannot begin while that lease is held. Do not delete the coordination file between operations; deleting it would break cross-process exclusion. Decoder workers are covered by their parent's lease and do not enter the normal startup path.
+
+The updater adapter owns Velopack details; the viewmodel owns check/download/confirmation/error/cancel state. Views remain native XAML and use the English/Swedish store. Update cancellation/failure must not mark an incomplete download ready. A previously downloaded package can be offered after restart, but it still requires confirmation and an idle/exclusive lease. Refuse downgrades. Resolve paths from the installed application, never the working directory.
+
+The default public source is [Gerdin123/PhotoArchive Releases](https://github.com/Gerdin123/PhotoArchive/releases), verified public on 2026-12-07. The client contains no GitHub token. Prerelease installations use the beta channel; stable installations exclude prereleases. REL-06 documents publishing and feed verification. Do not describe a locally built installer as a published or clean-machine-certified release.
+
+## Acceptance and failure cases
+
+Verify pinned packaging inputs, icon/identity/version consistency, payload hashes, installer and required feed files, and lifecycle commands that exit without opening a GUI. Exercise downloaded/available/current versions, offline errors, failed/cancelled downloads, duplicate commands, deferred/racing operations, failed apply, cached updates, and language switching. Verify C#/Rust shared leases exclude replacement and are released on failure/exit. Use generated fixtures for installed beta-to-beta checks, preserve originals/settings/databases, and retain source/hashes/results. Actual fresh-machine and uninstall certification remains REL-08.

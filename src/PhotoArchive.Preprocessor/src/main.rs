@@ -1,8 +1,14 @@
 mod analysis;
 mod archive;
 mod decoder;
+mod installed_operation;
 mod manifest;
 mod thumbnails;
+
+#[cfg(all(windows, target_env = "msvc", not(target_feature = "crt-static")))]
+compile_error!(
+    "Windows release builds require the repository's static C runtime configuration; run Cargo from the repository root."
+);
 
 use crate::manifest::{ExecutionResult, Manifest, ManifestSettings, SCHEMA_VERSION};
 use std::env;
@@ -112,6 +118,7 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
 }
 
 fn run(options: Options) -> Result<bool, Box<dyn std::error::Error>> {
+    let _installed_operation = installed_operation::acquire(&options.output)?;
     archive::reject_links(&options.input)?;
     if !options.input.is_dir() {
         return Err(invalid(format!(

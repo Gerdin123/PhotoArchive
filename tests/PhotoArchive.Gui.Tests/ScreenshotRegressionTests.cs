@@ -20,6 +20,41 @@ namespace PhotoArchive.IntegrationTests;
 public sealed class ScreenshotRegressionTests
 {
     [AvaloniaTheory]
+    [InlineData("en", false, false)]
+    [InlineData("sv", false, false)]
+    [InlineData("en", true, false)]
+    [InlineData("sv", true, false)]
+    [InlineData("en", false, true)]
+    [InlineData("sv", false, true)]
+    public async Task Updates_match_reviewed_screenshots(string language, bool confirmation, bool workActive)
+    {
+        var store = PhotoArchive.App.Localization.LanguageStore.Current;
+        var previous = store.Language;
+        store.SetLanguage(language);
+        var activity = new ArchiveActivityCoordinator(new PhotoArchive.Infrastructure.InstalledOperationGate(null), new UpdatesWindowTests.QuietLogger());
+        using var model = new UpdatesViewModel(new UpdatesWindowTests.ReadyService(), activity, [], new UpdatesWindowTests.QuietLogger());
+        IDisposable? work = null;
+        if (workActive) Assert.True(activity.TryBeginWork(out work));
+        if (confirmation) model.RequestInstall();
+        var window = new UpdatesWindow(model);
+        try
+        {
+            window.Show();
+            await Task.Delay(150);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            using var frame = window.CaptureRenderedFrame();
+            Assert.NotNull(frame);
+            using var stream = new MemoryStream();
+            frame.Save(stream);
+            using var bitmap = SKBitmap.Decode(stream.ToArray());
+            Assert.NotNull(bitmap);
+            AssertScreenshot($"updates-{language}-" + (confirmation ? "confirm" : workActive ? "busy" : "ready"), bitmap);
+        }
+        finally { window.Close(); work?.Dispose(); store.SetLanguage(previous); }
+    }
+
+    [AvaloniaTheory]
     [InlineData("en")]
     [InlineData("sv")]
     public async Task About_matches_reviewed_screenshot(string language)

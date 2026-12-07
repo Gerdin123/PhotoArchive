@@ -30,6 +30,8 @@ if (!CliOptions.TryParse(args, out var options, out var argumentError))
     return 1;
 }
 
+using var installedOperation = InstalledOperationGate.Current.AcquireWork();
+
 if (options.WriteMetadata)
 {
     if (string.IsNullOrWhiteSpace(options.DatabasePath))

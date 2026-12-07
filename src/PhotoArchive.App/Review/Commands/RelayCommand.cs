@@ -36,18 +36,22 @@ public sealed class AsyncRelayCommand : ICommand
     private readonly Func<object?, Task> executeAsync;
     private readonly Predicate<object?>? canExecute;
     private bool isExecuting;
+    private readonly bool trackArchiveActivity;
+    private readonly ArchiveActivityCoordinator activity;
 
-    public AsyncRelayCommand(Func<object?, Task> executeAsync, Predicate<object?>? canExecute = null)
+    public AsyncRelayCommand(Func<object?, Task> executeAsync, Predicate<object?>? canExecute = null, bool trackArchiveActivity = true, ArchiveActivityCoordinator? activity = null)
     {
         this.executeAsync = executeAsync;
         this.canExecute = canExecute;
+        this.trackArchiveActivity = trackArchiveActivity;
+        this.activity = activity ?? ArchiveActivityCoordinator.Current;
     }
 
     public event EventHandler? CanExecuteChanged;
 
     public bool CanExecute(object? parameter)
     {
-        return !isExecuting && (canExecute?.Invoke(parameter) ?? true);
+        return !isExecuting && (!trackArchiveActivity || !activity.IsUpdating) && (canExecute?.Invoke(parameter) ?? true);
     }
 
     public async void Execute(object? parameter)
@@ -57,6 +61,9 @@ public sealed class AsyncRelayCommand : ICommand
             return;
         }
 
+        IDisposable? activityLease = null;
+        if (trackArchiveActivity && !activity.TryBeginWork(out activityLease)) return;
+        using var heldActivity = activityLease;
         try
         {
             isExecuting = true;

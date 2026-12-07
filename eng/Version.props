@@ -7,5 +7,6 @@
     <Company>PhotoArchive</Company>
     <PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId>
     <PhotoArchiveDataDirectoryName>PhotoArchive</PhotoArchiveDataDirectoryName>
+    <PhotoArchiveUpdateRepositoryUrl>https://github.com/Gerdin123/PhotoArchive</PhotoArchiveUpdateRepositoryUrl>
   </PropertyGroup>
 </Project>

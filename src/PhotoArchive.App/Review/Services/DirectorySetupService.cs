@@ -37,6 +37,7 @@ public sealed class DirectorySetupService
         CancellationToken cancellationToken = default,
         Func<PreprocessingPreview, CancellationToken, Task<bool>>? approvePlan = null)
     {
+        using var installedOperation = InstalledOperationGate.Current.AcquireWork();
         var progressStartedAtUtc = DateTimeOffset.UtcNow;
         var fullInputRoot = Path.GetFullPath(inputRoot);
         var fullOutputRoot = Path.GetFullPath(outputRoot);

@@ -13,5 +13,9 @@
       <_Parameter1>UserDataDirectoryName</_Parameter1>
       <_Parameter2>$(PhotoArchiveDataDirectoryName)</_Parameter2>
     </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>UpdateRepositoryUrl</_Parameter1>
+      <_Parameter2>$(PhotoArchiveUpdateRepositoryUrl)</_Parameter2>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

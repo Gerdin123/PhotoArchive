@@ -31,6 +31,7 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
 
     public async Task<PreprocessorRunResult> RunAsync(PreprocessorRunRequest request)
     {
+        using var installedOperation = InstalledOperationGate.Current.AcquireWork();
         ApplicationStoragePaths.RequireOutsideInstallation(request.OutputRoot);
         ApplicationStoragePaths.RequireOutsideInstallation(request.DatabasePath);
         if (File.Exists(request.DatabasePath)) await new DatabaseUpgradeService().EnsureReadyAsync(request.DatabasePath, request.CancellationToken);

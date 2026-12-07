@@ -19,6 +19,8 @@ public sealed class DesktopLaunchTests
 
     [Theory]
     [InlineData("--verify-workflows")]
+    [InlineData("--verify-local-update")]
+    [InlineData("--verify-update-completed")]
     [InlineData("--verify-runtime", "unused", "extra")]
     public async Task Invalid_diagnostic_arguments_exit_without_opening_a_window(params string[] arguments)
     {
@@ -34,6 +36,25 @@ public sealed class DesktopLaunchTests
             Assert.Equal(2, process.ExitCode);
             Assert.Empty(await output);
             Assert.Contains("Usage:", await error);
+        }
+        finally { if (!process.HasExited) { process.Kill(true); await process.WaitForExitAsync(); } }
+    }
+
+    [Theory]
+    [InlineData("--veloapp-install")]
+    [InlineData("--veloapp-updated")]
+    public async Task Installer_lifecycle_commands_exit_without_loading_the_GUI(string command)
+    {
+        var start = new ProcessStartInfo(Executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+        start.ArgumentList.Add(command);
+        start.ArgumentList.Add("1.0.0-beta.1");
+        using var process = Process.Start(start)!;
+        var output = process.StandardOutput.ReadToEndAsync();
+        var error = process.StandardError.ReadToEndAsync();
+        try
+        {
+            await process.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(10));
+            Assert.True(process.ExitCode == 0, await output + await error);
         }
         finally { if (!process.HasExited) { process.Kill(true); await process.WaitForExitAsync(); } }
     }

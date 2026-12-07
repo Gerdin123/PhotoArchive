@@ -1,0 +1,11 @@
+{
+  "File": "artifacts\\releases\\installed-update-e30dd288e45d4cf78fd2e9ee6875564c\\beta-before\\win-x64\\Rust-preprocessor.exe",
+  "Imports": [
+    "api-ms-win-core-synch-l1-2-0.dll",
+    "bcryptprimitives.dll",
+    "KERNEL32.dll",
+    "ntdll.dll"
+  ],
+  "ExternalVcRuntimeRequired": false,
+  "CleanWindowsVerified": false
+}

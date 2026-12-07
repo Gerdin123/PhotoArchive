@@ -184,7 +184,8 @@ public sealed class RustPreprocessorParityTests
         public RustReleaseFactAttribute()
         {
             var path = Path.Combine(FindRepositoryRoot(), "src", "PhotoArchive.Preprocessor", "target", "release", "Rust-preprocessor.exe");
-            if (!OperatingSystem.IsWindows() || !File.Exists(path))
+            var windowsPath = Path.Combine(FindRepositoryRoot(), "src", "PhotoArchive.Preprocessor", "target", "x86_64-pc-windows-msvc", "release", "Rust-preprocessor.exe");
+            if (!OperatingSystem.IsWindows() || (!File.Exists(path) && !File.Exists(windowsPath)))
             {
                 Skip = "Build the Rust CLI release executable before running Windows preprocessor parity.";
             }

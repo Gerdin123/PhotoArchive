@@ -59,10 +59,12 @@ Completed 2026-12-07: [installation and recovery contract](installation-and-data
 
 ### REL-05 — Installer and updater integration
 
-- [ ] Package `PhotoArchive-Setup.exe` with Velopack, shortcuts, uninstall support, and a documented install scope. Integrate its lifecycle without breaking app startup or decoder-helper execution.
-- [ ] Add localized update state/actions behind application services/viewmodels: check, download, confirm, apply/restart. Keep offline operation available and defer replacement/restart during preprocessing, metadata writes, transfers, or other active archive operations. Handle failed/interrupted downloads and updates without damaging the installed app or user data.
+- [x] Package `PhotoArchive-Setup.exe` with Velopack, shortcuts, uninstall support, and a documented install scope. Integrate its lifecycle without breaking app startup or decoder-helper execution.
+- [x] Add localized update state/actions behind application services/viewmodels: check, download, confirm, apply/restart. Keep offline operation available and defer replacement/restart during preprocessing, metadata writes, transfers, or other active archive operations. Handle failed/interrupted downloads and updates without damaging the installed app or user data.
 
 Done when setup and an installed-version update work from production artifacts, with meaningful lifecycle and failure-path coverage.
+
+Completed 2026-12-07: [installer/update contract and commands](installer-updates.md), pinned SDK/bootstrap, user-confirmed English/Swedish updates, cross-process C#/Rust activity leases, and static Rust CRT. All 591 .NET tests, 18 Rust tests, release guards, native package checks, and dependency checks passed. A disposable per-user install updated beta.1 to beta.2, deferred active/cached startup replacement, restarted into the expected package, and uninstalled with all eight fixture files unchanged. [Evidence](../reports/verification/history/2026-12-07/rel-05/summary.json) distinguishes this build-machine test from REL-08 clean Windows validation. Nothing was published or signed.
 
 ### REL-06 — Distribution and release process
 

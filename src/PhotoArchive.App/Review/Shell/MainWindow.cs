@@ -36,6 +36,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
         ShowHomeCommand = new AsyncRelayCommand(_ => ShowHomeViewAsync());
         ShowEditCommand = new AsyncRelayCommand(_ => ShowEditViewAsync(selectedPhoto));
         ShowAboutCommand = new AsyncRelayCommand(_ => new AboutWindow().ShowDialog(this));
+        ShowUpdatesCommand = new AsyncRelayCommand(_ => new UpdatesWindow(new UpdatesViewModel(
+            VelopackUpdateService.Create(), Activities, ["--db", this.databasePath])).ShowDialog(this), trackArchiveActivity: false);
         DataContext = this;
         ShowSetupView();
     }
@@ -44,6 +46,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
     public ICommand ShowHomeCommand { get; }
     public ICommand ShowEditCommand { get; }
     public ICommand ShowAboutCommand { get; }
+    public ICommand ShowUpdatesCommand { get; }
+    public ArchiveActivityCoordinator Activities => ArchiveActivityCoordinator.Current;
     public string ProductName => Core.ProductIdentity.Name;
     public ApplicationSettingsViewModel Settings { get; }
     public Localization.LanguageSettingsViewModel LanguageSettings { get; }

@@ -18,6 +18,7 @@ internal static class ProductionWorkflowVerifier
     {
         try
         {
+            using var installedOperation = PhotoArchive.Infrastructure.InstalledOperationGate.Current.AcquireWork();
             var root = Path.GetFullPath(directory);
             if (Path.Exists(root)) throw new IOException("Workflow verification requires a new scratch directory.");
             var input = Path.Combine(root, "original 日本語");

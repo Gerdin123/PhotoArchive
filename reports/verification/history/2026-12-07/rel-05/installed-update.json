@@ -1,0 +1,46 @@
+{
+  "BeforeVersion": "1.0.0-beta.1",
+  "AfterVersion": "1.0.0-beta.2",
+  "InstalledUpdateAndRestart": true,
+  "ActiveWorkDeferred": true,
+  "CachedStartupDeferred": true,
+  "ShortcutsAndRegistration": true,
+  "UninstallPreservedData": true,
+  "FixtureFiles": [
+    {
+      "Path": "archive.db",
+      "Sha256": "D420ADCD050CB3E0FC579C16E143C4B1C09A34042855F615CBC0E6625F596724"
+    },
+    {
+      "Path": "archive.db.upgrade.lock",
+      "Sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "Path": "archive\\Manifests\\operations-20261207-211322-0859694.log",
+      "Sha256": "224155E7D4FC1D672A3879DB10582F39F95C252306468695D0C041111CF29E3B"
+    },
+    {
+      "Path": "archive\\Manifests\\preprocessing-20261207-211322-0859694.json",
+      "Sha256": "C76874AE55D564F32476F9DE0D2B2860ABFC977F55784D79264ED20215E50182"
+    },
+    {
+      "Path": "archive\\Photos\\2000-2009\\2007\\20070414 - 1.heif",
+      "Sha256": "3EA0098DF258A4CA5B1E039F7C41ECE862E273CBA67E4E9550916F5BA04F8EE4"
+    },
+    {
+      "Path": "DatabaseBackups\\archive.db\\upgrade-20261207T211323-2015524d69964c8ca74802087d08cbaa.json",
+      "Sha256": "7302AFFB2DDA6463F5ADD00117DF20BB77C07A20CB1FB6C5B3C2A19278623262"
+    },
+    {
+      "Path": "originals\\20070414-fixture.heif",
+      "Sha256": "3EA0098DF258A4CA5B1E039F7C41ECE862E273CBA67E4E9550916F5BA04F8EE4"
+    },
+    {
+      "Path": "settings.json",
+      "Sha256": "2C3A74496D8F98DBFB9EAD11C575EAC2641434E6CE5CF489572F5569074B776E"
+    }
+  ],
+  "NativePackageSmoke": true,
+  "SourceVersionsRestored": true,
+  "CleanMachine": false
+}

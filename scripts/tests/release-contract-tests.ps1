@@ -10,14 +10,26 @@ function Expect-Failure([scriptblock]$Action, [string]$Pattern) {
     throw "Expected failure matching: $Pattern"
 }
 try {
-    foreach ($folder in @('eng','.config','src/PhotoArchive.Preprocessor','artifacts/releases/new-package')) {
+    foreach ($folder in @('eng','.config','src/PhotoArchive.Preprocessor','src/PhotoArchive.App','artifacts/releases/new-package')) {
         $null = New-Item -ItemType Directory -Path (Join-Path $root $folder) -Force
     }
-    '<Project><PropertyGroup><Product>PhotoArchive</Product><Company>PhotoArchive</Company><PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId><PhotoArchiveDataDirectoryName>PhotoArchive</PhotoArchiveDataDirectoryName><Version>1.0.0-beta.1</Version><AssemblyVersion>1.0.0.0</AssemblyVersion><FileVersion>1.0.0.0</FileVersion></PropertyGroup></Project>' | Set-Content (Join-Path $root 'eng/Version.props')
+    '<Project><PropertyGroup><Product>PhotoArchive</Product><Company>PhotoArchive</Company><PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId><PhotoArchiveDataDirectoryName>PhotoArchive</PhotoArchiveDataDirectoryName><PhotoArchiveUpdateRepositoryUrl>https://github.com/Gerdin123/PhotoArchive</PhotoArchiveUpdateRepositoryUrl><Version>1.0.0-beta.1</Version><AssemblyVersion>1.0.0.0</AssemblyVersion><FileVersion>1.0.0.0</FileVersion></PropertyGroup></Project>' | Set-Content (Join-Path $root 'eng/Version.props')
     "[package]`nname = `"test`"`nversion = `"1.0.0-beta.1`"" | Set-Content (Join-Path $root 'src/PhotoArchive.Preprocessor/Cargo.toml')
     '{"tools":{"vpk":{"version":"1.2.161"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
+    '<Project><ItemGroup><PackageReference Include="Velopack" Version="1.2.161" /></ItemGroup></Project>' | Set-Content (Join-Path $root 'src/PhotoArchive.App/PhotoArchive.App.csproj')
     if ((Get-PhotoArchiveReleaseSettings $root).Version -ne '1.0.0-beta.1') { throw 'Valid release rejected.' }
     $valid = Get-Content -LiteralPath (Join-Path $root 'eng/Version.props') -Raw
+    $appProject = Join-Path $root 'src/PhotoArchive.App/PhotoArchive.App.csproj'
+    $validApp = Get-Content -LiteralPath $appProject -Raw
+    $validApp.Replace('1.2.161', '1.2.999') | Set-Content -LiteralPath $appProject
+    Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Pin the Velopack SDK*'
+    $validApp | Set-Content -LiteralPath $appProject
+    foreach ($badRepository in @('http://github.com/owner/repo', 'https://fixture:token@github.com/owner/repo', 'https://github.com/owner/repo?token=fixture', 'https://example.invalid/owner/repo')) {
+        $valid.Replace('https://github.com/Gerdin123/PhotoArchive', $badRepository) | Set-Content (Join-Path $root 'eng/Version.props')
+        Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Use an HTTPS public GitHub*'
+    }
+    $valid | Set-Content (Join-Path $root 'eng/Version.props')
+    if ((Get-PhotoArchiveReleaseSettings $root).Channel -ne 'win-x64-beta') { throw 'Prerelease channel differs.' }
     $valid.Replace('<Company>PhotoArchive</Company>', '<Company> </Company>') | Set-Content (Join-Path $root 'eng/Version.props')
     Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Product and Company*'
     $valid.Replace('<PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId>', '<PhotoArchivePackageId>PhotoArchive</PhotoArchivePackageId>') | Set-Content (Join-Path $root 'eng/Version.props')
@@ -39,6 +51,21 @@ try {
     Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/new-package' } 'Release output already exists*'
     $resolved = Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/valid output'
     if ($resolved -ne (Join-Path $root 'artifacts/releases/valid output')) { throw 'Output resolution differs.' }
+    $payload = Join-Path $root 'artifacts/releases/verified-payload'
+    $null = New-Item -ItemType Directory -Path $payload
+    [IO.File]::WriteAllBytes((Join-Path $payload 'payload.bin'), [byte[]]@(1,2,3))
+    Expect-Failure { Test-PhotoArchiveProductionPayload $payload } 'A verified production manifest*'
+    $payloadManifest = @{PackageSmokePassed=$true;DependencyPackagingComplete=$true;SourceDirty=$false;Files=@(Get-PhotoArchiveArtifactInventory $payload)}
+    $payloadManifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $payload 'release-manifest.json')
+    $null = Test-PhotoArchiveProductionPayload $payload
+    $payloadManifest.SourceDirty=$true
+    $payloadManifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $payload 'release-manifest.json')
+    Expect-Failure { Test-PhotoArchiveProductionPayload $payload } 'Dirty-source production*'
+    $null = Test-PhotoArchiveProductionPayload $payload -AllowDirty
+    [IO.File]::WriteAllBytes((Join-Path $payload 'payload.bin'), [byte[]]@(1,2,4))
+    Expect-Failure { Test-PhotoArchiveProductionPayload $payload -AllowDirty } 'Production payload changed*'
+    'extra fixture' | Set-Content (Join-Path $payload 'extra.bin')
+    Expect-Failure { Test-PhotoArchiveProductionPayload $payload -AllowDirty } 'Production payload files differ*'
     $package = Join-Path $root 'artifacts/releases/new-package'
     [IO.File]::WriteAllBytes((Join-Path $package 'original.bin'), [byte[]]@(1,2,3))
     $first = @(Get-PhotoArchiveArtifactInventory $package)

@@ -37,6 +37,7 @@
                           Spacing="10">
                 <loc:LanguagePicker DataContext="{Binding LanguageSettings}" />
                 <Button Content="{loc:Loc Text='About PhotoArchive'}" Command="{Binding ShowAboutCommand}" />
+                <Button Content="{loc:Loc Text='PhotoArchive updates'}" Command="{Binding ShowUpdatesCommand}" />
                 <StackPanel Spacing="5">
                   <TextBlock Text="{loc:Loc Text='Theme'}"
                              Classes="label" />
@@ -80,6 +81,9 @@
       </Grid>
     </Border>
     <review:SettingsRecoveryNotice DockPanel.Dock="Top" DataContext="{Binding Settings}" />
+    <Border DockPanel.Dock="Top" Classes="settingsNotice" IsVisible="{Binding Activities.IsBlocked}">
+      <TextBlock Text="{loc:Loc Text='Archive work could not start safely. Restart PhotoArchive or check its installation.'}" TextWrapping="Wrap" />
+    </Border>
     <ContentControl x:Name="ViewHost" />
   </DockPanel>
 </Window>

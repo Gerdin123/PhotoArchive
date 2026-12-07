@@ -1,0 +1,45 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:loc="using:PhotoArchive.App.Localization"
+        x:Class="PhotoArchive.App.Review.UpdatesWindow"
+        x:CompileBindings="False"
+        Title="{loc:Loc Text='PhotoArchive updates'}"
+        Icon="/Assets/photoarchive.ico"
+        Width="520" Height="550" CanResize="False" WindowStartupLocation="CenterOwner">
+  <Grid RowDefinitions="*,Auto" Margin="28" RowSpacing="16">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <StackPanel Spacing="16">
+      <Grid ColumnDefinitions="44,*" ColumnSpacing="12">
+        <Image Source="/Assets/photoarchive.png" Width="44" Height="44" />
+        <StackPanel Grid.Column="1" Spacing="4">
+          <TextBlock Text="{loc:Loc Text='PhotoArchive updates'}" FontSize="22" FontWeight="SemiBold" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <TextBlock Text="{loc:Loc Text='Current version'}" Classes="secondary" />
+            <TextBlock Text="{Binding CurrentVersion}" Classes="secondary" />
+          </StackPanel>
+        </StackPanel>
+      </Grid>
+      <TextBlock Text="{loc:Loc Value={Binding Status}}" MinHeight="54" TextWrapping="Wrap" />
+      <ProgressBar Value="{Binding DownloadProgress}" Maximum="100" Height="6" Foreground="{StaticResource Brush.Accent}" />
+      <WrapPanel Orientation="Horizontal">
+        <Button Content="{loc:Loc Text='Check for updates'}" Command="{Binding CheckCommand}" Margin="0,0,8,8" />
+        <Button Content="{loc:Loc Text='Download update'}" Command="{Binding DownloadCommand}" Margin="0,0,8,8" />
+        <Button Content="{loc:Loc Text='Cancel'}" Command="{Binding CancelDownloadCommand}" IsVisible="{Binding IsBusy}" Margin="0,0,8,8" />
+      </WrapPanel>
+      <TextBlock Text="{loc:Loc Text='Finish or stop archive tasks before installing this update.'}"
+                 IsVisible="{Binding HasActiveArchiveWork}" TextWrapping="Wrap" Classes="secondary" />
+      <Button Content="{loc:Loc Text='Install and restart...'}" Command="{Binding RequestInstallCommand}" Classes="primary" />
+      <Border Classes="card" IsVisible="{Binding IsConfirmationVisible}">
+        <StackPanel Spacing="12">
+          <TextBlock Text="{loc:Loc Text='Save any open edits before restarting. Install the downloaded update now?'}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="{loc:Loc Text='Restart and install'}" Command="{Binding ConfirmInstallCommand}" Classes="primary" />
+            <Button Content="{loc:Loc Text='Not now'}" Command="{Binding CancelInstallCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+    </ScrollViewer>
+    <Button Grid.Row="1" Content="{loc:Loc Text='Close'}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" IsCancel="True" />
+  </Grid>
+</Window>

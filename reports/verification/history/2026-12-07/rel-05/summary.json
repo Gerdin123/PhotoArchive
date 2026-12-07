@@ -1,0 +1,48 @@
+{
+  "Date": "2026-12-07",
+  "Task": "REL-05",
+  "SourceCommit": "429214c4418c202b4eba2bbaf3d95b60a2f0e894",
+  "SourceDirty": true,
+  "Environment": "Windows x64 development machine; .NET SDK 10.0.401; Velopack SDK/CLI 1.2.161",
+  "Verification": {
+    "Dotnet": {
+      "App": 107,
+      "Core": 90,
+      "Gui": 76,
+      "Integration": 318,
+      "Total": 591,
+      "Failed": 0,
+      "Skipped": 0,
+      "CompilerWarnings": 0
+    },
+    "Rust": {
+      "Tests": 18,
+      "Failed": 0,
+      "Fmt": "passed",
+      "Clippy": "passed with -D warnings",
+      "StaticCrtImports": "OS-only; see rust-native-imports.json"
+    },
+    "NugetAdvisories": "All eight projects: no known vulnerable packages from current NuGet sources",
+    "CargoAdvisories": "Dependencies unchanged; reuses same-day REL-01/REL-02 checks",
+    "ReleaseContracts": "passed",
+    "Snapshots": "Six EN/SV update states reviewed and compared without regeneration",
+    "InstalledUpdate": "See installed-update.json; beta.1 to beta.2, preserved eight SHA-256 fixture files through uninstall"
+  },
+  "Commands": [
+    "cargo fmt --check --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml",
+    "cargo clippy --locked --target x86_64-pc-windows-msvc --all-targets --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml -- -D warnings",
+    "cargo test --locked --target x86_64-pc-windows-msvc --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml",
+    "cargo build --release --locked --target x86_64-pc-windows-msvc --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml",
+    "dotnet build PhotoArchive.slnx -m:1",
+    "dotnet test PhotoArchive.slnx -m:1 --no-build",
+    "dotnet list PhotoArchive.slnx package --vulnerable --include-transitive",
+    "scripts/tests/release-contract-tests.ps1",
+    "scripts/verify-installed-update.ps1; rerun with -PreparedDirectory after result-file read-race fix"
+  ],
+  "Limitations": [
+    "Build-machine test only; clean Windows, network distribution and forced-interruption certification remain REL-06/REL-08.",
+    "Unsigned beta intentionally produces Velopack signing warnings; no signing/publishing/upload was performed.",
+    "First installed run restarted correctly but harness read its report before the writer closed it. Fixed bounded read/retry, reused hashed packages, and complete second install/update/uninstall passed.",
+    "Candidate manifests identify base commit plus dirty changes; these are test artifacts, not official releases."
+  ]
+}

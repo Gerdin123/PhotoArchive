@@ -42,6 +42,23 @@ internal static class Program
             return;
         }
 
+        Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
+
+        var completeUpdate = Array.IndexOf(args, "--verify-update-completed");
+        if (completeUpdate >= 0)
+        {
+            if (args.Length < completeUpdate + 3) { Console.Error.WriteLine("Usage: --verify-update-completed <new-report> <expected-version>"); Environment.ExitCode = 2; return; }
+            Environment.ExitCode = InstalledUpdateVerifier.Complete(args[completeUpdate + 1], args[completeUpdate + 2]);
+            return;
+        }
+        var verifyUpdate = Array.IndexOf(args, "--verify-local-update");
+        if (verifyUpdate >= 0)
+        {
+            if (args.Length < verifyUpdate + 4) { Console.Error.WriteLine("Usage: --verify-local-update <local-feed> <new-report> <expected-version>"); Environment.ExitCode = 2; return; }
+            Environment.ExitCode = InstalledUpdateVerifier.RunAsync(args[verifyUpdate + 1], args[verifyUpdate + 2], args[verifyUpdate + 3]).GetAwaiter().GetResult();
+            return;
+        }
+
         AppDomain.CurrentDomain.UnhandledException += (_, eventArgs) =>
             AppLog.Current.Error("AppDomain", "Unhandled exception.", eventArgs.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, eventArgs) =>

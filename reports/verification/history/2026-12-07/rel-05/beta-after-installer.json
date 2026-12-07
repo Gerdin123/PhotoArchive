@@ -1,0 +1,48 @@
+{
+  "SchemaVersion": 1,
+  "Version": "1.0.0-beta.2",
+  "PackageId": "PhotoArchive.Desktop",
+  "Product": "PhotoArchive",
+  "Publisher": "PhotoArchive",
+  "Channel": "win-x64-beta",
+  "UpdateRepository": "https://github.com/Gerdin123/PhotoArchive",
+  "PackagingToolVersion": "1.2.161",
+  "SourceCommit": "429214c4418c202b4eba2bbaf3d95b60a2f0e894",
+  "SourceDirty": true,
+  "ProductionManifestSha256": "78097aaaa21ae318af715ce70dc03c5aeb652a00b43a83b097b45c1a44c39dc4",
+  "IconSha256": "17a84203d9ed086ca6be8791e0a1da1a36225ea22e2ca2ee1402b7e4435a5e27",
+  "Signed": false,
+  "Notes": "Unsigned beta/test installer. Installation, update and clean-machine certification are separate checks.",
+  "Files": [
+    {
+      "Path": "assets.win-x64-beta.json",
+      "Bytes": 182,
+      "Sha256": "61734c0487ad829e6dcb9da90435d48574033e20e076e681e580ee9bd66f862c"
+    },
+    {
+      "Path": "PhotoArchive-Setup.exe",
+      "Bytes": 135895113,
+      "Sha256": "e1558b72309a843c78de84a92761a266d4cbbe79d72c4760f61519fc39efcb7b"
+    },
+    {
+      "Path": "PhotoArchive.Desktop-1.0.0-beta.2-win-x64-beta-full.nupkg",
+      "Bytes": 128355913,
+      "Sha256": "717475dbd9c60c3671fb5297e9278529e7846210ed85cbc5a36b86588d9a298b"
+    },
+    {
+      "Path": "PhotoArchive.Desktop-win-x64-beta-Setup.exe",
+      "Bytes": 135895113,
+      "Sha256": "e1558b72309a843c78de84a92761a266d4cbbe79d72c4760f61519fc39efcb7b"
+    },
+    {
+      "Path": "RELEASES-win-x64-beta",
+      "Bytes": 111,
+      "Sha256": "f02131500220c3ee82ca47b4cc2bbcd8b5c5c9cc8e4adcde0b51d3848388b373"
+    },
+    {
+      "Path": "releases.win-x64-beta.json",
+      "Bytes": 302,
+      "Sha256": "9a84a9a1224fdfac09ca940c435ebe4a3fad87d9f411ffd803ff33fec72722ff"
+    }
+  ]
+}
