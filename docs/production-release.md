@@ -36,6 +36,7 @@ After published-assembly and packaged Rust/C# smoke checks pass, `release-manife
 
 - Release and assembly versions, full source commit, and whether source changes were present.
 - Product and publisher from shared assembly metadata; published assembly resources must match them.
+- Stable package ID `PhotoArchive.Desktop` and unchanged user-data directory name `PhotoArchive`; user databases/settings/audits must not enter the production payload.
 - Target/configuration, self-contained mode, SDK/compiler and pinned packaging-tool versions, and build timestamp.
 - Relative path, byte length, and SHA-256 for each production file, in stable order. The manifest excludes itself from this inventory.
 - Smoke-check status and any remaining dependency-packaging limitations.

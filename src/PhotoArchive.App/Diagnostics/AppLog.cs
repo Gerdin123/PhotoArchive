@@ -7,11 +7,6 @@ public static class AppLog
 
     public static string GetDefaultLogDirectory()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var root = string.IsNullOrWhiteSpace(appData)
-            ? Path.Combine(Path.GetTempPath(), "PhotoArchive")
-            : Path.Combine(appData, "PhotoArchive");
-
-        return Path.Combine(root, "Logs");
+        return Path.Combine(PhotoArchive.Infrastructure.ApplicationStoragePaths.GetUserDataRoot(), "Logs");
     }
 }

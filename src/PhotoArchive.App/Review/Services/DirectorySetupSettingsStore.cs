@@ -237,8 +237,6 @@ public sealed class DirectorySetupSettingsStore
 
     public static string GetDefaultSettingsPath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var root = string.IsNullOrWhiteSpace(appData) ? Path.Combine(Path.GetTempPath(), "PhotoArchive") : Path.Combine(appData, "PhotoArchive");
-        return Path.Combine(root, "settings.json");
+        return Path.Combine(PhotoArchive.Infrastructure.ApplicationStoragePaths.GetUserDataRoot(), "settings.json");
     }
 }

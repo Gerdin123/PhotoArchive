@@ -9,6 +9,11 @@ function Get-PhotoArchiveReleaseSettings {
     if ([string]::IsNullOrWhiteSpace($product) -or [string]::IsNullOrWhiteSpace($publisher)) {
         throw 'Product and Company must identify the release.'
     }
+    $packageId = [string]$values.PhotoArchivePackageId
+    $dataDirectory = [string]$values.PhotoArchiveDataDirectoryName
+    if ($packageId -ne 'PhotoArchive.Desktop' -or $dataDirectory -ne 'PhotoArchive') {
+        throw 'Preserve the stable PhotoArchive.Desktop package identity and separate PhotoArchive data directory.'
+    }
     $version = [string]$values.Version
     if ($version -notmatch '^\d+\.\d+\.\d+(?:-[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$') {
         throw 'Release version must be SemVer without build metadata or path characters.'
@@ -27,7 +32,7 @@ function Get-PhotoArchiveReleaseSettings {
     if ($rustVersion -ne $version) { throw 'Cargo package version must match eng/Version.props.' }
     $tools = Get-Content -LiteralPath (Join-Path $RepositoryPath '.config/dotnet-tools.json') -Raw | ConvertFrom-Json
     if ($tools.tools.vpk.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Pin a stable, exact vpk tool version.' }
-    [pscustomobject]@{Version=$version; AssemblyVersion=$assembly; Product=$product; Publisher=$publisher; PackagingToolVersion=$tools.tools.vpk.version}
+    [pscustomobject]@{Version=$version; AssemblyVersion=$assembly; Product=$product; Publisher=$publisher; PackageId=$packageId; UserDataDirectoryName=$dataDirectory; PackagingToolVersion=$tools.tools.vpk.version}
 }
 
 function Resolve-PhotoArchiveArtifactDirectory {
@@ -63,6 +68,10 @@ function Get-PhotoArchiveArtifactInventory {
         $relative = [IO.Path]::GetRelativePath($root, $file.FullName).Replace('\', '/')
         if ($file.Extension -in @('.pdb','.cs','.csproj','.rs') -or $file.Name -like '*.Tests.*' -or $file.Name -like 'testhost*') {
             throw "Development/test artifact in production output: $relative"
+        }
+        if ($file.Extension -in @('.db','.sqlite','.sqlite3') -or $file.Name -in @('settings.json','settings.json.bak') -or
+            $file.Name -match '(?:-wal|-shm|-journal|\.upgrade\.lock)$' -or $relative -match '^(?:DatabaseBackups|MetadataBackups|Deleted|Manifests|Logs)/') {
+            throw "User data must not be included in the production payload: $relative"
         }
         [pscustomobject]@{Path=$relative; Bytes=$file.Length; Sha256=(Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()}
     }

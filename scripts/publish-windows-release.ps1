@@ -50,6 +50,7 @@ try {
     $manifest = [ordered]@{
         SchemaVersion=1; Version=$settings.Version; AssemblyVersion=$settings.AssemblyVersion
         Product=$settings.Product; Publisher=$settings.Publisher
+        PackageId=$settings.PackageId; UserDataDirectoryName=$settings.UserDataDirectoryName
         SourceCommit=$commit; SourceDirty=$dirty; Configuration='Release'; RuntimeIdentifier='win-x64'
         SelfContained=$true; PackagingToolVersion=$settings.PackagingToolVersion; DotnetSdk=$sdk; RustCompiler=$rust
         BuiltUtc=[DateTimeOffset]::UtcNow.ToString('O'); PackageSmokePassed=$true

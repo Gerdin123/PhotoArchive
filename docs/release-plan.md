@@ -1,6 +1,6 @@
 # Windows 1.0 release plan
 
-Recorded: 2026-12-06. Updated: 2026-12-07. Status: REL-01 through REL-03 complete; REL-04 is next; subsequent tasks are open. This is the next-work backlog requested after the workflow and temporary-file cleanup. Production-folder checks are not evidence that an end-user installer or updater is finished.
+Recorded: 2026-12-06. Updated: 2026-12-07. Status: REL-01 through REL-04 complete; REL-05 is next; subsequent tasks are open. This is the next-work backlog requested after the workflow and temporary-file cleanup. Production-folder checks are not evidence that an end-user installer or updater is finished.
 
 Keep task status and release-specific choices here. The [checkpoint](handoff-next-session.md) points to the next task; [approved decisions](approved-decisions.md) records established product behavior; [reports](../reports/README.md) holds verification evidence. Do not copy this backlog into `AGENTS.md` or append competing task lists elsewhere.
 
@@ -50,10 +50,12 @@ Completed 2026-12-07: [identity contract and icon regeneration](product-identity
 
 ### REL-04 — Installation and user-data boundaries
 
-- [ ] Choose a stable installer identity and installation folder separate from the existing `%LocalAppData%\PhotoArchive` settings/log directory and user-selected databases/media. Check Velopack's replaceable installation layout before choosing its package ID.
-- [ ] Define upgrade/uninstall retention, SQLite backup-before-migration, interrupted-upgrade recovery, and incompatible-version handling. A binary rollback must not be assumed to undo a database migration. Preserve existing settings and archive paths.
+- [x] Choose a stable installer identity and installation folder separate from the existing `%LocalAppData%\PhotoArchive` settings/log directory and user-selected databases/media. Check Velopack's replaceable installation layout before choosing its package ID.
+- [x] Define upgrade/uninstall retention, SQLite backup-before-migration, interrupted-upgrade recovery, and incompatible-version handling. A binary rollback must not be assumed to undo a database migration. Preserve existing settings and archive paths.
 
-Done when upgrade and uninstall cannot remove user archives, databases, corrections, tags, or settings, with failure/recovery tests proving the boundaries.
+Done when the stable identity/storage boundaries and database upgrade/recovery guards pass fixture tests. Installer/update code in REL-05 must obey the retention contract; actual install/update/uninstall preservation is certified in REL-08.
+
+Completed 2026-12-07: [installation and recovery contract](installation-and-data.md), stable `PhotoArchive.Desktop` program identity separate from unchanged `PhotoArchive` data paths, program-directory/junction guards, and production-payload user-data refusal. All production migration paths use verified online SQLite backups, permanent upgrade records/audits, schema compatibility checks, and explicit recovery to a new path. [Verification](../reports/verification/history/2026-12-07/rel-04/summary.json) covers 562 .NET tests across projects, including WAL, disk space, lock, audit/failure/interruption, incompatible schema, and recovery cases, plus complete packaged smoke. No installer/uninstaller has yet been run.
 
 ### REL-05 — Installer and updater integration
 

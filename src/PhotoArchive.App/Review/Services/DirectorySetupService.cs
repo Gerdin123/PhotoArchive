@@ -52,6 +52,10 @@ public sealed class DirectorySetupService
         {
             ValidateForceCleanPaths(fullInputRoot, fullOutputRoot, fullDatabasePath);
         }
+        ApplicationStoragePaths.RequireOutsideInstallation(fullOutputRoot);
+        ApplicationStoragePaths.RequireOutsideInstallation(fullDatabasePath);
+        if (!forceClean && File.Exists(fullDatabasePath))
+            await new DatabaseUpgradeService().EnsureReadyAsync(fullDatabasePath, cancellationToken);
 
         logger.Info(nameof(DirectorySetupService), $"Opening input '{fullInputRoot}', output '{fullOutputRoot}', database '{fullDatabasePath}', forceClean={forceClean}, preprocessor={preprocessorEngine}.");
         var preprocessorRequest = new PreprocessorRunRequest(
@@ -82,7 +86,7 @@ public sealed class DirectorySetupService
         if (existingCount > 0)
         {
             await using var existingDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
-            await existingDbContext.Database.MigrateAsync(cancellationToken);
+            await new DatabaseUpgradeService().EnsureReadyAsync(fullDatabasePath, cancellationToken);
             logger.Info(nameof(DirectorySetupService), $"Existing database opened with {existingCount} file(s).");
             progress?.Report(DirectorySetupProgress.Create(
                 "Opened",
@@ -162,7 +166,7 @@ public sealed class DirectorySetupService
                 preprocessorRequest.ProgressStartedAtUtc, preprocessorRequest.CancellationToken);
         var preprocessorResult = await preprocessorRunner.RunAsync(preprocessorRequest);
         await using var processedDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
-        await processedDbContext.Database.MigrateAsync(cancellationToken);
+        await new DatabaseUpgradeService().EnsureReadyAsync(fullDatabasePath, cancellationToken);
         var processedCount = await processedDbContext.ArchiveFiles.CountAsync(cancellationToken);
         if (preprocessorRunner.Engine == PreprocessorEngine.CSharpCli)
         {

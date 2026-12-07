@@ -29,7 +29,7 @@ public sealed class PhotoReviewRepository
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         await using var dbContext = CreateDbContext();
-        await dbContext.Database.MigrateAsync(cancellationToken);
+        await new DatabaseUpgradeService().EnsureReadyAsync(databasePath, cancellationToken);
         await dbContext.Database.ExecuteSqlRawAsync("ANALYZE", cancellationToken);
         await new ArchiveFileLifecycleService(databasePath).RecoverPendingAsync(cancellationToken);
         await new ManagedMetadataWriteService(databasePath).RecoverPendingAsync(cancellationToken);

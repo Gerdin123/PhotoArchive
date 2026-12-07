@@ -31,6 +31,9 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
 
     public async Task<PreprocessorRunResult> RunAsync(PreprocessorRunRequest request)
     {
+        ApplicationStoragePaths.RequireOutsideInstallation(request.OutputRoot);
+        ApplicationStoragePaths.RequireOutsideInstallation(request.DatabasePath);
+        if (File.Exists(request.DatabasePath)) await new DatabaseUpgradeService().EnsureReadyAsync(request.DatabasePath, request.CancellationToken);
         var scanner = new FileSystemScanner();
         var classifier = new SimpleFileClassifier();
         var hashService = new FileSystemHashService();
@@ -121,7 +124,7 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         }
 
         await using var dbContext = PhotoArchiveDbContextFactory.Create(request.DatabasePath);
-        await dbContext.Database.MigrateAsync(request.CancellationToken);
+        await new DatabaseUpgradeService().EnsureReadyAsync(request.DatabasePath, request.CancellationToken);
         Report(request, "Importing", "Importing preprocessing results into database...", allFiles.Count, 0, 1, totalBytes);
         await new PreprocessingPlanImporter().ImportAsync(dbContext, plan, request.CancellationToken);
         Report(request, "Importing", "Preprocessing results imported into database.", allFiles.Count, 1, 1, totalBytes);

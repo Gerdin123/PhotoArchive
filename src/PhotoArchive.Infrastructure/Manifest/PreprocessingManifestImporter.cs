@@ -43,7 +43,7 @@ public sealed class PreprocessingManifestImporter(IMetadataReader? legacyMetadat
         }
 
         await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
-        await dbContext.Database.MigrateAsync(cancellationToken);
+        await new DatabaseUpgradeService().EnsureReadyAsync(databasePath, cancellationToken);
         var plan = new OutputPlan(settings, manifest.RunTimestampUtc, operations, ExecutionCompleted: true);
         return await new PreprocessingPlanImporter().ImportManifestAsync(dbContext, plan, cancellationToken);
     }

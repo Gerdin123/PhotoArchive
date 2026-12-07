@@ -39,7 +39,7 @@ if (options.WriteMetadata)
     }
 
     await using var metadataDbContext = PhotoArchiveDbContextFactory.Create(Path.GetFullPath(options.DatabasePath));
-    await metadataDbContext.Database.MigrateAsync();
+    await new DatabaseUpgradeService().EnsureReadyAsync(Path.GetFullPath(options.DatabasePath));
     var result = await new MetadataWriteBackService(new XmpSidecarMetadataWriter())
         .WriteAsync(metadataDbContext, onlyCorrected: !options.WriteAllMetadata);
 
@@ -58,6 +58,12 @@ var settings = new PreprocessingSettings(
     OutputRoot: Path.GetFullPath(options.OutputRoot),
     Execute: options.Execute,
     AllowOutputInsideInput: options.AllowOutputInsideInput);
+ApplicationStoragePaths.RequireOutsideInstallation(settings.OutputRoot);
+if (!string.IsNullOrWhiteSpace(options.DatabasePath))
+{
+    ApplicationStoragePaths.RequireOutsideInstallation(options.DatabasePath);
+    if (File.Exists(options.DatabasePath)) await new DatabaseUpgradeService().EnsureReadyAsync(options.DatabasePath);
+}
 
 if (!Directory.Exists(settings.InputRoot))
 {
@@ -185,7 +191,7 @@ if (failedOperations.Count > 0)
 if (!string.IsNullOrWhiteSpace(options.DatabasePath))
 {
     await using var dbContext = PhotoArchiveDbContextFactory.Create(Path.GetFullPath(options.DatabasePath));
-    await dbContext.Database.MigrateAsync();
+    await new DatabaseUpgradeService().EnsureReadyAsync(Path.GetFullPath(options.DatabasePath));
     ReportProgress("Importing", 0, 1, "Importing preprocessing results into database...");
     var importResult = await new PreprocessingPlanImporter().ImportAsync(dbContext, plan);
     ReportProgress("Importing", 1, 1, "Preprocessing results imported into database.");

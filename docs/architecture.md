@@ -21,7 +21,7 @@ Setup retains three `IPreprocessorRunner` implementations: in-process C#, extern
 
 External engines own deterministic preprocessing and durable manifest production; the app validates their completed manifest before transactional review-database import. The standalone C# CLI still supports explicit database import. See [Rust preprocessing](rust-preprocessing.md) for cancellation/timeouts, the bounded decoder bridge, Windows packaging, and parity checks.
 
-SQLite access uses EF Core with explicit mappings and migrations. Re-imports update processing facts while preserving provenance, manual corrections, and operation history. The manifest is the external handoff contract, not the database schema.
+SQLite access uses EF Core with explicit mappings and migrations. All production schema upgrades go through `DatabaseUpgradeService`, with compatibility inspection, verified online backups, permanent upgrade records/audits, and refusal after an unresolved interruption. See [installation and data recovery](installation-and-data.md). Re-imports update processing facts while preserving provenance, manual corrections, and operation history. The manifest is the external handoff contract, not the database schema.
 
 ## Domain model
 

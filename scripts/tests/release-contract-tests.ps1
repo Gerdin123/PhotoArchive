@@ -13,13 +13,15 @@ try {
     foreach ($folder in @('eng','.config','src/PhotoArchive.Preprocessor','artifacts/releases/new-package')) {
         $null = New-Item -ItemType Directory -Path (Join-Path $root $folder) -Force
     }
-    '<Project><PropertyGroup><Product>PhotoArchive</Product><Company>PhotoArchive</Company><Version>1.0.0-beta.1</Version><AssemblyVersion>1.0.0.0</AssemblyVersion><FileVersion>1.0.0.0</FileVersion></PropertyGroup></Project>' | Set-Content (Join-Path $root 'eng/Version.props')
+    '<Project><PropertyGroup><Product>PhotoArchive</Product><Company>PhotoArchive</Company><PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId><PhotoArchiveDataDirectoryName>PhotoArchive</PhotoArchiveDataDirectoryName><Version>1.0.0-beta.1</Version><AssemblyVersion>1.0.0.0</AssemblyVersion><FileVersion>1.0.0.0</FileVersion></PropertyGroup></Project>' | Set-Content (Join-Path $root 'eng/Version.props')
     "[package]`nname = `"test`"`nversion = `"1.0.0-beta.1`"" | Set-Content (Join-Path $root 'src/PhotoArchive.Preprocessor/Cargo.toml')
     '{"tools":{"vpk":{"version":"1.2.161"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
     if ((Get-PhotoArchiveReleaseSettings $root).Version -ne '1.0.0-beta.1') { throw 'Valid release rejected.' }
     $valid = Get-Content -LiteralPath (Join-Path $root 'eng/Version.props') -Raw
     $valid.Replace('<Company>PhotoArchive</Company>', '<Company> </Company>') | Set-Content (Join-Path $root 'eng/Version.props')
     Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Product and Company*'
+    $valid.Replace('<PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId>', '<PhotoArchivePackageId>PhotoArchive</PhotoArchivePackageId>') | Set-Content (Join-Path $root 'eng/Version.props')
+    Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Preserve the stable*'
     foreach ($invalid in @('../escape','1.0.0-beta.01','1.0.0+metadata')) {
         $valid.Replace('1.0.0-beta.1', $invalid) | Set-Content (Join-Path $root 'eng/Version.props')
         Expect-Failure { Get-PhotoArchiveReleaseSettings $root } '*'
@@ -45,6 +47,12 @@ try {
     if ((Get-PhotoArchiveArtifactInventory $package).Sha256 -eq $first[0].Sha256) { throw 'Changed artifact was not detected.' }
     'test' | Set-Content (Join-Path $package 'PhotoArchive.Core.Tests.dll')
     Expect-Failure { Get-PhotoArchiveArtifactInventory $package } 'Development/test artifact*'
+    Remove-Item -LiteralPath (Join-Path $package 'PhotoArchive.Core.Tests.dll')
+    'fixture database' | Set-Content (Join-Path $package 'archive.db')
+    Expect-Failure { Get-PhotoArchiveArtifactInventory $package } 'User data must not*'
+    Remove-Item -LiteralPath (Join-Path $package 'archive.db')
+    '{"fixture":"settings"}' | Set-Content (Join-Path $package 'settings.json')
+    Expect-Failure { Get-PhotoArchiveArtifactInventory $package } 'User data must not*'
     if ($IsWindows) {
         $outside = Join-Path $root 'elsewhere'
         $null = New-Item -ItemType Directory -Path $outside

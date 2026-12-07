@@ -1,0 +1,77 @@
+{
+  "task": "REL-04",
+  "date": "2026-12-07",
+  "source_base": "4bf63ca881fda868cca88c80f16779a3aff4f567",
+  "source_dirty_during_validation": true,
+  "version": "1.0.0-beta.1",
+  "package_id": "PhotoArchive.Desktop",
+  "user_data_directory_name": "PhotoArchive",
+  "dotnet_unique_tests_covered": 562,
+  "project_coverage": {
+    "App": 94,
+    "Core": 90,
+    "GUI": 69,
+    "Integration": 309
+  },
+  "latest_complete_integration_pass": 302,
+  "final_affected_selection_pass": 58,
+  "additional_localization_pass": 27,
+  "single_final_full_suite_run": false,
+  "reuse": "The first full invocation passed App/Core/GUI and exposed one importer audit-count assertion. That assertion now retains three preprocessing logs plus the new completed initialization audit; all 302 integration tests reran successfully. Seven later isolated backup/path edge cases and all affected upgrade/boundary/import tests passed in the final 58-test selection, for 309 unique integration cases. App localization reran after new messages. Unchanged remaining results were reused. The retained base-project log is curated from the successful App/Core/GUI portion of the initial invocation.",
+  "warnings": 0,
+  "skipped_tests": 0,
+  "artifact_files": 1188,
+  "artifact_bytes": 289749080,
+  "checks": [
+    "Stable per-user program identity separate from unchanged settings/log/database defaults",
+    "Program/default/custom-current paths, junctions and ambiguous Windows namespace/ADS/trailing-segment rejection",
+    "Production payload rejects user databases and settings",
+    "Initial audited creation; current schema no backup or content rewrite",
+    "Old-schema backup and migration preserve titles/date UTC index/tags/corrections/audits/original fixtures",
+    "SQLite online snapshot includes committed WAL data, passes integrity and records SHA-256",
+    "Future/gapped/unversioned schema refusal before any engine can preprocess",
+    "Occupied backup path, free-space refusal, exclusive upgrade lock, cancellation",
+    "Failed/partially-applied/audit-failed initialization and migration retain records/backups and block reopening",
+    "Snapshot schema consistency under a noncooperating writer",
+    "Explicit recovery copy upgrades at a new path while failed database and original snapshot remain unchanged",
+    "Complete packaged Rust/C# CLI/in-process/HEIF/native/SQLite/MP4/AVI/metadata-export smoke under System32-only PATH"
+  ],
+  "limitations": [
+    "Production folder validation on this Windows build machine, not actual installer/update/uninstall certification.",
+    "All candidates permit dirty source and are not official releases.",
+    "Database recovery is deliberately manual to a new path; no automatic overwrite or binary-triggered downgrade.",
+    "Linked/ambiguous database and output paths are rejected; select their ordinary physical paths.",
+    "Rust source/dependencies unchanged; reuse REL-02 Windows-target test/lint evidence.",
+    "No installer, signing, upload or publication performed."
+  ],
+  "evidence": [
+    {
+      "path": "artifact-manifest.json",
+      "sha256": "aa9ba237313ec4918f4cb34c716a8302cb542c686776573d6e3a49f5ba9aa16b"
+    },
+    {
+      "path": "dotnet-base-projects.log",
+      "sha256": "1af9c6469b23ce410ae729a67a14166b8a7288c9f963f5adc5a8f8dad05de8e1"
+    },
+    {
+      "path": "integration-tests.log",
+      "sha256": "125cf63c49bdbfce784dfbaa40d5c7c18784945ffe5dfb6698640bc0e1139d35"
+    },
+    {
+      "path": "localization-tests.log",
+      "sha256": "a43fcc3fb8935afcfc73f074001b340f01f4c33fa96866b26c95eb501ae3f8e8"
+    },
+    {
+      "path": "production-publish.log",
+      "sha256": "63cbd2e45b219ef53e7bd27905059ba2ea36e5d9e78c05f7c4414781aacc14b3"
+    },
+    {
+      "path": "release-contracts.log",
+      "sha256": "1102e084b964ef403784d0a32d4c093a6b768d785e70a0491ac8e519601fcc35"
+    },
+    {
+      "path": "upgrade-boundary-import-final.log",
+      "sha256": "55f014c319fec64ca25ceddde6c83049b5b28568d46a19a6e1b812fc57831039"
+    }
+  ]
+}

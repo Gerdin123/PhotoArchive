@@ -16,12 +16,7 @@ public static class DirectorySetupDefaults
 
     public static string GetFallbackDatabasePath()
     {
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-        var root = string.IsNullOrWhiteSpace(appData)
-            ? Path.Combine(Path.GetTempPath(), "PhotoArchive")
-            : Path.Combine(appData, "PhotoArchive");
-
-        return Path.Combine(root, DatabaseFileName);
+        return Path.Combine(PhotoArchive.Infrastructure.ApplicationStoragePaths.GetUserDataRoot(), DatabaseFileName);
     }
 }
 

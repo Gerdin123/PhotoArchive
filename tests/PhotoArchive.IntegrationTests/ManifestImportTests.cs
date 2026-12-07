@@ -61,7 +61,9 @@ public sealed class ManifestImportTests : IDisposable
         Assert.Equal(0, (await ImportAsync(path)).OperationLogs);
         await db.Entry(metadata).ReloadAsync();
         Assert.Equal(first.InferredTakenDate.Value.AddDays(1), metadata.InferredTakenDate);
-        Assert.Equal(3, await db.OperationLogs.CountAsync());
+        Assert.Equal(3, await db.OperationLogs.CountAsync(row => row.OperationType != "DatabaseUpgrade"));
+        var upgrade = Assert.Single(await db.OperationLogs.Where(row => row.OperationType == "DatabaseUpgrade").ToListAsync());
+        Assert.Equal("Completed", upgrade.Result);
     }
 
     [Fact]

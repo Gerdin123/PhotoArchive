@@ -4,4 +4,14 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <WarningsAsErrors>$(WarningsAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsAsErrors>
   </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'PhotoArchive.Core'">
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>InstallerPackageId</_Parameter1>
+      <_Parameter2>$(PhotoArchivePackageId)</_Parameter2>
+    </AssemblyAttribute>
+    <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
+      <_Parameter1>UserDataDirectoryName</_Parameter1>
+      <_Parameter2>$(PhotoArchiveDataDirectoryName)</_Parameter2>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

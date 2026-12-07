@@ -5,5 +5,7 @@
     <FileVersion>1.0.0.0</FileVersion>
     <Product>PhotoArchive</Product>
     <Company>PhotoArchive</Company>
+    <PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId>
+    <PhotoArchiveDataDirectoryName>PhotoArchive</PhotoArchiveDataDirectoryName>
   </PropertyGroup>
 </Project>

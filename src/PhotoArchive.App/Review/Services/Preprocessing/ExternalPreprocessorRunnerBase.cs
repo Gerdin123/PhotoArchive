@@ -2,6 +2,8 @@ using PhotoArchive.App.Diagnostics;
 using System.ComponentModel;
 using System.Diagnostics;
 using PhotoArchive.Infrastructure.Manifest;
+using PhotoArchive.Infrastructure;
+using PhotoArchive.Infrastructure.Persistence;
 
 namespace PhotoArchive.App.Review;
 
@@ -28,6 +30,9 @@ public abstract class ExternalPreprocessorRunnerBase : IPreprocessorRunner
 
     public async Task<PreprocessorRunResult> RunAsync(PreprocessorRunRequest request)
     {
+        ApplicationStoragePaths.RequireOutsideInstallation(request.OutputRoot);
+        ApplicationStoragePaths.RequireOutsideInstallation(request.DatabasePath);
+        if (File.Exists(request.DatabasePath)) await new DatabaseUpgradeService().EnsureReadyAsync(request.DatabasePath, request.CancellationToken);
         await RunProcessAsync(request);
         request.CancellationToken.ThrowIfCancellationRequested();
         if (!request.Execute)
