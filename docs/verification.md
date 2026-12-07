@@ -16,6 +16,8 @@ Choose checks from the change's observable behavior and dependency boundaries. R
 
 The test projects are `PhotoArchive.Core.Tests`, `PhotoArchive.App.Tests`, `PhotoArchive.IntegrationTests`, and `PhotoArchive.Gui.Tests`. GUI/native coverage needs Windows and the pinned rendering/media dependencies. Read [GUI regression tests](gui-regression-tests.md) before updating snapshots; inspect every changed image and then compare without the update flag.
 
+Integration test classes run sequentially because SQLite fixture cleanup clears process-wide pools; parallel class cleanup can invalidate another fixture's live native handle. Explicit concurrency tests still run their own competing operations. Preserve this isolation until cleanup is scoped to individual fixture pools.
+
 ## .NET commands
 
 Run from the repository root in PowerShell with .NET 10. For a focused change, select the project and actual test class names; do not treat a zero-test match as success:

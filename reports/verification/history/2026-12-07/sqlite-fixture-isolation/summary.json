@@ -1,0 +1,9 @@
+{
+  "Date": "2026-12-07",
+  "SourceCommit": "f24b55a",
+  "SourceDirty": true,
+  "Failure": "Parallel integration class cleanup calls SqliteConnection.ClearAllPools while other fixture contexts are active. One metadata write-back test hit ObjectDisposedException on SQLitePCL.sqlite3 during SaveChangesAsync.",
+  "Change": "Serialize integration test classes; preserve explicit intra-test concurrency coverage. Production behavior and assertions are unchanged.",
+  "Verification": "All 319 integration cases passed, zero failed/skipped; 54 seconds. App/Core/GUI passes from the same source run remain valid.",
+  "RelatedWork": "This run also includes the pending worker UTF-8 input fix and additional raw Unicode test. No fixture assertion was weakened."
+}
