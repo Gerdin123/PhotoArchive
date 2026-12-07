@@ -1,0 +1,37 @@
+{
+  "Date": "2026-12-07",
+  "Task": "Unicode installation and worker protocol corrections",
+  "SourceBase": "f24b55a (tests) / e5f3668 (final artifact); relevant worktree changes in both",
+  "SourceDirty": true,
+  "Failures": [
+    "Original vendor ExifTool launcher and Perl host cannot open their runtime under a Japanese installation directory.",
+    "Rust sends raw UTF-8 JSON paths; the GUI worker used the default Windows input code page, corrupting Unicode archive output paths. Earlier tests used escaped JSON or ASCII output folders."
+  ],
+  "Changes": [
+    "Enable UTF-8 process manifests on fresh extracted unsigned ExifTool/Perl binaries; preserve code, previous settings and original/patched XML plus hashes and patch sources.",
+    "Explicit strict UTF-8 worker JSON input and UTF-8 diagnostics; binary frame format unchanged.",
+    "Raw and escaped Unicode worker coverage retains original SHA, orientation, bounds and handle-release assertions."
+  ],
+  "Verification": {
+    "Dotnet": {
+      "App": 107,
+      "Core": 90,
+      "Gui": 76,
+      "Integration": 319,
+      "Total": 592,
+      "Failed": 0,
+      "Skipped": 0,
+      "CompilerWarnings": 0,
+      "Note": "App/Core/GUI passed in full run; initial integration run hit global SQLite pool cleanup race. All 319 integration cases passed after independent fixture-isolation fix, without assertion changes."
+    },
+    "Rust": "Source/dependencies unchanged; reuse prior 18-test fmt/clippy result. Fresh release binaries checked through manifests and installed workflows.",
+    "PackagingContracts": "UTF-8 manifests: unchanged executable code sections and prior settings, deterministic hashes across destination paths, signed-file refusal, ASCII/Japanese launch from unrelated cwd. Existing extraction guards pass.",
+    "InstalledUpdate": "Fresh beta.1/beta.2 package smoke and setup; installed update/defer/restart/uninstall pass.",
+    "WindowsPowerShell": "5.1 full Japanese-path rehearsal passes corrupt download, cached/active defer, restart, native HEIF/MP4/AVI, metadata export, original/copy hashes, reinstall and uninstall.",
+    "JSONReading": "The PowerShell 5.1 kit also required explicit UTF-8 reading of BOM-less Rust JSON; corrected and rehearsed."
+  },
+  "Limitations": [
+    "Build-machine rehearsal only; manual GUI confirmation and clean environment remain false.",
+    "Unsigned dirty-source candidates, not a public release. Native redistribution review remains incomplete."
+  ]
+}

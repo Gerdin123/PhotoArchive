@@ -18,6 +18,8 @@ The helper does not open a window. It applies orientation/color conversion and r
 
 The protocol contains six little-endian 32-bit integers: version (1), oriented source width/height, output width/height, and byte length, followed by exactly that many BGRA bytes. Rust validates the complete frame before allocating the RGB thumbnail and flattens transparency onto white. Rust then publishes the JPEG without overwriting an existing file. Video posters remain deterministic Rust-generated images without native video decoding.
 
+Worker JSON requests and text diagnostics explicitly use UTF-8, including raw Unicode path characters from Rust. Binary stdout retains the exact frame format above. Escaped JSON alone does not test the raw UTF-8 boundary; regression coverage exercises both encodings and checks original hashes, released handles and bounded frames. [ExifTool's Windows compatibility](exiftool-windows-compatibility.md) separately covers the vendor runtime's own installation path.
+
 A missing decoder or corrupt image records `ThumbnailStatus=Failed` and diagnostics in the manifest; verified archive copies and originals are preserved. App import retains the thumbnail result and its audit entry. The Windows tests exercise HEIC, HEIF, a 32-megapixel HEIC, Unicode paths, orientation, corrupt input, missing helpers, malformed frames, long blocked input, noisy errors, and timeouts.
 
 ## Dates and dependency checks

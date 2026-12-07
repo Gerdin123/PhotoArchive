@@ -1,0 +1,20 @@
+{
+  "CompatibilityChanges": [
+    {
+      "File": "exiftool.exe",
+      "OriginalSha256": "4ae3eb278f5b3f1111c3538810f087d4979a61284ae4dce5a305af71eb3df118",
+      "PackagedSha256": "c5ba607ae8b41ab206b30689d54a5b47f797c5695fca8750c314535dc592a416",
+      "Change": "Windows application manifest activeCodePage=UTF-8; executable code unchanged"
+    },
+    {
+      "File": "exiftool_files/perl.exe",
+      "OriginalSha256": "4d61ebe19311dbf7b9710ac2c6c402e3cba3e23b63e8b82be88e471343bed52d",
+      "PackagedSha256": "fe59e970d1738a959ba01ee63ea99e2527abcb647e10cf06ab31a95209d8dcb2",
+      "Change": "Windows application manifest activeCodePage=UTF-8; executable code unchanged"
+    }
+  ],
+  "ChecksumSource": "https://exiftool.org/checksums-13.66.txt",
+  "Version": "13.66",
+  "Sha256": "b9c8cefa6884698f645bca9f676596c9f06840b25261f43f32dd2b823856788c",
+  "Source": "https://sourceforge.net/projects/exiftool/files/exiftool-13.66_64.zip/download"
+}

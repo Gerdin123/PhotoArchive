@@ -13,6 +13,8 @@ internal static class ThumbnailDecodeWorker
     {
         try
         {
+            Console.InputEncoding = new System.Text.UTF8Encoding(false, true);
+            Console.OutputEncoding = new System.Text.UTF8Encoding(false);
             RunAsync().GetAwaiter().GetResult();
             return 0;
         }

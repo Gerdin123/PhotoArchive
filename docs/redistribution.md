@@ -4,6 +4,8 @@
 
 Production publishing copies legal material into `licenses/` before inventory/hash generation. `licenses/inventory.json` records exact versions, license expressions, available source revisions, copied legal filenames and SHA-256. NuGet metadata is retained beside each package's legal files. The collection includes the bundled .NET runtime, content-only LibVLC package, Rust standard library, and a conservative resolved Cargo closure (including build dependencies). ExifTool and the complete Strawberry Perl license ZIP remain beside `tools/exiftool`. No production build downloads arbitrary license text: missing upstream texts are checked into `eng/licenses/upstream/` with exact source URLs/revisions/hashes and byte-preserving Git attributes.
 
+The bundled ExifTool/Perl distribution has a documented [UTF-8 process-manifest modification](exiftool-windows-compatibility.md) for Unicode installation paths. Original/updated manifests, original/packaged binary hashes and transformation sources accompany it. Include that modification and the original pinned distribution in the Perl redistribution/source review.
+
 The current inventory has 45 NuGet packages and 62 Cargo packages. Available native notices from ImageMagick/Magick.NET, SkiaSharp/HarfBuzz and ANGLE are included unmodified. License expressions and notice collection are useful evidence; source/relinking obligations still need component-specific review. Missing legal files, changed pinned text, unsafe paths and existing license output are refused.
 
 ## Remaining release gate

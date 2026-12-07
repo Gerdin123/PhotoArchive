@@ -15,6 +15,8 @@ internal static class ImageInspectionWorker
     {
         try
         {
+            Console.InputEncoding = new System.Text.UTF8Encoding(false, true);
+            Console.OutputEncoding = new System.Text.UTF8Encoding(false);
             var sourcePath = ReadPath();
             var cachePath = ReadPath();
             MagickNET.SetTempDirectory(cachePath);

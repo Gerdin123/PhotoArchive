@@ -8,8 +8,10 @@ namespace PhotoArchive.IntegrationTests;
 
 public sealed class ThumbnailDecodeWorkerTests
 {
-    [Fact]
-    public async Task Worker_orients_and_downsizes_pixels_releases_the_source_and_emits_only_a_bounded_binary_frame()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Worker_orients_and_downsizes_pixels_releases_the_source_and_emits_only_a_bounded_binary_frame(bool rawUnicode)
     {
         var root = Directory.CreateTempSubdirectory("photoarchive-thumbnail-worker-");
         try
@@ -22,7 +24,10 @@ public sealed class ThumbnailDecodeWorkerTests
                 image.Write(path);
             }
             var original = SHA256.HashData(await File.ReadAllBytesAsync(path));
-            var result = await RunAsync(JsonSerializer.Serialize(path));
+            var result = await RunAsync(JsonSerializer.Serialize(path, new JsonSerializerOptions
+            {
+                Encoder = rawUnicode ? System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping : System.Text.Encodings.Web.JavaScriptEncoder.Default
+            }));
             Assert.Equal(0, result.ExitCode);
             Assert.Empty(result.Error);
             using var reader = new BinaryReader(new MemoryStream(result.Bytes));
@@ -56,7 +61,8 @@ public sealed class ThumbnailDecodeWorkerTests
         var start = new ProcessStartInfo(Path.ChangeExtension(typeof(ThumbnailDecodeWorker).Assembly.Location, ".exe"))
         {
             UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true
+            RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true,
+            StandardInputEncoding = new System.Text.UTF8Encoding(false), StandardErrorEncoding = new System.Text.UTF8Encoding(false)
         };
         start.ArgumentList.Add(ThumbnailDecodeWorker.Argument);
         using var process = Process.Start(start)!;

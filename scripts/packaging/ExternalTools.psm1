@@ -54,7 +54,20 @@ function Install-PhotoArchiveExifTool {
                 try { $inputStream.CopyTo($outputStream) } finally { $outputStream.Dispose() }
             } finally { $inputStream.Dispose() }
         }
-        @{Version=$Dependency.Version;Sha256=$actual;Source=$Dependency.Url;ChecksumSource=$Dependency.ChecksumSource} |
+        $compatibility=@()
+        if ($Dependency.PSObject.Properties['WindowsUtf8Manifest'] -and $Dependency.WindowsUtf8Manifest) {
+            Import-Module (Join-Path $PSScriptRoot 'WindowsUtf8Manifest.psm1') -Force
+            foreach ($relative in @('exiftool.exe','exiftool_files/perl.exe')) {
+                $evidence=Join-Path $destination ('compatibility/'+[IO.Path]::GetFileNameWithoutExtension($relative))
+                $change=Set-PhotoArchiveUtf8Manifest -Executable (Join-Path $destination $relative) -EvidenceDirectory $evidence
+                $compatibility += [ordered]@{File=$relative;OriginalSha256=$change.OriginalSha256;PackagedSha256=$change.PackagedSha256;Change=$change.Change}
+            }
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'WindowsUtf8Manifest.cs') -Destination (Join-Path $destination 'compatibility/WindowsUtf8Manifest.cs.txt')
+            Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'WindowsUtf8Manifest.psm1') -Destination (Join-Path $destination 'compatibility/WindowsUtf8Manifest.psm1.txt')
+            'Modified distribution: PhotoArchive enables the Windows UTF-8 process code page in ExifTool and Perl application manifests. Original vendor code, version and notices are retained. Before/after manifests, patch sources and binary hashes are supplied here; the original archive URL/checksum is in distribution-provenance.json. Windows 10 version 1903 or later is required for this per-process setting. No system locale setting is changed.' |
+                Set-Content -LiteralPath (Join-Path $destination 'compatibility/README.txt') -Encoding utf8
+        }
+        @{Version=$Dependency.Version;Sha256=$actual;Source=$Dependency.Url;ChecksumSource=$Dependency.ChecksumSource;CompatibilityChanges=$compatibility} |
             ConvertTo-Json | Set-Content -LiteralPath (Join-Path $destination 'distribution-provenance.json') -Encoding utf8
     } finally { $zip.Dispose() }
 }

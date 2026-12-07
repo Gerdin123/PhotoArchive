@@ -1,0 +1,64 @@
+{
+  "Success": true,
+  "BeforeVersion": "1.0.0-beta.1",
+  "AfterVersion": "1.0.0-beta.2",
+  "DeveloperRehearsal": true,
+  "CleanEnvironmentClaim": false,
+  "DetectedTools": [
+    "dotnet",
+    "rustc",
+    "cargo",
+    "exiftool"
+  ],
+  "Windows": "Microsoft Windows NT 10.0.26200.0",
+  "PowerShell": "5.1.26100.9818",
+  "RestrictedPath": true,
+  "CorruptDownloadRejected": true,
+  "ActiveWorkDeferred": true,
+  "CachedStartupDeferred": true,
+  "NativeWorkflows": true,
+  "NativeMp4Avi": true,
+  "RustHeif": true,
+  "UpdateRestart": true,
+  "Reinstall": true,
+  "UninstallPreservedData": true,
+  "ManualFirstInstallConfirmed": false,
+  "ManualGuiConfirmed": false,
+  "ActualSettingsFilesChecked": 0,
+  "FixtureHashes": [
+    {
+      "Path": "archive.db",
+      "Sha256": "08F41832D1A2CEF1AD018124F4E7FEA4D0D4CF42A8860BC7A5912E7A9350EE42"
+    },
+    {
+      "Path": "archive.db.upgrade.lock",
+      "Sha256": "E3B0C44298FC1C149AFBF4C8996FB92427AE41E4649B934CA495991B7852B855"
+    },
+    {
+      "Path": "archive\\Manifests\\operations-20261207-220913-8835150.log",
+      "Sha256": "AC6165296FDF6DAC4055B357EA32602D6A12CCA1EEF5A69BF93612A3E9F56A28"
+    },
+    {
+      "Path": "archive\\Manifests\\preprocessing-20261207-220913-8835150.json",
+      "Sha256": "407DFCE91905AB67540BE16272E95F0A6D5E8D15BB364F4480B7F853EBA0120A"
+    },
+    {
+      "Path": "archive\\Photos\\2000-2009\\2007\\20070414 - 1.heif",
+      "Sha256": "3EA0098DF258A4CA5B1E039F7C41ECE862E273CBA67E4E9550916F5BA04F8EE4"
+    },
+    {
+      "Path": "DatabaseBackups\\archive.db\\upgrade-20261207T220915-a7040f47484549159d540a1a032d9bae.json",
+      "Sha256": "E2AE39C3078FBA864BD3B7A4AC75015F9E45BB52567E7FF88B96596645493326"
+    },
+    {
+      "Path": "originals\\20070414-fixture.heif",
+      "Sha256": "3EA0098DF258A4CA5B1E039F7C41ECE862E273CBA67E4E9550916F5BA04F8EE4"
+    },
+    {
+      "Path": "settings.json",
+      "Sha256": "F4B22548122E91304A7B467B34DEF856EE7431764C72D7EC191046784F1235B9"
+    }
+  ],
+  "PublicGitHubFeedVerified": false,
+  "ForcedProcessInterruptionVerified": false
+}

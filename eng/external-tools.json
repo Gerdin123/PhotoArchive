@@ -1,6 +1,7 @@
 {
   "ExifTool": {
     "Version": "13.66",
+    "WindowsUtf8Manifest": true,
     "Url": "https://sourceforge.net/projects/exiftool/files/exiftool-13.66_64.zip/download",
     "Sha256": "b9c8cefa6884698f645bca9f676596c9f06840b25261f43f32dd2b823856788c",
     "ChecksumSource": "https://exiftool.org/checksums-13.66.txt"
