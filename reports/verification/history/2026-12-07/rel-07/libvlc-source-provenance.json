@@ -1,0 +1,9 @@
+{
+  "Version": "3.0.23",
+  "NugetVersion": "3.0.23.1",
+  "ExportedChangeset": "3.0.23-2-0-g79128878dd",
+  "SourceCommit": "79128878ddb2c280bbb6c89c76a46b31a80ade1c",
+  "SourceUrl": "https://github.com/videolan/vlc/commit/79128878ddb2c280bbb6c89c76a46b31a80ade1c",
+  "Archive": "https://github.com/videolan/vlc/archive/79128878ddb2c280bbb6c89c76a46b31a80ade1c.tar.gz",
+  "NativeBuildRecipeVerified": false
+}

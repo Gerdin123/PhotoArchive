@@ -1,0 +1,33 @@
+{
+  "Date": "2026-12-07",
+  "Task": "REL-07 collection implemented; redistribution review pending",
+  "SourceCommit": "b1d57b465506d265087553a176110d8eeb0dc06a",
+  "SourceDirty": true,
+  "Implemented": [
+    "45 NuGet and 62 resolved Cargo packages: notices, available source/version metadata, hashes",
+    "Pinned missing upstream license texts at exact revisions; byte-preserving Git attributes",
+    "Bundled .NET and Rust standard-library notices; complete ExifTool/Perl licenses retained",
+    "Unsigned beta setup/app status verified",
+    "Official distribution preparation refuses unreviewed materials; test bundles cannot be uploaded"
+  ],
+  "Checks": {
+    "LicenseContracts": "passed",
+    "DistributionContracts": "passed",
+    "ReleaseContracts": "passed",
+    "EveryCopiedNoticeHash": "passed",
+    "ProductionSmoke": "Rust/C# CLI and in-process workflows, HEIF/native decoding, SQLite, MP4/AVI/audio-track checks and metadata export passed",
+    "InstalledRoundtrip": "beta.1 to beta.2, defer/cached startup, restart, native package, eight-file hash preservation and uninstall passed; see ../rel-05-version-rebuild",
+    "CompilerWarnings": 0,
+    "SigningWarnings": "Expected for unsigned beta"
+  },
+  "Pending": [
+    "Match LibVLC native build recipe, modules and contribution sources to exported native changeset",
+    "Native Velopack installer/updater transitive notices/source mapping",
+    "Native codec corresponding-source/replacement and static CRT redistribution review"
+  ],
+  "Limitations": [
+    "Collection is not completed redistribution review; RedistributionReviewComplete remains false",
+    "Upstream LibVLC packaging raw/API requests returned an anti-bot HTML page, not build documentation",
+    "Clean Windows and public GitHub update delivery are not certified"
+  ]
+}

@@ -1,0 +1,12 @@
+[
+  {
+    "File": "PhotoArchive-Setup.exe",
+    "Status": "NotSigned",
+    "Sha256": "8ec72c45fbcb9428ae6306aa51b5b482476228775a22d1bee55429c20de3f146"
+  },
+  {
+    "File": "PhotoArchive.App.exe",
+    "Status": "NotSigned",
+    "Sha256": "cc01f4a5556e9f1a8667f8dbd24bf7c9ed0c9c9a4ea84fc0e7853cf004c4a0b8"
+  }
+]

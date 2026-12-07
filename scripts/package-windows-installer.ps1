@@ -39,6 +39,7 @@ try {
     [ordered]@{
         SchemaVersion=1; Version=$settings.Version; PackageId=$settings.PackageId; Product=$settings.Product; Publisher=$settings.Publisher
         Channel=$settings.Channel; UpdateRepository=$settings.UpdateRepository; PackagingToolVersion=$settings.PackagingToolVersion
+        LicenseCollectionComplete=[bool]$manifest.LicenseCollectionComplete; RedistributionReviewComplete=[bool]$manifest.RedistributionReviewComplete
         SourceCommit=$manifest.SourceCommit; SourceDirty=$manifest.SourceDirty; ProductionManifestSha256=(Get-FileHash -LiteralPath (Join-Path $package 'release-manifest.json') -Algorithm SHA256).Hash.ToLowerInvariant()
         IconSha256=(Get-FileHash -LiteralPath $icon -Algorithm SHA256).Hash.ToLowerInvariant(); Signed=$false
         Notes='Unsigned beta/test installer. Installation, update and clean-machine certification are separate checks.'; Files=$files

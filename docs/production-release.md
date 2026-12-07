@@ -42,6 +42,7 @@ After published-assembly and packaged Rust/C# smoke checks pass, `release-manife
 - Target/configuration, self-contained mode, SDK/compiler and pinned packaging-tool versions, and build timestamp.
 - Relative path, byte length, and SHA-256 for each production file, in stable order. The manifest excludes itself from this inventory.
 - Smoke-check status and any remaining dependency-packaging limitations.
+- License collection and redistribution-review status; [required legal materials](redistribution.md) are included before computing the inventory.
 
 Do not distribute a candidate with `SourceDirty=true` as an official release. Use the manifest's limitations instead of assuming tools found on the development machine are bundled. Clean-machine installation and upgrade validation remain REL-08.
 

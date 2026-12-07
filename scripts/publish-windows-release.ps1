@@ -10,6 +10,7 @@ if (-not $IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArc
 $repository = Split-Path -Parent $PSScriptRoot
 Import-Module (Join-Path $PSScriptRoot 'packaging/Release.Common.psm1') -Force
 Import-Module (Join-Path $PSScriptRoot 'packaging/ExternalTools.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'packaging/Licenses.psm1') -Force
 $settings = Get-PhotoArchiveReleaseSettings -RepositoryPath $repository
 if (-not $OutputDirectory) { $OutputDirectory = 'artifacts/releases/{0}/win-x64' -f $settings.Version }
 $destination = Resolve-PhotoArchiveArtifactDirectory -RepositoryPath $repository -OutputDirectory $OutputDirectory
@@ -34,6 +35,8 @@ try {
     $dependency = (Get-Content 'eng/external-tools.json' -Raw | ConvertFrom-Json).ExifTool
     if (-not $ExifToolArchivePath) { $ExifToolArchivePath = Join-Path $repository ('artifacts/downloads/exiftool-' + $dependency.Version + '_64.zip') }
     Install-PhotoArchiveExifTool -Dependency $dependency -PackagePath $destination -ArchivePath $ExifToolArchivePath
+    Copy-PhotoArchiveLicenseBundle -RepositoryPath $repository -PackagePath $destination
+    $legalInventory=Get-Content -LiteralPath (Join-Path $destination 'licenses/inventory.json') -Raw | ConvertFrom-Json
     foreach ($name in @('PhotoArchive.App.exe','PhotoArchive.Cli.exe','Rust-preprocessor.exe','coreclr.dll','hostfxr.dll')) {
         if (-not (Test-Path -LiteralPath (Join-Path $destination $name))) { throw "Missing release dependency: $name" }
     }
@@ -48,6 +51,8 @@ try {
     if ($LASTEXITCODE -ne 0) { throw 'Packaged smoke check failed.' }
     $inventory = @(Get-PhotoArchiveArtifactInventory -PackagePath $destination)
     $manifest = [ordered]@{
+        LicenseCollectionComplete=[bool]$legalInventory.CollectionComplete
+        RedistributionReviewComplete=[bool]$legalInventory.RedistributionReviewComplete
         SchemaVersion=1; Version=$settings.Version; AssemblyVersion=$settings.AssemblyVersion
         Product=$settings.Product; Publisher=$settings.Publisher
         PackageId=$settings.PackageId; UserDataDirectoryName=$settings.UserDataDirectoryName

@@ -57,6 +57,8 @@ dotnet restore PhotoArchive.slnx
 dotnet list PhotoArchive.slnx package --vulnerable --include-transitive
 ```
 
+Installer/distribution/legal-material changes also use `scripts/tests/release-contract-tests.ps1`, `scripts/tests/distribution-contract-tests.ps1` and `scripts/tests/license-contract-tests.ps1` as applicable. A new dependency needs recorded licenses/notices and native source review under [redistribution readiness](redistribution.md). Use the disposable [installed-update harness](installer-updates.md) for actual setup/restart/uninstall behavior; local-file feed checks do not certify public GitHub delivery.
+
 For Cargo dependency changes, query a current advisory service/scanner against the resolved `Cargo.lock` packages, including transitive dependencies, and record the scanner/date. Do not introduce known vulnerable packages or suppress advisories by default. Network failure means the advisory check is incomplete, not clean. Narrow documented exceptions require a defensible reason and relevant coverage.
 
 Run the [50,000-file Home benchmark](home-performance.md) for Home query/paging/rendering performance changes; it is not required for unrelated edits. Run [Windows package smoke checks](rust-preprocessing.md#self-contained-package-verification) for runtime/decoder/CLI packaging changes.

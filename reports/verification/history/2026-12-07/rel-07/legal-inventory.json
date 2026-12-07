@@ -1,0 +1,1877 @@
+{
+  "SchemaVersion": 1,
+  "CollectionComplete": true,
+  "RedistributionReviewComplete": false,
+  "Packages": [
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.Angle.Windows.Natives",
+      "Version": "2.1.27548.20260419",
+      "License": "LICENSE",
+      "Repository": "https://github.com/AvaloniaUI/angle/",
+      "Revision": "1c89805903c1482166356d3b950d474973180e61",
+      "Directory": "nuget/Avalonia.Angle.Windows.Natives/2.1.27548.20260419",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "54aff7276217df9f6b5181613999d208c9e40d2b1d51bf55217837e6871a4a63"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.Desktop",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.Desktop/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.FreeDesktop.AtSpi",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.FreeDesktop.AtSpi/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.FreeDesktop",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.FreeDesktop/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.HarfBuzz",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.HarfBuzz/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.Native",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.Native/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.Remote.Protocol",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.Remote.Protocol/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.Skia",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.Skia/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.Themes.Fluent",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.Themes.Fluent/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.Win32",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.Win32/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia.X11",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia.X11/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Avalonia",
+      "Version": "12.0.4",
+      "License": "MIT",
+      "Repository": "https://github.com/AvaloniaUI/Avalonia/",
+      "Revision": "a8dd6417fd8918570edefdbecd92d16ac7620069",
+      "Directory": "nuget/Avalonia/12.0.4",
+      "Files": [
+        {
+          "File": "upstream-Avalonia-12.0.4.txt",
+          "Sha256": "213814d306090074d234d760239ff0f67eb9b8d20eefb4d5631bb39dbe0b769b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "HarfBuzzSharp.NativeAssets.Win32",
+      "Version": "8.3.1.3",
+      "License": "MIT",
+      "Repository": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "Revision": "2888c737ad016d584c74525e2d35db5097ea8576",
+      "Directory": "nuget/HarfBuzzSharp.NativeAssets.Win32/8.3.1.3",
+      "Files": [
+        {
+          "File": "LICENSE.txt",
+          "Sha256": "89101e35a8c66fd4d6dffc1763259161d35cb564c169714ec227a768c89f2938"
+        },
+        {
+          "File": "THIRD-PARTY-NOTICES.txt",
+          "Sha256": "21504c46c4c58aa64c1055bd2dcbc5f9a136b4b8c412ed3cc6740e22c5b127f5"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "HarfBuzzSharp",
+      "Version": "8.3.1.3",
+      "License": "MIT",
+      "Repository": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "Revision": "2888c737ad016d584c74525e2d35db5097ea8576",
+      "Directory": "nuget/HarfBuzzSharp/8.3.1.3",
+      "Files": [
+        {
+          "File": "LICENSE.txt",
+          "Sha256": "89101e35a8c66fd4d6dffc1763259161d35cb564c169714ec227a768c89f2938"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "LibVLCSharp",
+      "Version": "3.10.0",
+      "License": "LGPL-2.1-or-later",
+      "Repository": "https://code.videolan.org/videolan/LibVLCSharp",
+      "Revision": "59d70e96026229e7c232ce5074ecefbf6f8959b6",
+      "Directory": "nuget/LibVLCSharp/3.10.0",
+      "Files": [
+        {
+          "File": "upstream-LibVLCSharp-3.10.0.txt",
+          "Sha256": "20c17d8b8c48a600800dfd14f95d5cb9ff47066a9641ddeab48dc54aec96e331"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Magick.NET-Q8-AnyCPU",
+      "Version": "15.0.0",
+      "License": "Apache-2.0",
+      "Repository": "https://github.com/dlemstra/Magick.NET",
+      "Revision": "79bb8700d7fe3a564f62926ab299fc2520cb2269",
+      "Directory": "nuget/Magick.NET-Q8-AnyCPU/15.0.0",
+      "Files": [
+        {
+          "File": "Notice.txt",
+          "Sha256": "a08ce0f18e36f83c971ab35a7504523fa25a797e99eec57e67c96ab4648b1409"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Magick.NET.Core",
+      "Version": "15.0.0",
+      "License": "Apache-2.0",
+      "Repository": "https://github.com/dlemstra/Magick.NET",
+      "Revision": "79bb8700d7fe3a564f62926ab299fc2520cb2269",
+      "Directory": "nuget/Magick.NET.Core/15.0.0",
+      "Files": [
+        {
+          "File": "Copyright.txt",
+          "Sha256": "0b68e9a3c1456e76d84d57dd42da6fc1c71195a5ad2a466ed480b42e22aaa054"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "MicroCom.Runtime",
+      "Version": "0.11.4",
+      "License": "MIT",
+      "Repository": "https://github.com/kekekeks/MicroCom",
+      "Revision": "28850f85fb586488828ab7267ed4a87e8c970b51",
+      "Directory": "nuget/MicroCom.Runtime/0.11.4",
+      "Files": [
+        {
+          "File": "upstream-MicroCom.Runtime-0.11.4.txt",
+          "Sha256": "6ee769c9ac4dac9abb16b98b1341e9528ff9f4ab685481410d3376d14148f3a9"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Data.Sqlite.Core",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Data.Sqlite.Core/10.0.3",
+      "Files": [
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.EntityFrameworkCore.Abstractions",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.EntityFrameworkCore.Abstractions/10.0.3",
+      "Files": [
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.EntityFrameworkCore.Relational",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.EntityFrameworkCore.Relational/10.0.3",
+      "Files": [
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.EntityFrameworkCore.Sqlite.Core",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.EntityFrameworkCore.Sqlite.Core/10.0.3",
+      "Files": [
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.EntityFrameworkCore.Sqlite",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.EntityFrameworkCore.Sqlite/10.0.3",
+      "Files": [
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.EntityFrameworkCore",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.EntityFrameworkCore/10.0.3",
+      "Files": [
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.Caching.Abstractions",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.Caching.Abstractions/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.Caching.Memory",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.Caching.Memory/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.Configuration.Abstractions",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.Configuration.Abstractions/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.DependencyInjection.Abstractions",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.DependencyInjection",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.DependencyInjection/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.DependencyModel",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.DependencyModel/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.Logging.Abstractions",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.Logging.Abstractions/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.Logging",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.Logging/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.Options",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.Options/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.Extensions.Primitives",
+      "Version": "10.0.3",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "c2435c3e0f46de784341ac3ed62863ce77e117b4",
+      "Directory": "nuget/Microsoft.Extensions.Primitives/10.0.3",
+      "Files": [
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        },
+        {
+          "File": "upstream-Microsoft.EntityFrameworkCore-10.0.3.txt",
+          "Sha256": "ae48df11a335dc1a615f4f938b69cba73bcf4485c4f97af49b38efb0f216353b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Microsoft.NETCore.App.Runtime.win-x64",
+      "Version": "10.0.12",
+      "License": "MIT",
+      "Repository": "https://github.com/dotnet/dotnet",
+      "Revision": "95017c711e6afc1085133d440e42b4bd78155701",
+      "Directory": "nuget/Microsoft.NETCore.App.Runtime.win-x64/10.0.12",
+      "Files": [
+        {
+          "File": "LICENSE.TXT",
+          "Sha256": "d7a68596ab69b06f51ca278a6545148e4269a9381c26d597c13df5d88e08cf5b"
+        },
+        {
+          "File": "THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "SkiaSharp.NativeAssets.Win32",
+      "Version": "3.119.4",
+      "License": "MIT",
+      "Repository": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "Revision": "f568ac94dd768ef9a2f593537cfde2dd0d348ef5",
+      "Directory": "nuget/SkiaSharp.NativeAssets.Win32/3.119.4",
+      "Files": [
+        {
+          "File": "LICENSE.txt",
+          "Sha256": "89101e35a8c66fd4d6dffc1763259161d35cb564c169714ec227a768c89f2938"
+        },
+        {
+          "File": "THIRD-PARTY-NOTICES.txt",
+          "Sha256": "21504c46c4c58aa64c1055bd2dcbc5f9a136b4b8c412ed3cc6740e22c5b127f5"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "SkiaSharp",
+      "Version": "3.119.4",
+      "License": "MIT",
+      "Repository": "https://go.microsoft.com/fwlink/?linkid=868515",
+      "Revision": "f568ac94dd768ef9a2f593537cfde2dd0d348ef5",
+      "Directory": "nuget/SkiaSharp/3.119.4",
+      "Files": [
+        {
+          "File": "LICENSE.txt",
+          "Sha256": "89101e35a8c66fd4d6dffc1763259161d35cb564c169714ec227a768c89f2938"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "SourceGear.sqlite3",
+      "Version": "3.50.4.5",
+      "License": "LICENSE.txt",
+      "Repository": "",
+      "Revision": "f0b7ea54c8141ff1a209d9371a854307cb6bd8a2",
+      "Directory": "nuget/SourceGear.sqlite3/3.50.4.5",
+      "Files": [
+        {
+          "File": "LICENSE.txt",
+          "Sha256": "99464c3a88df7b708ce59e462cdcb85f72dfc9b1335b4fcc68be56131b634b95"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "SQLitePCLRaw.bundle_e_sqlite3",
+      "Version": "3.0.3",
+      "License": "Apache-2.0",
+      "Repository": "https://github.com/ericsink/SQLitePCL.raw",
+      "Revision": "",
+      "Directory": "nuget/SQLitePCLRaw.bundle_e_sqlite3/3.0.3",
+      "Files": [
+        {
+          "File": "upstream-SQLitePCLRaw-3.0.3.txt",
+          "Sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "SQLitePCLRaw.config.e_sqlite3",
+      "Version": "3.0.3",
+      "License": "Apache-2.0",
+      "Repository": "https://github.com/ericsink/SQLitePCL.raw",
+      "Revision": "96043b8cff323f21919df86a431c136655d81b4a",
+      "Directory": "nuget/SQLitePCLRaw.config.e_sqlite3/3.0.3",
+      "Files": [
+        {
+          "File": "upstream-SQLitePCLRaw-3.0.3.txt",
+          "Sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "SQLitePCLRaw.core",
+      "Version": "3.0.3",
+      "License": "Apache-2.0",
+      "Repository": "https://github.com/ericsink/SQLitePCL.raw",
+      "Revision": "f3f967adafad853375597a6387cacb7573c5b343",
+      "Directory": "nuget/SQLitePCLRaw.core/3.0.3",
+      "Files": [
+        {
+          "File": "upstream-SQLitePCLRaw-3.0.3.txt",
+          "Sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "SQLitePCLRaw.provider.e_sqlite3",
+      "Version": "3.0.3",
+      "License": "Apache-2.0",
+      "Repository": "https://github.com/ericsink/SQLitePCL.raw",
+      "Revision": "f3f967adafad853375597a6387cacb7573c5b343",
+      "Directory": "nuget/SQLitePCLRaw.provider.e_sqlite3/3.0.3",
+      "Files": [
+        {
+          "File": "upstream-SQLitePCLRaw-3.0.3.txt",
+          "Sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Tmds.DBus.Protocol",
+      "Version": "0.92.0",
+      "License": "MIT",
+      "Repository": "https://github.com/tmds/Tmds.DBus.git",
+      "Revision": "282acebca8d4e4e3ba211646ac650911ee94edfd",
+      "Directory": "nuget/Tmds.DBus.Protocol/0.92.0",
+      "Files": [
+        {
+          "File": "upstream-Tmds.DBus.Protocol-0.92.0.txt",
+          "Sha256": "aca3b49277abcc7886ccb2f115603a9f5b15fc3f96019a10c00f2974098b210c"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "Velopack",
+      "Version": "1.2.161",
+      "License": "MIT",
+      "Repository": "https://github.com/velopack/velopack",
+      "Revision": "92d6a1c91716729d449034df5c50307dcce39493",
+      "Directory": "nuget/Velopack/1.2.161",
+      "Files": [
+        {
+          "File": "upstream-Velopack-1.2.161.txt",
+          "Sha256": "91845db83551c877ebbb1118e0fb92e4e527290d23b995c55dcd438b3293943f"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "NuGet",
+      "Name": "VideoLAN.LibVLC.Windows",
+      "Version": "3.0.23.1",
+      "License": "LGPL-2.1-or-later",
+      "Repository": null,
+      "Revision": null,
+      "Directory": "nuget/VideoLAN.LibVLC.Windows/3.0.23.1",
+      "Files": [
+        {
+          "File": "upstream-VideoLAN.LibVLC.Windows-3.0.23.1.txt",
+          "Sha256": "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "adler2",
+      "Version": "2.0.1",
+      "License": "0BSD OR MIT OR Apache-2.0",
+      "Repository": "https://github.com/oyvindln/adler2",
+      "Directory": "cargo/adler2/2.0.1",
+      "Files": [
+        {
+          "File": "LICENSE-0BSD",
+          "Sha256": "861399f8c21c042b110517e76dc6b63a2b334276c8cf17412fc3c8908ca8dc17"
+        },
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "8ada45cd9f843acf64e4722ae262c622a2b3b3007c7310ef36ac1061a30f6adb"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "aho-corasick",
+      "Version": "1.1.5",
+      "License": "Unlicense OR MIT",
+      "Repository": "https://github.com/BurntSushi/aho-corasick",
+      "Directory": "cargo/aho-corasick/1.1.5",
+      "Files": [
+        {
+          "File": "COPYING",
+          "Sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "autocfg",
+      "Version": "1.5.1",
+      "License": "Apache-2.0 OR MIT",
+      "Repository": "https://github.com/cuviper/autocfg",
+      "Directory": "cargo/autocfg/1.5.1",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "bitflags",
+      "Version": "2.13.2",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/bitflags/bitflags",
+      "Directory": "cargo/bitflags/2.13.2",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "block-buffer",
+      "Version": "0.12.1",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/RustCrypto/utils",
+      "Directory": "cargo/block-buffer/0.12.1",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "98181e7249d0c01737645ec982499ce99a0f07eb8f7d625b8840d799d10dbc01"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "bytemuck",
+      "Version": "1.25.2",
+      "License": "Zlib OR Apache-2.0 OR MIT",
+      "Repository": "https://github.com/Lokathor/bytemuck",
+      "Directory": "cargo/bytemuck/1.25.2",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "e3ba223bb1423f0aad8c3dfce0fe3148db48926d41e6fbc3afbbf5ff9e1c89cb"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "9df9ba60a11af705f2e451b53762686e615d86f76b169cf075c3237730dbd7e2"
+        },
+        {
+          "File": "LICENSE-ZLIB",
+          "Sha256": "84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "byteorder-lite",
+      "Version": "0.1.0",
+      "License": "Unlicense OR MIT",
+      "Repository": "https://github.com/image-rs/byteorder-lite",
+      "Directory": "cargo/byteorder-lite/0.1.0",
+      "Files": [
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "cfg-if",
+      "Version": "1.0.5",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/rust-lang/cfg-if",
+      "Directory": "cargo/cfg-if/1.0.5",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "color_quant",
+      "Version": "1.1.0",
+      "License": "MIT",
+      "Repository": "https://github.com/image-rs/color_quant.git",
+      "Directory": "cargo/color_quant/1.1.0",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "592dc80f1a865d20d61a2006a2d29ce34a2bc28cd7e868ab300fdeed6da154ca"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "const-oid",
+      "Version": "0.10.3",
+      "License": "Apache-2.0 OR MIT",
+      "Repository": "https://github.com/RustCrypto/formats",
+      "Directory": "cargo/const-oid/0.10.3",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "cpufeatures",
+      "Version": "0.3.1",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/RustCrypto/utils",
+      "Directory": "cargo/cpufeatures/0.3.1",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "73b9dc2e79c7308998dd30296e073aefaefb944a68fb89aa412c23c0edcabcaa"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "crc32fast",
+      "Version": "1.5.6",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/srijs/rust-crc32fast",
+      "Directory": "cargo/crc32fast/1.5.6",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "61d383b05b87d78f94d2937e2580cce47226d17823c0430fbcad09596537efcf"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "crypto-common",
+      "Version": "0.2.2",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/RustCrypto/traits",
+      "Directory": "cargo/crypto-common/0.2.2",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "d2e7ec5355c96eeade56b09187ceb48a6a30299da3ce7531a66d3d11405ab963"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "deranged",
+      "Version": "0.5.9",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/jhpratt/deranged",
+      "Directory": "cargo/deranged/0.5.9",
+      "Files": [
+        {
+          "File": "LICENSE-Apache",
+          "Sha256": "edd65bdd88957a205c47d53fa499eed8865a70320f0f03f6391668cb304ea376"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "231c837c45eb53f108fb48929e488965bc4fcc14e9ea21d35f50e6b99d98685b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "digest",
+      "Version": "0.11.3",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/RustCrypto/traits",
+      "Directory": "cargo/digest/0.11.3",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "af59cea35d7f5e2777a713b8d155d65efa2c339eb43f3c14e868c6ac8506edad"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "fax",
+      "Version": "0.2.7",
+      "License": "MIT",
+      "Repository": "https://github.com/pdf-rs/fax",
+      "Directory": "cargo/fax/0.2.7",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "7101390b4c8edd752f4c0de47f35d61b44d9cf0ee8dd032115e25644e277cfff"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "fdeflate",
+      "Version": "0.3.7",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/image-rs/fdeflate",
+      "Directory": "cargo/fdeflate/0.3.7",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "flate2",
+      "Version": "1.1.11",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/rust-lang/flate2-rs",
+      "Directory": "cargo/flate2/1.1.11",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "025436edff4cfcdde17a5811fdea78892d8482efd1abdec5a17872d07a4f2112"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "fs2",
+      "Version": "0.4.3",
+      "License": "MIT/Apache-2.0",
+      "Repository": "https://github.com/danburkert/fs2-rs",
+      "Directory": "cargo/fs2/0.4.3",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "gif",
+      "Version": "0.14.2",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/image-rs/image-gif",
+      "Directory": "cargo/gif/0.14.2",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "77257f3d2181236b1aee78920238062ae64efe13c5d858b2db126e79c9e1b14f"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "half",
+      "Version": "2.7.1",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/VoidStarKat/half-rs",
+      "Directory": "cargo/half/2.7.1",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "508a77d2e7b51d98adeed32648ad124b7b30241a8e70b2e72c99f92d8e5874d1"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "hybrid-array",
+      "Version": "0.4.15",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/RustCrypto/hybrid-array",
+      "Directory": "cargo/hybrid-array/0.4.15",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "70c9d40f1f9545c3f133b8a67206e89da850f6468eed072281bb3701514114a9"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "image",
+      "Version": "0.25.10",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/image-rs/image",
+      "Directory": "cargo/image/0.25.10",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "image-webp",
+      "Version": "0.2.5",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/image-rs/image-webp",
+      "Directory": "cargo/image-webp/0.2.5",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "c77a4cf9da729987d0fe7ccd811e3bd27393914ddf3d23467c18cc22954513b3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "itoa",
+      "Version": "1.0.19",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/dtolnay/itoa",
+      "Directory": "cargo/itoa/1.0.19",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "memchr",
+      "Version": "2.8.4",
+      "License": "Unlicense OR MIT",
+      "Repository": "https://github.com/BurntSushi/memchr",
+      "Directory": "cargo/memchr/2.8.4",
+      "Files": [
+        {
+          "File": "COPYING",
+          "Sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "miniz_oxide",
+      "Version": "0.8.9",
+      "License": "MIT OR Zlib OR Apache-2.0",
+      "Repository": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+      "Directory": "cargo/miniz_oxide/0.8.9",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b"
+        },
+        {
+          "File": "LICENSE-APACHE.md",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT.md",
+          "Sha256": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d"
+        },
+        {
+          "File": "LICENSE-ZLIB.md",
+          "Sha256": "0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "miniz_oxide",
+      "Version": "0.9.1",
+      "License": "MIT OR Zlib OR Apache-2.0",
+      "Repository": "https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide",
+      "Directory": "cargo/miniz_oxide/0.9.1",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "4108245a1f2df9d4e94df8abed5b4ba0759bb2f9b40a6b939f1be141077ae50b"
+        },
+        {
+          "File": "LICENSE-APACHE.md",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT.md",
+          "Sha256": "799e9ca9d179295ef372f25d3769cdda7d25bb2668add6a6a1e22d1e4c678b8d"
+        },
+        {
+          "File": "LICENSE-ZLIB.md",
+          "Sha256": "0a54e647fe54104658b5e563c04c6f9edf251710e47bce692e0bd990a4ddaa39"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "moxcms",
+      "Version": "0.8.1",
+      "License": "BSD-3-Clause OR Apache-2.0",
+      "Repository": "https://github.com/awxkee/moxcms.git",
+      "Directory": "cargo/moxcms/0.8.1",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE.md",
+          "Sha256": "90bf2d659c43045111b65c733ab2a6d4cbcb422a098368c8c58a9ba3db4ed0c5"
+        },
+        {
+          "File": "LICENSE.md",
+          "Sha256": "2aa92cada6431e75615e3fe6cb1a9082c98f777d48ae1c087c0da0e37f7b8bff"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "num-conv",
+      "Version": "0.2.2",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/jhpratt/num-conv",
+      "Directory": "cargo/num-conv/0.2.2",
+      "Files": [
+        {
+          "File": "LICENSE-Apache",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "e2e245f2b566d0bfafb0f6a04c16b82d710c4e6e7d799e39bb4ef6e541b85b98"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "num-traits",
+      "Version": "0.2.19",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/rust-num/num-traits",
+      "Directory": "cargo/num-traits/0.2.19",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "png",
+      "Version": "0.18.1",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/image-rs/image-png",
+      "Directory": "cargo/png/0.18.1",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "eaf40297c75da471f7cda1f3458e8d91b4b2ec866e609527a13acfa93b638652"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "powerfmt",
+      "Version": "0.2.1",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/jhpratt/powerfmt",
+      "Directory": "cargo/powerfmt/0.2.1",
+      "Files": [
+        {
+          "File": "LICENSE-Apache",
+          "Sha256": "155420c6403d4e0fca34105e3c03fdd6939b64c393c7ec6f95f5b72c5474eab0"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "070dbc7dda03a29296f2d58bdb9b7331af90f2abc9f31df22875d1eabaf29852"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "proc-macro2",
+      "Version": "1.0.107",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/dtolnay/proc-macro2",
+      "Directory": "cargo/proc-macro2/1.0.107",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "pxfm",
+      "Version": "0.1.30",
+      "License": "BSD-3-Clause OR Apache-2.0",
+      "Repository": "https://github.com/awxkee/pxfm",
+      "Directory": "cargo/pxfm/0.1.30",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE.md",
+          "Sha256": "90bf2d659c43045111b65c733ab2a6d4cbcb422a098368c8c58a9ba3db4ed0c5"
+        },
+        {
+          "File": "LICENSE.md",
+          "Sha256": "2aa92cada6431e75615e3fe6cb1a9082c98f777d48ae1c087c0da0e37f7b8bff"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "quick-error",
+      "Version": "2.0.1",
+      "License": "MIT/Apache-2.0",
+      "Repository": "http://github.com/tailhook/quick-error",
+      "Directory": "cargo/quick-error/2.0.1",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "058f01fe181608d027fcde7e528fc03ea3cf90f30903c407644b0a9bbc54f500"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "quote",
+      "Version": "1.0.47",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/dtolnay/quote",
+      "Directory": "cargo/quote/1.0.47",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "regex",
+      "Version": "1.13.2",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/rust-lang/regex",
+      "Directory": "cargo/regex/1.13.2",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "regex-automata",
+      "Version": "0.4.19",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/rust-lang/regex",
+      "Directory": "cargo/regex-automata/0.4.19",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "regex-syntax",
+      "Version": "0.8.12",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/rust-lang/regex",
+      "Directory": "cargo/regex-syntax/0.8.12",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "serde",
+      "Version": "1.0.229",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/serde-rs/serde",
+      "Directory": "cargo/serde/1.0.229",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "serde_core",
+      "Version": "1.0.229",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/serde-rs/serde",
+      "Directory": "cargo/serde_core/1.0.229",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "serde_derive",
+      "Version": "1.0.229",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/serde-rs/serde",
+      "Directory": "cargo/serde_derive/1.0.229",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "serde_json",
+      "Version": "1.0.157",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/serde-rs/json",
+      "Directory": "cargo/serde_json/1.0.157",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "sha2",
+      "Version": "0.11.3",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/RustCrypto/hashes",
+      "Directory": "cargo/sha2/0.11.3",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "831e0f43ad0bf014c1c4fec5767aae470434c1d66d6e671be2d823e729063e25"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "simd-adler32",
+      "Version": "0.3.10",
+      "License": "MIT",
+      "Repository": "https://github.com/mcountryman/simd-adler32",
+      "Directory": "cargo/simd-adler32/0.3.10",
+      "Files": [
+        {
+          "File": "LICENSE.md",
+          "Sha256": "42a35170233e83e18856792e748de4c1ce4a63b2afce9a370c89ef3fe23f9f2d"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "syn",
+      "Version": "2.0.119",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/dtolnay/syn",
+      "Directory": "cargo/syn/2.0.119",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "syn",
+      "Version": "3.0.10",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/dtolnay/syn",
+      "Directory": "cargo/syn/3.0.10",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "tiff",
+      "Version": "0.11.3",
+      "License": "MIT",
+      "Repository": "https://github.com/image-rs/image-tiff",
+      "Directory": "cargo/tiff/0.11.3",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "20c097d0de27e2adc179140a3d542091951a030699c7e1c78655f2a2d08d4e3e"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "time",
+      "Version": "0.3.55",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/time-rs/time",
+      "Directory": "cargo/time/0.3.55",
+      "Files": [
+        {
+          "File": "LICENSE-Apache",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "time-core",
+      "Version": "0.1.9",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/time-rs/time",
+      "Directory": "cargo/time-core/0.1.9",
+      "Files": [
+        {
+          "File": "LICENSE-Apache",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "time-macros",
+      "Version": "0.2.32",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/time-rs/time",
+      "Directory": "cargo/time-macros/0.2.32",
+      "Files": [
+        {
+          "File": "LICENSE-Apache",
+          "Sha256": "0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "2537228d9a1b44a5dc595241349cae7090b326c8de165aaf89bfddef4a00d0fc"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "typenum",
+      "Version": "1.20.1",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/paholg/typenum",
+      "Directory": "cargo/typenum/1.20.1",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "db11fec9946737df39ca3898d9cd8c10ec6f6c3a884a6802b0ad0b81b4e8f23a"
+        },
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "516b24e051bf5630880ebbd55c40a25ce9552ebaf8970a53e8976eb70e522406"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "a825bd853ab71619a4923d7b4311221427848070ff44d990da39b0b274c1683f"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "unicode-ident",
+      "Version": "1.0.27",
+      "License": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "Repository": "https://github.com/dtolnay/unicode-ident",
+      "Directory": "cargo/unicode-ident/1.0.27",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        },
+        {
+          "File": "LICENSE-UNICODE",
+          "Sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "weezl",
+      "Version": "0.1.12",
+      "License": "MIT OR Apache-2.0",
+      "Repository": "https://github.com/image-rs/weezl",
+      "Directory": "cargo/weezl/0.1.12",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "573f5227db835cd30bbdd3aed3f82615f80119a4d5c82b4daf642dbfe2b6afde"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "winapi",
+      "Version": "0.3.9",
+      "License": "MIT/Apache-2.0",
+      "Repository": "https://github.com/retep998/winapi-rs",
+      "Directory": "cargo/winapi/0.3.9",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "zerocopy",
+      "Version": "0.8.66",
+      "License": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "Repository": "https://github.com/google/zerocopy",
+      "Directory": "cargo/zerocopy/0.8.66",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3"
+        },
+        {
+          "File": "LICENSE-BSD",
+          "Sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "zerocopy-derive",
+      "Version": "0.8.66",
+      "License": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "Repository": "https://github.com/google/zerocopy",
+      "Directory": "cargo/zerocopy-derive/0.8.66",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3"
+        },
+        {
+          "File": "LICENSE-BSD",
+          "Sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "zlib-rs",
+      "Version": "0.6.9",
+      "License": "Zlib",
+      "Repository": "https://github.com/trifectatechfoundation/zlib-rs",
+      "Directory": "cargo/zlib-rs/0.6.9",
+      "Files": [
+        {
+          "File": "LICENSE",
+          "Sha256": "e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "zmij",
+      "Version": "1.0.23",
+      "License": "MIT",
+      "Repository": "https://github.com/dtolnay/zmij",
+      "Directory": "cargo/zmij/1.0.23",
+      "Files": [
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "zune-core",
+      "Version": "0.5.4",
+      "License": "MIT OR Apache-2.0 OR Zlib",
+      "Repository": "https://github.com/etemesi254/zune-image",
+      "Directory": "cargo/zune-core/0.5.4",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "d30047bca3b516639339a3c279bb84c3483124fb5a9dafe3c75056a85090e745"
+        },
+        {
+          "File": "LICENSE-ZLIB",
+          "Sha256": "d201d14804d3bcd3b944147173175e4abfbd838b7c8069b6bd3452496bf13e6c"
+        }
+      ]
+    },
+    {
+      "Ecosystem": "Cargo",
+      "Name": "zune-jpeg",
+      "Version": "0.5.15",
+      "License": "MIT OR Apache-2.0 OR Zlib",
+      "Repository": "https://github.com/etemesi254/zune-image/tree/dev/crates/zune-jpeg",
+      "Directory": "cargo/zune-jpeg/0.5.15",
+      "Files": [
+        {
+          "File": "LICENSE-APACHE",
+          "Sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+        },
+        {
+          "File": "LICENSE-MIT",
+          "Sha256": "d30047bca3b516639339a3c279bb84c3483124fb5a9dafe3c75056a85090e745"
+        },
+        {
+          "File": "LICENSE-ZLIB",
+          "Sha256": "d201d14804d3bcd3b944147173175e4abfbd838b7c8069b6bd3452496bf13e6c"
+        }
+      ]
+    }
+  ],
+  "RustToolchain": "rustc 1.99.1 (58cf8f9c3 2026-10-13)",
+  "ExternalTools": "ExifTool/Perl licenses remain beside tools/exiftool; see its provenance.json",
+  "PendingReview": [
+    "Exact LibVLC native build/contribution source and module license mapping",
+    "Velopack native installer/updater transitive notices and source mapping",
+    "Native codec source/replacement and static MSVC runtime redistribution review"
+  ]
+}

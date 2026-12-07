@@ -8,6 +8,9 @@ reports/**/history/** -text whitespace=cr-at-eol
 # Captured logs may legitimately finish with blank lines.
 reports/**/history/**/*.log whitespace=cr-at-eol,-blank-at-eof
 
+# Pinned upstream license text must retain the bytes recorded in its provenance.
+eng/licenses/upstream/** -text whitespace=cr-at-eol
+
 ###############################################################################
 # Set default behavior for command prompt diff.
 #

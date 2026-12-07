@@ -9,6 +9,8 @@ function Test-PhotoArchiveInstaller {
         $manifest.Product -ne 'PhotoArchive' -or $manifest.Publisher -ne 'PhotoArchive' -or
         $manifest.SourceCommit -notmatch '^[a-f0-9]{40}$') { throw 'Invalid installer identity/provenance.' }
     if ($manifest.SourceDirty -and -not $AllowDirty) { throw 'Dirty-source installers are test-only; an official release requires committed source.' }
+    $reviewed=$manifest.PSObject.Properties['RedistributionReviewComplete'] -and $manifest.RedistributionReviewComplete
+    if (-not $reviewed -and -not $AllowDirty) { throw 'Complete the recorded redistribution review before preparing an official release.' }
     $version=[System.Management.Automation.SemanticVersion]::Parse($manifest.Version)
     $channel=if ($version.PreReleaseLabel) { 'win-x64-beta' } else { 'win-x64-stable' }
     if ($manifest.Channel -ne $channel) { throw 'Installer version and update channel differ.' }
@@ -59,7 +61,7 @@ function New-PhotoArchiveDistribution {
     $files=@(Get-PhotoArchiveArtifactInventory $destination)
     [ordered]@{SchemaVersion=1;Version=$installer.Manifest.Version;Tag=('v'+$installer.Manifest.Version);Repository=$installer.Repository;
         Prerelease=$installer.Prerelease;Channel=$installer.Manifest.Channel;SourceCommit=$installer.Manifest.SourceCommit;
-        TestOnly=[bool]$installer.Manifest.SourceDirty;Signed=[bool]$installer.Manifest.Signed;Files=$files} |
+        TestOnly=([bool]$installer.Manifest.SourceDirty -or -not ($installer.Manifest.PSObject.Properties['RedistributionReviewComplete'] -and $installer.Manifest.RedistributionReviewComplete));Signed=[bool]$installer.Manifest.Signed;Files=$files} |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $destination 'distribution-manifest.json') -Encoding utf8
     $destination
 }
@@ -80,7 +82,7 @@ function Test-PhotoArchiveDistribution {
     }
     # Validate the original inventory against the selected subset without copying unchecked paths.
     $installer=Get-Content -LiteralPath (Join-Path $root 'installer-manifest.json') -Raw | ConvertFrom-Json
-    if ($installer.SourceDirty -or $manifest.SourceCommit -ne $installer.SourceCommit -or $manifest.Version -ne $installer.Version -or
+    if ($installer.SourceDirty -or -not $installer.PSObject.Properties['RedistributionReviewComplete'] -or -not $installer.RedistributionReviewComplete -or $manifest.SourceCommit -ne $installer.SourceCommit -or $manifest.Version -ne $installer.Version -or
         $manifest.Tag -ne ('v'+$installer.Version) -or $manifest.Channel -ne $installer.Channel -or
         ('https://github.com/'+$manifest.Repository) -ne $installer.UpdateRepository -or
         $manifest.Prerelease -ne $installer.Version.Contains('-')) { throw 'Distribution provenance/channel differs.' }

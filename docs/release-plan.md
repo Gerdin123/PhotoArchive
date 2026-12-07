@@ -82,6 +82,8 @@ Local preparation implemented 2026-12-07: [distribution process](distribution.md
 
 Done when the release's dependency notices and signing/distribution limitations are documented and verified without claiming guaranteed immediate SmartScreen trust.
 
+In progress 2026-12-07: [redistribution/signing contract](redistribution.md), exact upstream license pins, automated byte-preserving legal-material collection, 45 NuGet/62 Cargo entries, and explicit unsigned-beta metadata/checks. A fresh setup containing notices and an installed beta.1→beta.2→uninstall roundtrip passed. Native LibVLC/contribution build sources, native updater transitive notices and codec/static-runtime review remain open; official distribution creation refuses the incomplete review. **REL-07 is not complete** merely because top-level package license text was collected.
+
 ### REL-08 — Clean-machine installation and upgrade validation
 
 - [ ] Test without the developer's SDK, Rust, ExifTool, or tool-specific `PATH`. Cover first install, ordinary-user launch, original-safe preprocessing, image/video inspection, metadata export, localization, and offline use.

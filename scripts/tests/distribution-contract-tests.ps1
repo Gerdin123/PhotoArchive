@@ -21,7 +21,7 @@ function Write-Fixture([string]$Version,[bool]$Dirty=$false) {
     $entry=[ordered]@{PackageId='PhotoArchive.Desktop';Version=$Version;Type='Full';FileName=$package;SHA1=(Get-FileHash (Join-Path $installer $package) -Algorithm SHA1).Hash;SHA256=(Get-FileHash (Join-Path $installer $package) -Algorithm SHA256).Hash;Size=(Get-Item (Join-Path $installer $package)).Length}
     @{Assets=@($entry)} | ConvertTo-Json -Depth 4 | Set-Content -LiteralPath (Join-Path $installer ('releases.'+$channel+'.json'))
     $files=@(Get-PhotoArchiveArtifactInventory $installer | Where-Object Path -NE 'installer-manifest.json')
-    @{SchemaVersion=1;PackageId='PhotoArchive.Desktop';Version=$Version;Product='PhotoArchive';Publisher='PhotoArchive';Channel=$channel;UpdateRepository='https://github.com/Gerdin123/PhotoArchive';SourceCommit=('a'*40);SourceDirty=$Dirty;Signed=$false;Files=$files} |
+    @{SchemaVersion=1;PackageId='PhotoArchive.Desktop';Version=$Version;Product='PhotoArchive';Publisher='PhotoArchive';Channel=$channel;UpdateRepository='https://github.com/Gerdin123/PhotoArchive';SourceCommit=('a'*40);SourceDirty=$Dirty;RedistributionReviewComplete=$true;Signed=$false;Files=$files} |
         ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $installer 'installer-manifest.json')
 }
 try {
@@ -59,6 +59,12 @@ try {
     $manifest.Files=@(Get-PhotoArchiveArtifactInventory $installer | Where-Object Path -NE 'installer-manifest.json')
     $manifest | ConvertTo-Json -Depth 5 | Set-Content $manifestPath
     Expect-Failure { Test-PhotoArchiveInstaller $installer } 'Feed package size/hash differs*'
+    Write-Fixture '1.0.0-beta.1'
+    $manifest=Get-Content $manifestPath -Raw | ConvertFrom-Json
+    $manifest.RedistributionReviewComplete=$false; $manifest | ConvertTo-Json -Depth 5 | Set-Content $manifestPath
+    Expect-Failure { Test-PhotoArchiveInstaller $installer } 'Complete the recorded redistribution review*'
+    $unreviewed=New-PhotoArchiveDistribution $installer $notes $repository ($artifactRoot+'/unreviewed') -AllowDirty
+    Expect-Failure { Test-PhotoArchiveDistribution $unreviewed } 'Only an official*'
     # A separate stable fixture proves channel selection independent of beta files.
     $installer=Join-Path $root 'stable'; $null=New-Item -ItemType Directory -Path $installer
     Write-Fixture '1.0.0'
