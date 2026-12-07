@@ -1,0 +1,11 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  PhotoArchive.Core -> E:\PhotoArchive\src\PhotoArchive.Core\bin\Debug\net10.0\PhotoArchive.Core.dll
+  PhotoArchive.Infrastructure -> E:\PhotoArchive\src\PhotoArchive.Infrastructure\bin\Debug\net10.0\PhotoArchive.Infrastructure.dll
+  PhotoArchive.App -> E:\PhotoArchive\src\PhotoArchive.App\bin\Debug\net10.0\PhotoArchive.App.dll
+  PhotoArchive.Cli -> E:\PhotoArchive\src\PhotoArchive.Cli\bin\Debug\net10.0\PhotoArchive.Cli.dll
+  PhotoArchive.IntegrationTests -> E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\bin\Debug\net10.0\PhotoArchive.IntegrationTests.dll
+Test run for E:\PhotoArchive\tests\PhotoArchive.IntegrationTests\bin\Debug\net10.0\PhotoArchive.IntegrationTests.dll (.NETCoreApp,Version=v10.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   266, Skipped:     0, Total:   266, Duration: 23 s - PhotoArchive.IntegrationTests.dll (net10.0)

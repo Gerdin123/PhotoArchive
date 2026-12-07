@@ -1,6 +1,6 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([string]$OutputDirectory, [switch]$AllowDirty)
+param([string]$OutputDirectory, [switch]$AllowDirty, [string]$ExifToolArchivePath)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -9,6 +9,7 @@ if (-not $IsWindows -or [Runtime.InteropServices.RuntimeInformation]::ProcessArc
 }
 $repository = Split-Path -Parent $PSScriptRoot
 Import-Module (Join-Path $PSScriptRoot 'packaging/Release.Common.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'packaging/ExternalTools.psm1') -Force
 $settings = Get-PhotoArchiveReleaseSettings -RepositoryPath $repository
 if (-not $OutputDirectory) { $OutputDirectory = 'artifacts/releases/{0}/win-x64' -f $settings.Version }
 $destination = Resolve-PhotoArchiveArtifactDirectory -RepositoryPath $repository -OutputDirectory $OutputDirectory
@@ -30,6 +31,9 @@ try {
     $env:LC_ALL='C'; $env:LC_CTYPE='C'; $env:LANG='C'
     & dotnet publish src/PhotoArchive.App/PhotoArchive.App.csproj -p:PublishProfile=Production -p:DebugType=none -p:DebugSymbols=false -p:CopyOutputSymbolsToPublishDirectory=false -p:SourceRevisionId=$commit -o $destination
     if ($LASTEXITCODE -ne 0) { throw 'Production publish failed; output is incomplete and is retained for diagnosis.' }
+    $dependency = (Get-Content 'eng/external-tools.json' -Raw | ConvertFrom-Json).ExifTool
+    if (-not $ExifToolArchivePath) { $ExifToolArchivePath = Join-Path $repository ('artifacts/downloads/exiftool-' + $dependency.Version + '_64.zip') }
+    Install-PhotoArchiveExifTool -Dependency $dependency -PackagePath $destination -ArchivePath $ExifToolArchivePath
     foreach ($name in @('PhotoArchive.App.exe','PhotoArchive.Cli.exe','Rust-preprocessor.exe','coreclr.dll','hostfxr.dll')) {
         if (-not (Test-Path -LiteralPath (Join-Path $destination $name))) { throw "Missing release dependency: $name" }
     }
@@ -39,7 +43,7 @@ try {
             throw "Incorrect published version: $name"
         }
     }
-    & (Join-Path $PSScriptRoot 'verify-windows-package.ps1') -PackagePath $destination -ExpectedVersion $settings.Version
+    & (Join-Path $PSScriptRoot 'verify-windows-package.ps1') -PackagePath $destination -ExpectedVersion $settings.Version -VerifyBundledDependencies -ExpectedExifToolVersion $dependency.Version
     if ($LASTEXITCODE -ne 0) { throw 'Packaged smoke check failed.' }
     $inventory = @(Get-PhotoArchiveArtifactInventory -PackagePath $destination)
     $manifest = [ordered]@{
@@ -47,7 +51,7 @@ try {
         SourceCommit=$commit; SourceDirty=$dirty; Configuration='Release'; RuntimeIdentifier='win-x64'
         SelfContained=$true; PackagingToolVersion=$settings.PackagingToolVersion; DotnetSdk=$sdk; RustCompiler=$rust
         BuiltUtc=[DateTimeOffset]::UtcNow.ToString('O'); PackageSmokePassed=$true
-        DependencyPackagingComplete=$false; Notes='REL-01 production folder; ExifTool bundling/clean-machine validation remain REL-02/REL-08.'
+        DependencyPackagingComplete=$true; Notes='Bundled runtime smoke passed; clean-machine certification remains REL-08.'
         Files=$inventory
     }
     $manifest | ConvertTo-Json -Depth 7 | Set-Content -LiteralPath (Join-Path $destination 'release-manifest.json') -Encoding utf8

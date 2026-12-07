@@ -1,0 +1,93 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling unicode-ident v1.0.27
+   Compiling quote v1.0.47
+   Compiling cfg-if v1.0.5
+   Compiling simd-adler32 v0.3.10
+   Compiling serde_core v1.0.229
+   Compiling crc32fast v1.5.6
+   Compiling adler2 v2.0.1
+   Compiling autocfg v1.5.1
+   Compiling zerocopy v0.8.66
+   Compiling typenum v1.20.1
+   Compiling memchr v2.8.4
+   Compiling zune-core v0.5.4
+   Compiling winapi v0.3.9
+   Compiling quick-error v2.0.1
+   Compiling weezl v0.1.12
+   Compiling zmij v1.0.23
+   Compiling serde v1.0.229
+   Compiling regex-syntax v0.8.12
+   Compiling byteorder-lite v0.1.0
+   Compiling bitflags v2.13.2
+   Compiling pxfm v0.1.30
+   Compiling color_quant v1.1.0
+   Compiling serde_json v1.0.157
+   Compiling const-oid v0.10.3
+   Compiling fdeflate v0.3.7
+   Compiling fax v0.2.7
+   Compiling miniz_oxide v0.9.1
+   Compiling miniz_oxide v0.8.9
+   Compiling zune-jpeg v0.5.15
+   Compiling aho-corasick v1.1.5
+   Compiling num-traits v0.2.19
+   Compiling time-macros v0.2.32
+   Compiling image-webp v0.2.5
+   Compiling gif v0.14.2
+   Compiling hybrid-array v0.4.15
+   Compiling bytemuck v1.25.2
+   Compiling cpufeatures v0.3.1
+   Compiling itoa v1.0.19
+   Compiling time-core v0.1.9
+   Compiling powerfmt v0.2.1
+   Compiling num-conv v0.2.2
+   Compiling regex-automata v0.4.19
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling flate2 v1.1.11
+   Compiling syn v2.0.119
+   Compiling syn v3.0.10
+   Compiling png v0.18.1
+   Compiling digest v0.11.3
+   Compiling moxcms v0.8.1
+   Compiling sha2 v0.11.3
+   Compiling fs2 v0.4.3
+   Compiling deranged v0.5.9
+   Compiling regex v1.13.2
+   Compiling serde_derive v1.0.229
+   Compiling time v0.3.55
+   Compiling zerocopy-derive v0.8.66
+   Compiling half v2.7.1
+   Compiling tiff v0.11.3
+   Compiling image v0.25.10
+   Compiling photoarchive-preprocessor v1.0.0-beta.1 (E:\PhotoArchive\src\PhotoArchive.Preprocessor)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 20.51s
+     Running unittests src\main.rs (src\PhotoArchive.Preprocessor\target\x86_64-pc-windows-msvc\debug\deps\Rust_preprocessor-d5f033fbc53f33ab.exe)
+
+running 12 tests
+test decoder::tests::rejects_bad_protocol_dimensions_lengths_truncated_and_extra_pixels ... ok
+test decoder::tests::reads_oriented_dimensions_and_converts_bgra_with_transparency ... ok
+test analysis::tests::skips_only_known_thumbnail_artifacts ... ok
+test tests::image_decoder_option_requires_one_path_and_is_available_to_dry_runs ... ok
+test analysis::tests::metadata_parsing_preserves_offset_precision_and_rejects_bad_dates ... ok
+test analysis::tests::local_times_reject_dst_gaps_and_choose_the_later_overlap_on_both_sides_of_utc ... ok
+test analysis::tests::metadata_precedes_filename_and_filesystem ... ok
+test analysis::tests::manifest_dates_remain_rfc3339_strings_with_optional_legacy_fields ... ok
+test analysis::packaged_exiftool_resolution_never_uses_path_even_when_the_tool_is_missing ... ok
+test analysis::tests::rejects_ambiguous_and_invalid_filename_dates ... ok
+test thumbnails::tests::poster_is_stable_without_video_input ... ok
+test decoder::tests::helper_timeout_and_noisy_nonzero_exit_are_bounded ... ok
+
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
+
+     Running tests\cli.rs (src\PhotoArchive.Preprocessor\target\x86_64-pc-windows-msvc\debug\deps\cli-3a8c384fc7e507ba.exe)
+
+running 6 tests
+test deeply_nested_json_value_is_rejected_with_a_bounded_parser_error ... ok
+test malformed_deep_approved_plan_exits_cleanly_without_mutating_sources_or_archive ... ok
+test rejects_an_approved_plan_after_source_content_changes ... ok
+test refuses_a_destination_collision_and_preserves_existing_bytes ... ok
+test missing_decoder_preserves_the_copy_and_records_a_thumbnail_failure ... ok
+test preview_is_repeatable_and_execute_copies_supported_and_unsupported_files ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.75s
+

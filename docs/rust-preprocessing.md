@@ -51,4 +51,4 @@ dotnet publish src/PhotoArchive.App/PhotoArchive.App.csproj -c Release -r win-x6
 ./scripts/verify-windows-package.ps1
 ```
 
-The script uses a copied synthetic HEIF fixture with a Unicode path, verifies Rust's preview/approval flow and adjacent-decoder discovery, checks the generated JPEG and original/copy hashes, and runs the packaged C# CLI through SQLite import. It preserves unique test artifacts under ignored `obj/windows-verification`. An alternate self-contained package directory can be supplied with `-PackagePath`.
+The script uses a copied synthetic HEIF fixture with a Unicode path, verifies Rust's preview/approval flow and adjacent-decoder discovery, checks the generated JPEG and original/copy hashes, and runs the packaged C# CLI through SQLite import. It removes successful scratch runs under ignored `obj/windows-verification`; failed runs remain for diagnosis. An alternate self-contained package directory can be supplied with `-PackagePath`. The [production publisher](production-release.md) additionally checks the bundled dependencies, in-process C# workflow, metadata export, and native playback with System32-only PATH.

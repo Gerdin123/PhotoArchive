@@ -9,6 +9,22 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        if (args is ["--verify-workflows", var scratchDirectory])
+        {
+            Environment.ExitCode = ProductionWorkflowVerifier.RunAsync(scratchDirectory).GetAwaiter().GetResult();
+            return;
+        }
+        if (args.Length > 0 && args[0] == "--verify-runtime")
+        {
+            if (args.Length > 2)
+            {
+                Console.Error.WriteLine("Usage: --verify-runtime [copied-video-fixture]");
+                Environment.ExitCode = 2;
+                return;
+            }
+            Environment.ExitCode = ProductionRuntimeVerifier.RunAsync(args.Length == 2 ? args[1] : null).GetAwaiter().GetResult();
+            return;
+        }
         if (args is [ImageInspectionWorker.Argument])
         {
             Environment.ExitCode = ImageInspectionWorker.Run();

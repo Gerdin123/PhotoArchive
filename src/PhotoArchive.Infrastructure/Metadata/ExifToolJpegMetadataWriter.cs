@@ -7,7 +7,7 @@ using PhotoArchive.Core.Preprocessing;
 namespace PhotoArchive.Infrastructure.Metadata;
 
 /// <summary>Edits a disposable JPEG staging copy. Publication and backup belong to ManagedMetadataWriteService.</summary>
-public sealed class ExifToolJpegMetadataWriter(string executable = "exiftool") : IMetadataWriter
+public sealed class ExifToolJpegMetadataWriter(string? executable = null) : IMetadataWriter
 {
     public async Task WriteAsync(MetadataWriteRequest request, CancellationToken cancellationToken = default)
     {
@@ -76,9 +76,9 @@ public sealed class ExifToolJpegMetadataWriter(string executable = "exiftool") :
         timeout.CancelAfter(TimeSpan.FromMinutes(1));
         if (arguments.Any(argument => argument.Contains('\n') || argument.Contains('\r')))
             throw new ArgumentException("ExifTool paths must not contain line breaks.");
-        var info = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true,
-            RedirectStandardInput = true, StandardInputEncoding = new UTF8Encoding(false),
-            RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8 };
+        var info = ExifToolProcess.CreateStartInfo(executable);
+        info.RedirectStandardInput = true;
+        info.StandardInputEncoding = new UTF8Encoding(false);
         // Windows Perl command-line decoding can lose non-ASCII characters. Feed paths through a UTF-8 argument stream.
         foreach (var argument in new[] { "-q", "-charset", "UTF8", "-@", "-" }) info.ArgumentList.Add(argument);
         using var process = Process.Start(info) ?? throw new InvalidOperationException("Unable to start ExifTool.");

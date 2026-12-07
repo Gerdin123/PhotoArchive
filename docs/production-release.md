@@ -1,6 +1,6 @@
 # Production build
 
-REL-01 establishes a Windows x64 production folder. Installer/update integration and complete external-tool bundling are separate tasks in the [release plan](release-plan.md). A successful folder build does not imply a public release or clean-machine certification.
+REL-01/REL-02 establish a Windows x64 production folder with bundled runtime dependencies. Installer/update integration remains in the [release plan](release-plan.md). A successful folder build does not imply a public release or clean-machine certification.
 
 ## Build
 
@@ -17,6 +17,10 @@ The default output is `artifacts/releases/1.0.0-beta.1/win-x64`. The script refu
 ```powershell
 ./scripts/publish-windows-release.ps1 -AllowDirty -OutputDirectory artifacts/releases/test-candidate/win-x64
 ```
+
+REL-02 adds pinned ExifTool 13.66 Windows x64 bundling, with SHA-256 from the upstream checksum file. If SourceForge serves a landing page instead of the ZIP to an automated request, download the official ZIP and supply `-ExifToolArchivePath <downloaded-file>`. This override changes only the input location: the upstream checksum is still mandatory. The complete support-file distribution is retained beside the renamed executable; no global installation or PATH change is performed.
+
+The enhanced package check runs from an unrelated directory with PATH restricted to Windows System32. It probes bundled ExifTool, native images/SQLite/LibVLC and MP4/AVI decoding/audio tracks. It also executes the in-process C# preview/approval/import flow on generated JPEGs and verifies sidecar/embedded metadata export, original preservation, backup hashes, audit/correction records, and unchanged decoded pixels. This verifies package-local dependencies on this machine; fresh-machine certification remains REL-08. The real checksum-matching distribution passed these checks on 2026-12-07.
 
 An incomplete/failed candidate is retained for diagnosis and has no successful release manifest. Remove obsolete candidates after reviewing their logs; preserve useful evidence under [reports](../reports/README.md).
 
@@ -35,7 +39,7 @@ After published-assembly and packaged Rust/C# smoke checks pass, `release-manife
 - Relative path, byte length, and SHA-256 for each production file, in stable order. The manifest excludes itself from this inventory.
 - Smoke-check status and any remaining dependency-packaging limitations.
 
-Do not distribute a candidate with `SourceDirty=true` as an official release. Use the manifest's limitations instead of assuming tools found on the development machine are bundled. ExifTool installation and a clean-machine test remain explicit follow-up work until REL-02/REL-08 are verified.
+Do not distribute a candidate with `SourceDirty=true` as an official release. Use the manifest's limitations instead of assuming tools found on the development machine are bundled. Clean-machine installation and upgrade validation remain REL-08.
 
 ## Checks
 

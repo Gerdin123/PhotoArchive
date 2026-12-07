@@ -1,6 +1,6 @@
 # Windows 1.0 release plan
 
-Recorded: 2026-12-06. Updated: 2026-12-07. Status: REL-01 complete; REL-02 is next and subsequent tasks are open. This is the next-work backlog requested after the workflow and temporary-file cleanup. Production-folder checks are not evidence that an end-user installer or updater is finished.
+Recorded: 2026-12-06. Updated: 2026-12-07. Status: REL-01 and REL-02 complete; REL-03 is next; subsequent tasks are open. This is the next-work backlog requested after the workflow and temporary-file cleanup. Production-folder checks are not evidence that an end-user installer or updater is finished.
 
 Keep task status and release-specific choices here. The [checkpoint](handoff-next-session.md) points to the next task; [approved decisions](approved-decisions.md) records established product behavior; [reports](../reports/README.md) holds verification evidence. Do not copy this backlog into `AGENTS.md` or append competing task lists elsewhere.
 
@@ -32,10 +32,12 @@ Completed 2026-12-07: [production build instructions](production-release.md), SD
 
 ### REL-02 — Complete dependency packaging
 
-- [ ] Bundle ExifTool and its required support files; replace implicit reliance on `PATH` with explicit installed-tool resolution, preserving deliberate configuration overrides where supported.
-- [ ] Verify image decoding, HEIC/HEIF, SQLite, LibVLC audio/video, Rust, both C# engines, and any native runtime prerequisites from the installed package. Keep helper processes hidden and their paths independent of the working directory.
+- [x] Bundle ExifTool and its required support files; replace implicit reliance on `PATH` with explicit installed-tool resolution, preserving deliberate configuration overrides where supported.
+- [x] Verify image decoding, HEIC/HEIF, SQLite, LibVLC audio/video, Rust, both C# engines, and native runtime loading from the production package. Keep helper processes hidden and their paths independent of the working directory.
 
-Done when the installed app can preprocess, inspect media, and perform explicit metadata export on a clean Windows machine without separately installing development or metadata tools.
+Done when the production folder can preprocess, inspect media, and perform explicit metadata export from an unrelated working directory with a System32-only PATH. Clean-machine prerequisites, installation, and upgrade certification are the later REL-08 gate; this task verifies payload completeness on the build machine.
+
+Completed 2026-12-07: the user-supplied official ExifTool 13.66 x64 ZIP matched the pinned upstream checksum. The complete support distribution, explicit bundled paths, hidden/config-isolated children, and guarded extraction pass verification. A 1,188-file production candidate passed Rust/C# CLI and in-process preprocessing, HEIF/native decoding, SQLite, MP4/AVI playback/audio-track checks, and sidecar/embedded export with original/pixel/backup/audit checks under System32-only PATH. [Final evidence](../reports/verification/history/2026-12-07/rel-02/summary.json) supersedes the earlier [prepared-code boundary](../reports/verification/history/2026-12-07/rel-02-prepared/summary.json). No clean-machine or installer claim is implied.
 
 ### REL-03 — Product identity and desktop launch
 

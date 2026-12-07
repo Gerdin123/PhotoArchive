@@ -1,0 +1,52 @@
+PROGRESS|Scanning|1|1|Input scanned.
+PROGRESS|Analyzing|1|1|File analyzed.
+PROGRESS|Planning|0|1|Building the output plan.
+PROGRESS|Planning|1|1|Output plan validated.
+PROGRESS|Writing manifest|0|1|Writing the pre-copy manifest.
+PROGRESS|Writing manifest|1|1|Pre-copy manifest written.
+Manifest:      E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\rust archive\Manifests\preprocessing-preview.json
+Operation log: E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\rust archive\Manifests\operations-20261207-163635-424947300-18904.log
+PROGRESS|Scanning|1|1|Input scanned.
+PROGRESS|Analyzing|1|1|File analyzed.
+PROGRESS|Planning|0|1|Building the output plan.
+PROGRESS|Planning|1|1|Output plan validated.
+PROGRESS|Writing manifest|0|1|Writing the pre-copy manifest.
+PROGRESS|Writing manifest|1|1|Pre-copy manifest written.
+PROGRESS|Copying|0|1|Copying and verifying files.
+PROGRESS|Copying|1|1|Copy operation finished.
+PROGRESS|Thumbnails|0|1|Generating thumbnails.
+PROGRESS|Thumbnails|1|1|Thumbnail operation finished.
+PROGRESS|Writing final manifest|0|1|Writing copy and thumbnail results.
+PROGRESS|Writing final manifest|1|1|Copy and thumbnail results written.
+Manifest:      E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\rust archive\Manifests\preprocessing-executed.json
+Operation log: E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\rust archive\Manifests\operations-20261207-163635-728099100-22600.log
+Input:  E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\original med mellanslag 日本語
+Output: E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\csharp archive
+Mode:   execute
+PROGRESS|Scanning|1|1|Found 1 processable file(s). Skipped 0.
+PROGRESS|Analyzing|1|1|Analyzed 1 of 1: 20070414-fixture.heif
+PROGRESS|Planning|0|1|Building deterministic output plan...
+PROGRESS|Planning|1|1|Output plan validated.
+PROGRESS|Writing manifest|0|1|Writing pre-copy manifest and operation log...
+PROGRESS|Writing manifest|1|1|Pre-copy manifest and operation log written.
+PROGRESS|Copying|0|1|Copying and verifying files...
+PROGRESS|Copying|1|1|Copied and verified 1 of 1 file(s).
+PROGRESS|Importing|0|1|Importing preprocessing results into database...
+PROGRESS|Importing|1|1|Preprocessing results imported into database.
+Database:      E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\csharp-review.db
+DB files:      1
+DB metadata:   1
+DB duplicates: 0
+DB operations: 1
+PROGRESS|Thumbnails|0|1|Generated 0 of 1 thumbnail(s): 20070414-fixture.heif
+PROGRESS|Thumbnails|1|1|Processed thumbnail generation for 1 supported media file(s).
+PROGRESS|Writing final manifest|0|1|Writing post-thumbnail manifest and operation log...
+PROGRESS|Writing final manifest|1|1|Post-thumbnail manifest and operation log written.
+Files scanned: 1
+Files skipped: 0
+Manifest:      E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\csharp archive\Manifests\preprocessing-20261207-163636-3684299.json
+Operation log: E:\PhotoArchive\obj\windows-verification\smoke-7ebdf90f829d4783b9177005eb429323\csharp archive\Manifests\operations-20261207-163636-3684299.log
+Packaged Windows smoke passed: Rust preview/approval, HEIF decoder discovery, JPEG publication, original/copy hashes, and C# CLI SQLite import.
+{"Success":true,"Version":"1.0.0-beta.1","InProcessPreviewAndExecution":true,"ThumbnailGenerated":true,"SidecarExport":true,"EmbeddedExport":true,"BackupVerified":true,"AuditsVerified":true,"OriginalPreserved":true}
+{"Success":true,"Version":"1.0.0-beta.1","Runtime":".NET 10.0.12","ExifTool":"13.66","Sqlite":"3.50.4","ImagesDecoded":true,"LibVlcLoaded":true,"VideoDecoded":true,"AudioTracks":2}
+{"Success":true,"Version":"1.0.0-beta.1","Runtime":".NET 10.0.12","ExifTool":"13.66","Sqlite":"3.50.4","ImagesDecoded":true,"LibVlcLoaded":true,"VideoDecoded":true,"AudioTracks":2}

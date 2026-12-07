@@ -3,16 +3,19 @@ using System.Diagnostics;
 using System.Globalization;
 using System.Text.Json;
 using PhotoArchive.Core.Preprocessing;
+using PhotoArchive.Infrastructure.Metadata;
 
 namespace PhotoArchive.Infrastructure;
 
 public sealed class ExifToolMetadataReader : IMetadataReader
 {
     private readonly IMetadataReader fallbackReader;
+    private readonly string? executable;
 
-    public ExifToolMetadataReader(IMetadataReader fallbackReader)
+    public ExifToolMetadataReader(IMetadataReader fallbackReader, string? executable = null)
     {
         this.fallbackReader = fallbackReader;
+        this.executable = executable;
     }
 
     public async Task<DateInferenceEvidence> ReadDateEvidenceAsync(
@@ -41,15 +44,9 @@ public sealed class ExifToolMetadataReader : IMetadataReader
         }
     }
 
-    private static Process StartExifTool(string path)
+    private Process StartExifTool(string path)
     {
-        var startInfo = new ProcessStartInfo
-        {
-            FileName = "exiftool",
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            UseShellExecute = false
-        };
+        var startInfo = ExifToolProcess.CreateStartInfo(executable);
 
         startInfo.ArgumentList.Add("-json");
         startInfo.ArgumentList.Add("-DateTimeOriginal");

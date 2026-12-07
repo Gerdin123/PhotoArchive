@@ -1,0 +1,58 @@
+{
+  "task": "REL-02",
+  "date": "2026-12-07",
+  "source_base": "31db20ea510a5b8bfe09021bf40a1113482ab25b",
+  "source_dirty_during_validation": true,
+  "version": "1.0.0-beta.1",
+  "dotnet_tests": 517,
+  "rust_tests_reused": 18,
+  "rust_evidence": "../rel-02-prepared/summary.json",
+  "reuse": "Rust source/lint inputs have not changed since the prepared 18-test Windows-target pass. Final .NET and packaged smoke were rerun after workflow verification was added.",
+  "warnings": 0,
+  "skipped_tests": 0,
+  "artifact_files": 1188,
+  "artifact_bytes": 289605208,
+  "bundled_exiftool_version": "13.66",
+  "bundled_exiftool_files": 513,
+  "upstream_archive_sha256": "b9c8cefa6884698f645bca9f676596c9f06840b25261f43f32dd2b823856788c",
+  "archive_guards": "Passed exact hash/support-notice preservation, overwrite, HTML and path traversal rejection.",
+  "package_checks": [
+    "System32-only PATH and unrelated working directory",
+    "Rust preview/approval, HEIF decode, thumbnail and source/copy SHA-256",
+    "C# CLI and in-process preprocessing, preview/approval, SQLite and thumbnails",
+    "Managed sidecar and bundled ExifTool JPEG export; original bytes, backup SHA-256, audit/correction records and decoded pixels preserved",
+    "Magick/Skia image decoding, SQLite and LibVLC loading",
+    "MP4 and AVI decoded pixels plus enabled audio tracks"
+  ],
+  "external_dependency_review": {
+    "date": "2026-12-07",
+    "sources": [
+      "https://exiftool.sourceforge.net/history.html",
+      "https://github.com/advisories/GHSA-qjrf-c4wp-pgxx"
+    ],
+    "result": "Upstream identifies 13.66 as current production. Reviewed CVE-2026-7580 affects <=13.53 and recommends >=13.54; no claim of an exhaustive vulnerability scan."
+  },
+  "limitations": [
+    "Build-machine production folder only; clean Windows prerequisites/install/upgrade/uninstall remain REL-08.",
+    "Candidate allowed dirty source and is not an official release.",
+    "No installer, signing or publication performed."
+  ],
+  "evidence": [
+    {
+      "path": "artifact-manifest.json",
+      "sha256": "735eee1673d25cbaa457027017e81631c2198d69fa9b1d3888977e76a835bd2d"
+    },
+    {
+      "path": "dotnet-tests.log",
+      "sha256": "01cb1d0d5d2fdc453b654095f7f1b8b5e628b39bfa31b381dbbde0ab5a1bd019"
+    },
+    {
+      "path": "package-smoke.log",
+      "sha256": "c99f1da34583fc1fe45d771f1bbd5631562f0553a2618eeeef6fa6a1136c4e15"
+    },
+    {
+      "path": "production-publish.log",
+      "sha256": "339fa6f0829d727c0b372b01c92fa986c8a77251fc471577170bc40ffdb8005f"
+    }
+  ]
+}

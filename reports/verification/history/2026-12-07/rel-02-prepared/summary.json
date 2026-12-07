@@ -1,0 +1,52 @@
+{
+  "task": "REL-02",
+  "status": "prepared, not complete or committed",
+  "date": "2026-12-07",
+  "source_base": "31db20ea510a5b8bfe09021bf40a1113482ab25b",
+  "source_dirty": true,
+  "dotnet_unique_tests": 516,
+  "rust_tests": 18,
+  "post_config_isolation_reruns": {
+    "integration": 266,
+    "metadata_gui": 1
+  },
+  "rust_lint": "passed with warnings denied",
+  "archive_contract_tests": "passed using synthetic ZIP fixtures",
+  "blocker": "Automated SourceForge downloads returned HTML, not the checksum-matching Windows x64 ZIP. The browser download did not return a usable artifact.",
+  "required_input": {
+    "file": "exiftool-13.66_64.zip",
+    "version": "13.66",
+    "sha256": "b9c8cefa6884698f645bca9f676596c9f06840b25261f43f32dd2b823856788c"
+  },
+  "unverified": [
+    "Actual upstream archive layout/extraction",
+    "Published dependency probe and MP4/AVI playback with System32-only PATH",
+    "End-to-end production package using bundled ExifTool"
+  ],
+  "evidence": [
+    {
+      "path": "dotnet-tests.log",
+      "sha256": "6ed067cad7aaa25d9c4dec7ebeb2cc553e0dc8dc6444cd1d60fd17315ef3bbd1"
+    },
+    {
+      "path": "integration-isolated-config.log",
+      "sha256": "43d3e79f9798806e6b5ed0157fad21b2afcd34d80515559a582b8647ff9e0775"
+    },
+    {
+      "path": "gui-isolated-config.log",
+      "sha256": "1b7010842b433c05e82a52bc63cf2d925e146090f1c2be93c7edde159786c21d"
+    },
+    {
+      "path": "rust-tests-windows.log",
+      "sha256": "5f25f8c76d42eaebc923b43c7a1045e3df3a037ed9f01c16db9cbeeae15c97a8"
+    },
+    {
+      "path": "rust-clippy.log",
+      "sha256": "7898d8dc57bef62b38105428d6dbfaaabd7168e652437ed86c8e287148802a08"
+    },
+    {
+      "path": "external-tools-tests.log",
+      "sha256": "d34088aa6334ab7e11a16bc1284a3fed26966c561a3862471be7d3e0697ef251"
+    }
+  ]
+}

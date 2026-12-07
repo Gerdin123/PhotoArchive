@@ -1,4 +1,4 @@
-param([string]$PackagePath, [string]$ExpectedVersion)
+param([string]$PackagePath, [string]$ExpectedVersion, [switch]$VerifyBundledDependencies, [string]$ExpectedExifToolVersion)
 
 $ErrorActionPreference = 'Stop'
 $env:LC_ALL='C'; $env:LC_CTYPE='C'; $env:LANG='C'
@@ -8,9 +8,15 @@ foreach ($required in @('PhotoArchive.App.exe', 'Rust-preprocessor.exe', 'PhotoA
     if (-not (Test-Path (Join-Path $package $required))) { throw "Missing packaged dependency: $required" }
 }
 $root = Join-Path $repository ('obj/windows-verification/smoke-' + [Guid]::NewGuid().ToString('N'))
+$originalPath = $env:PATH
+$smokeSucceeded = $false
+try {
+if ($VerifyBundledDependencies) { $env:PATH = Join-Path $env:SystemRoot 'System32' }
 $inputPath = Join-Path $root 'original med mellanslag 日本語'
 $outputPath = Join-Path $root 'rust archive'
 $null = New-Item -ItemType Directory -Path $inputPath
+Push-Location $inputPath
+try {
 $fixture = Join-Path $repository 'tests/PhotoArchive.IntegrationTests/Fixtures/inspection-red.heic'
 $fixtureHash = (Get-FileHash -LiteralPath $fixture -Algorithm SHA256).Hash
 $source = Join-Path $inputPath '20070414-fixture.heif'
@@ -44,3 +50,29 @@ if ($ExpectedVersion) {
 }
 if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $fixtureHash) { throw 'C# CLI changed the source.' }
 'Packaged Windows smoke passed: Rust preview/approval, HEIF decoder discovery, JPEG publication, original/copy hashes, and C# CLI SQLite import.'
+if ($VerifyBundledDependencies) {
+    $workflow = & (Join-Path $package 'PhotoArchive.App.exe') --verify-workflows (Join-Path $root 'workflow')
+    if ($LASTEXITCODE -ne 0) { throw ('Packaged preprocessing/export probe failed: ' + $workflow) }
+    if (-not ($workflow | ConvertFrom-Json).Success) { throw 'Packaged workflow verification failed.' }
+    Write-Output $workflow
+    foreach ($extension in @('mp4','avi')) {
+        $sample = Join-Path $root ('playback.' + $extension)
+        Copy-Item -LiteralPath (Join-Path $repository ('tests/PhotoArchive.Gui.Tests/Fixtures/playback.' + $extension)) -Destination $sample
+        $diagnostic = & (Join-Path $package 'PhotoArchive.App.exe') --verify-runtime $sample
+        if ($LASTEXITCODE -ne 0) { throw ('Packaged native dependency probe failed: ' + $diagnostic) }
+        $report = $diagnostic | ConvertFrom-Json
+        if (-not $report.Success -or -not $report.VideoDecoded -or $report.AudioTracks -le 0 -or ($ExpectedExifToolVersion -and $report.ExifTool -ne $ExpectedExifToolVersion)) { throw 'Unexpected packaged runtime dependency report.' }
+        Write-Output $diagnostic
+    }
+}
+$smokeSucceeded = $true
+} finally { Pop-Location }
+} finally {
+    $env:PATH = $originalPath
+    if ($smokeSucceeded) {
+        $allowed = [IO.Path]::GetFullPath((Join-Path $repository 'obj/windows-verification')).TrimEnd([IO.Path]::DirectorySeparatorChar)
+        $resolvedRoot = (Resolve-Path -LiteralPath $root).ProviderPath
+        if (-not $resolvedRoot.StartsWith($allowed + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Unsafe smoke cleanup path.' }
+        Remove-Item -LiteralPath $resolvedRoot -Recurse -Force
+    }
+}

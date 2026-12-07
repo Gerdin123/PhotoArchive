@@ -168,11 +168,20 @@ pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
 }
 
 fn enrich_with_exiftool(path: &Path, evidence: &mut DateEvidence) {
-    let mut command = Command::new("exiftool");
+    let executable = std::env::current_exe()
+        .ok()
+        .and_then(|path| path.parent().map(resolve_exiftool))
+        .unwrap_or_else(|| PathBuf::from("exiftool"));
+    let mut command = Command::new(executable);
+    command.args(["-config", ""]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x0800_0000);
+        command
+            .env("LC_ALL", "C")
+            .env("LC_CTYPE", "C")
+            .env("LANG", "C");
     }
     let Ok(output) = command
         .args([
@@ -210,6 +219,51 @@ fn enrich_with_exiftool(path: &Path, evidence: &mut DateEvidence) {
     evidence.camera_model = json_string(&row["Model"]);
     evidence.width = json_dimension(&row["ImageWidth"]);
     evidence.height = json_dimension(&row["ImageHeight"]);
+}
+
+fn resolve_exiftool(directory: &Path) -> PathBuf {
+    let tools = directory.join("tools").join("exiftool");
+    if tools.is_dir() || directory.join("release-manifest.json").is_file() {
+        tools.join(if cfg!(windows) {
+            "exiftool.exe"
+        } else {
+            "exiftool"
+        })
+    } else {
+        PathBuf::from("exiftool")
+    }
+}
+
+#[test]
+fn packaged_exiftool_resolution_never_uses_path_even_when_the_tool_is_missing() {
+    struct Temporary(std::path::PathBuf);
+    impl Drop for Temporary {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    let unique = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let directory =
+        Temporary(std::env::temp_dir().join(format!("photoarchive-tool-resolution-{unique}")));
+    fs::create_dir_all(&directory.0).unwrap();
+    assert_eq!(resolve_exiftool(&directory.0), PathBuf::from("exiftool"));
+    fs::write(directory.0.join("release-manifest.json"), b"{}").unwrap();
+    let expected = directory
+        .0
+        .join("tools")
+        .join("exiftool")
+        .join(if cfg!(windows) {
+            "exiftool.exe"
+        } else {
+            "exiftool"
+        });
+    assert_eq!(resolve_exiftool(&directory.0), expected);
+    fs::create_dir_all(expected.parent().unwrap()).unwrap();
+    fs::write(&expected, b"fixture").unwrap();
+    assert_eq!(resolve_exiftool(&directory.0), expected);
 }
 
 fn json_string(value: &Value) -> Option<String> {
