@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.EntityFrameworkCore;
 using PhotoArchive.App.Diagnostics;
 using PhotoArchive.Core.Domain;
@@ -40,41 +41,64 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         var hashService = new FileSystemHashService();
         var metadataReader = new ExifToolMetadataReader(new FileSystemMetadataReader());
         var dateInference = new DateInferenceService();
-        var analyzedFiles = new List<AnalyzedFile>();
-        var allFiles = Directory.EnumerateFiles(request.InputRoot, "*", SearchOption.AllDirectories)
-            .Select(path => new
-            {
-                Path = path,
-                FileName = Path.GetFileName(path),
-                Extension = Path.GetExtension(path),
-                Length = new FileInfo(path).Length
-            })
-            .ToList();
-        var totalFiles = allFiles.Count(file => !PreprocessingFileFilter.ShouldSkip(file.FileName, file.Extension));
-        var totalBytes = allFiles
-            .Where(file => !PreprocessingFileFilter.ShouldSkip(file.FileName, file.Extension))
-            .Sum(file => file.Length);
-        var skippedFiles = allFiles.Count - totalFiles;
-        logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Found {allFiles.Count} file(s), skipping {skippedFiles} thumbnail/system artifact(s), preprocessing {totalFiles} file(s).");
-        Report(request, "Scanning", totalFiles == 0 ? $"No processable files found. Skipped {skippedFiles} thumbnail/system artifact(s)." : $"Found {totalFiles} processable file(s). Skipped {skippedFiles}.", allFiles.Count, allFiles.Count, allFiles.Count, totalBytes);
-
-        await foreach (var scannedFile in scanner.ScanAsync(request.InputRoot, request.CancellationToken))
+        var timer = Stopwatch.StartNew();
+        var (files, filesFound, totalBytes) = await Task.Run(async () =>
         {
-            if (PreprocessingFileFilter.ShouldSkip(scannedFile))
+            var candidates = new List<ScannedFile>();
+            var found = 0;
+            long bytes = 0;
+            await foreach (var file in scanner.ScanAsync(request.InputRoot, request.CancellationToken))
             {
-                logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Skipping thumbnail/system artifact '{scannedFile.FullPath}'.");
-                continue;
+                found++;
+                if (!PreprocessingFileFilter.ShouldSkip(file))
+                {
+                    candidates.Add(file);
+                    bytes += file.FileSizeBytes;
+                }
             }
 
-            var classification = await classifier.ClassifyAsync(scannedFile, request.CancellationToken);
-            var hash = await hashService.ComputeSha256Async(scannedFile.FullPath, request.CancellationToken);
-            var evidence = await metadataReader.ReadDateEvidenceAsync(scannedFile, request.CancellationToken);
-            var inferredDate = dateInference.Infer(evidence);
-            analyzedFiles.Add(new AnalyzedFile(scannedFile, classification.MediaKind, hash, evidence, inferredDate));
-            Report(request, "Analyzing", $"Analyzed {analyzedFiles.Count} of {totalFiles}: {scannedFile.OriginalFileName}", allFiles.Count, analyzedFiles.Count, totalFiles, totalBytes);
-        }
+            return (candidates, found, bytes);
+        }, request.CancellationToken).ConfigureAwait(false);
+        LogDuration("Scanning", timer);
+        var totalFiles = files.Count;
+        var skippedFiles = filesFound - totalFiles;
+        logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Found {filesFound} file(s), skipping {skippedFiles} thumbnail/system artifact(s), preprocessing {totalFiles} file(s).");
+        Report(request, "Scanning", totalFiles == 0 ? $"No processable files found. Skipped {skippedFiles} thumbnail/system artifact(s)." : $"Found {totalFiles} processable file(s). Skipped {skippedFiles}.", filesFound, filesFound, filesFound, totalBytes);
 
-        Report(request, "Planning", "Building deterministic output plan...", allFiles.Count, 0, 1, totalBytes);
+        using var analysisResources = new PreprocessingResources();
+        using var metadataSlots = new SemaphoreSlim(Math.Clamp(analysisResources.ProcessorLimit, 1, 4));
+        var analyzedFiles = new AnalyzedFile[totalFiles];
+        for (var start = 0; start < totalFiles;)
+        {
+            var workers = analysisResources.Workers();
+            var count = Math.Min(Math.Max(32, workers * 2), totalFiles - start);
+            await Parallel.ForEachAsync(
+                Enumerable.Range(start, count),
+                new ParallelOptions { MaxDegreeOfParallelism = workers, CancellationToken = request.CancellationToken },
+                async (index, token) =>
+                {
+                    var file = files[index];
+                    var classification = await classifier.ClassifyAsync(file, token);
+                    var hash = await hashService.ComputeSha256Async(file.FullPath, token);
+                    await metadataSlots.WaitAsync(token);
+                    DateInferenceEvidence evidence;
+                    try
+                    {
+                        evidence = await metadataReader.ReadDateEvidenceAsync(file, token);
+                    }
+                    finally
+                    {
+                        metadataSlots.Release();
+                    }
+
+                    analyzedFiles[index] = new AnalyzedFile(file, classification.MediaKind, hash, evidence, dateInference.Infer(evidence));
+                });
+            start += count;
+            Report(request, "Analyzing", $"Analyzed {start} of {totalFiles}: {files[start - 1].OriginalFileName}", filesFound, start, totalFiles, totalBytes);
+        }
+        LogDuration("Analyzing", timer);
+
+        Report(request, "Planning", "Building deterministic output plan...", filesFound, 0, 1, totalBytes);
         var settings = new PreprocessingSettings(
             InputRoot: request.InputRoot,
             OutputRoot: request.OutputRoot,
@@ -92,31 +116,41 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
             throw new InvalidOperationException(string.Join(Environment.NewLine, validationErrors));
         }
 
-        Report(request, "Planning", "Output plan validated.", allFiles.Count, 1, 1, totalBytes);
-        Report(request, "Writing manifest", "Writing pre-copy manifest and operation log...", allFiles.Count, 0, 1, totalBytes);
+        Report(request, "Planning", "Output plan validated.", filesFound, 1, 1, totalBytes);
+        Report(request, "Writing manifest", "Writing pre-copy manifest and operation log...", filesFound, 0, 1, totalBytes);
         await new PreprocessingManifestWriter().WriteAsync(plan, request.CancellationToken, request.ManifestPath);
         await new OperationLogWriter().WriteAsync(plan, request.CancellationToken);
-        Report(request, "Writing manifest", "Pre-copy manifest and operation log written.", allFiles.Count, 1, 1, totalBytes);
+        Report(request, "Writing manifest", "Pre-copy manifest and operation log written.", filesFound, 1, 1, totalBytes);
+        LogDuration("Planning and writing preview", timer);
         if (!request.Execute)
         {
             return new PreprocessorRunResult(request.DatabasePath, request.OutputRoot, 0, "Dry-run plan created.");
         }
 
-        Report(request, "Copying", "Copying and verifying files...", allFiles.Count, 0, plan.Operations.Count, totalBytes);
-        var executedOperations = await new ArchiveExecutor(hashService).ExecuteAsync(
+        Report(request, "Copying", "Copying and verifying files...", filesFound, 0, plan.Operations.Count, totalBytes);
+        var copyWorkers = Math.Min(2, analysisResources.Workers());
+        logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Copying with {copyWorkers} worker(s).");
+        var executedOperations = await new ArchiveExecutor(hashService).ExecuteValidatedPlanAsync(
             plan,
+            copyWorkers,
             operationProgress => Report(
                 request,
                 "Copying",
                 $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s).",
-                allFiles.Count,
+                filesFound,
                 operationProgress.CompletedOperations,
                 operationProgress.TotalOperations,
                 totalBytes),
             request.CancellationToken);
-        plan = plan with { Operations = executedOperations, ExecutionCompleted = true };
-        var executedManifestPath = await new PreprocessingManifestWriter().WriteAsync(plan, request.CancellationToken, request.ManifestPath);
-        await new OperationLogWriter().WriteAsync(plan, request.CancellationToken);
+        plan = plan with
+        {
+            Operations = executedOperations,
+            ExecutionCompleted = executedOperations.All(operation => operation.ExecutionResult != "Planned")
+        };
+        var executedManifestPath = await new PreprocessingManifestWriter().WriteAsync(plan, CancellationToken.None, request.ManifestPath);
+        await new OperationLogWriter().WriteAsync(plan, CancellationToken.None);
+        LogDuration("Copying and verifying", timer);
+        request.CancellationToken.ThrowIfCancellationRequested();
 
         var failedCount = plan.Operations.Count(operation => operation.ExecutionResult == "Failed");
         if (failedCount > 0)
@@ -126,29 +160,43 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
 
         await using var dbContext = PhotoArchiveDbContextFactory.Create(request.DatabasePath);
         await new DatabaseUpgradeService().EnsureReadyAsync(request.DatabasePath, request.CancellationToken);
-        Report(request, "Importing", "Importing preprocessing results into database...", allFiles.Count, 0, 1, totalBytes);
+        Report(request, "Importing", "Importing preprocessing results into database...", filesFound, 0, 1, totalBytes);
         await new PreprocessingPlanImporter().ImportAsync(dbContext, plan, request.CancellationToken);
-        Report(request, "Importing", "Preprocessing results imported into database.", allFiles.Count, 1, 1, totalBytes);
+        dbContext.ChangeTracker.Clear();
+        Report(request, "Importing", "Preprocessing results imported into database.", filesFound, 1, 1, totalBytes);
+        LogDuration("Importing", timer);
 
-        await GenerateThumbnailsAsync(dbContext, request, allFiles.Count, totalFiles, totalBytes);
+        try
+        {
+            await GenerateThumbnailsAsync(dbContext, request, filesFound, totalBytes);
+        }
+        catch (OperationCanceledException) when (request.CancellationToken.IsCancellationRequested)
+        {
+            await new PreprocessingManifestWriter().WriteAsync(plan, dbContext, CancellationToken.None, request.ManifestPath);
+            throw;
+        }
+        finally
+        {
+            LogDuration("Thumbnails", timer);
+        }
 
-        Report(request, "Writing final manifest", "Writing post-thumbnail manifest and operation log...", allFiles.Count, 0, 1, totalBytes);
-        await new PreprocessingManifestWriter().WriteAsync(plan, dbContext, request.CancellationToken, request.ManifestPath);
-        Report(request, "Writing final manifest", "Post-thumbnail manifest and operation log written.", allFiles.Count, 1, 1, totalBytes);
+        Report(request, "Writing final manifest", "Writing post-thumbnail manifest and operation log...", filesFound, 0, 1, totalBytes);
+        await new PreprocessingManifestWriter().WriteAsync(plan, dbContext, CancellationToken.None, request.ManifestPath);
+        Report(request, "Writing final manifest", "Post-thumbnail manifest and operation log written.", filesFound, 1, 1, totalBytes);
+        request.CancellationToken.ThrowIfCancellationRequested();
 
-        logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Directory preprocessed with {analyzedFiles.Count} file(s).");
+        logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Directory preprocessed with {analyzedFiles.Length} file(s).");
         return new PreprocessorRunResult(
             request.DatabasePath,
             request.OutputRoot,
-            analyzedFiles.Count,
-            $"Directory preprocessed with {DisplayName}. {analyzedFiles.Count} file(s). Skipped {skippedFiles} thumbnail/system artifact(s).");
+            analyzedFiles.Length,
+            $"Directory preprocessed with {DisplayName}. {analyzedFiles.Length} file(s). Skipped {skippedFiles} thumbnail/system artifact(s).");
     }
 
     private async Task GenerateThumbnailsAsync(
         PhotoArchiveDbContext dbContext,
         PreprocessorRunRequest request,
         int filesFound,
-        int filesProcessed,
         long totalBytes)
     {
         var supportedFiles = await dbContext.ArchiveFiles
@@ -169,22 +217,72 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         var candidates = supportedFiles
             .Where(file => !HasExistingThumbnail(file, thumbnailRoot))
             .ToList();
+        var supportedFilesById = candidates.ToDictionary(file => file.Id);
+        // Only track entities modified in the current batch. DetectChanges should not sweep the
+        // entire imported archive once for every handful of thumbnails.
+        dbContext.ChangeTracker.Clear();
 
-        for (var index = 0; index < candidates.Count; index++)
+        using var resources = new PreprocessingResources();
+        var initialBudget = resources.MemoryBudget;
+        logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Thumbnail memory budget: {initialBudget / (1024 * 1024)} MiB, up to {resources.ProcessorLimit} worker(s).");
+        long? pendingEstimate = null;
+        for (var next = 0; next < candidates.Count;)
         {
-            var file = candidates[index];
-            Report(request, "Thumbnails", $"Generated {index} of {candidates.Count} thumbnail(s).", filesFound, index, candidates.Count, totalBytes);
-            var thumbnailPath = Path.Combine(thumbnailRoot, $"{file.Id:N}.jpg");
-            try
+            request.CancellationToken.ThrowIfCancellationRequested();
+            Report(request, "Thumbnails", $"Generated {next} of {candidates.Count} thumbnail(s).", filesFound, next, candidates.Count, totalBytes);
+            var workerLimit = resources.Workers();
+            var remainingBudget = resources.MemoryBudget;
+            var jobs = new List<ThumbnailJob>();
+            var results = new List<ThumbnailResult>();
+            while (next < candidates.Count && jobs.Count < workerLimit)
             {
-                logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"Generating thumbnail {index + 1} of {candidates.Count} for '{file.CurrentPath}'.");
-                var analysis = file.MediaKind == MediaKind.SupportedVideo
-                    ? await videoThumbnailService.CreateThumbnailWithAnalysisAsync(file.CurrentPath!, thumbnailPath, request.CancellationToken)
-                    : await thumbnailService.CreateThumbnailWithAnalysisAsync(file.CurrentPath!, thumbnailPath, request.CancellationToken);
-                file.ThumbnailPath = analysis.ThumbnailPath;
-                file.ThumbnailStatus = ThumbnailStatus.Generated;
-                if (metadataByFileId.TryGetValue(file.Id, out var metadata))
+                var file = candidates[next];
+                var path = Path.Combine(thumbnailRoot, $"{file.Id:N}.jpg");
+                var job = new ThumbnailJob(file.Id, file.CurrentPath!, path, file.MediaKind == MediaKind.SupportedVideo);
+                var estimate = pendingEstimate ?? (job.IsVideo ? 8 * 1024 * 1024 : AvaloniaThumbnailService.EstimateDecodeMemory(job.SourcePath));
+                if (estimate > initialBudget)
                 {
+                    if (jobs.Count > 0) break;
+                    results.Add(new ThumbnailResult(job, null, "Estimated image decode exceeds the available thumbnail memory budget."));
+                    next++;
+                    pendingEstimate = null;
+                    break;
+                }
+
+                if (estimate > remainingBudget)
+                {
+                    pendingEstimate = estimate;
+                    break;
+                }
+
+                jobs.Add(job);
+                remainingBudget -= estimate;
+                pendingEstimate = null;
+                next++;
+            }
+
+            if (jobs.Count == 0 && results.Count == 0)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(250), request.CancellationToken);
+                continue;
+            }
+
+            var generated = new ThumbnailResult[jobs.Count];
+            // Finish and audit the current bounded batch before honoring cancellation.
+            await Parallel.ForEachAsync(
+                Enumerable.Range(0, jobs.Count),
+                new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, jobs.Count) },
+                async (index, _) => generated[index] = await GenerateThumbnailAsync(jobs[index], thumbnailService));
+
+            foreach (var result in results.Concat(generated))
+            {
+                var file = supportedFilesById[result.Job.FileId];
+                dbContext.Attach(file);
+                file.ThumbnailPath = result.Analysis?.ThumbnailPath;
+                file.ThumbnailStatus = result.Analysis is null ? ThumbnailStatus.Failed : ThumbnailStatus.Generated;
+                if (result.Analysis is { } analysis && metadataByFileId.TryGetValue(file.Id, out var metadata))
+                {
+                    dbContext.Attach(metadata);
                     metadata.AverageColorHex = analysis.AverageColorHex;
                     metadata.PerceptualHash = analysis.PerceptualHash;
                     metadata.Width ??= analysis.Width;
@@ -194,51 +292,56 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
                 dbContext.OperationLogs.Add(new OperationLog
                 {
                     OperationType = "Thumbnail",
-                    SourcePath = file.CurrentPath!,
-                    DestinationPath = analysis.ThumbnailPath,
-                    Result = "Generated"
+                    SourcePath = result.Job.SourcePath,
+                    DestinationPath = result.Job.DestinationPath,
+                    Result = result.Analysis is null ? "Failed" : "Generated",
+                    ErrorMessage = result.Error
                 });
-                await dbContext.SaveChangesAsync(request.CancellationToken);
             }
-            catch (Exception ex) when (ex is not OperationCanceledException)
-            {
-                logger.Warning(nameof(CSharpInProcessPreprocessorRunner), $"Thumbnail generation failed for '{file.CurrentPath}': {ex.Message}");
-                await RecordThumbnailFailureAsync(dbContext, file.Id, file.CurrentPath!, thumbnailPath, ex.Message, request.CancellationToken);
-            }
+
+            await dbContext.SaveChangesAsync(CancellationToken.None);
+            dbContext.ChangeTracker.Clear();
         }
 
+        request.CancellationToken.ThrowIfCancellationRequested();
         Report(request, "Thumbnails", $"Processed thumbnail generation for {candidates.Count} supported media file(s).", filesFound, candidates.Count, candidates.Count, totalBytes);
     }
 
-    private async Task RecordThumbnailFailureAsync(
-        PhotoArchiveDbContext dbContext,
-        Guid fileId,
-        string sourcePath,
-        string thumbnailPath,
-        string errorMessage,
-        CancellationToken cancellationToken)
+    private async Task<ThumbnailResult> GenerateThumbnailAsync(ThumbnailJob job, AvaloniaThumbnailService thumbnailService)
     {
+        var temporaryPath = Path.Combine(Path.GetDirectoryName(job.DestinationPath)!, $"thumbnail-{Guid.NewGuid():N}.tmp.jpg");
         try
         {
-            dbContext.ChangeTracker.Clear();
-            var file = await dbContext.ArchiveFiles.SingleAsync(file => file.Id == fileId, cancellationToken);
-            file.ThumbnailPath = null;
-            file.ThumbnailStatus = ThumbnailStatus.Failed;
-            dbContext.OperationLogs.Add(new OperationLog
-            {
-                OperationType = "Thumbnail",
-                SourcePath = sourcePath,
-                DestinationPath = thumbnailPath,
-                Result = "Failed",
-                ErrorMessage = errorMessage
-            });
-            await dbContext.SaveChangesAsync(cancellationToken);
+            var analysis = job.IsVideo
+                ? await videoThumbnailService.CreateThumbnailWithAnalysisAsync(job.SourcePath, temporaryPath)
+                : await thumbnailService.CreateThumbnailWithAnalysisAsync(job.SourcePath, temporaryPath);
+            File.Move(temporaryPath, job.DestinationPath, overwrite: false);
+            return new ThumbnailResult(job, analysis with { ThumbnailPath = job.DestinationPath }, null);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            logger.Warning(nameof(CSharpInProcessPreprocessorRunner), $"Could not persist thumbnail failure for '{sourcePath}': {ex.Message}");
+            logger.Warning(nameof(CSharpInProcessPreprocessorRunner), $"Thumbnail generation failed for '{job.SourcePath}': {ex.Message}");
+            return new ThumbnailResult(job, null, ex.Message);
+        }
+        finally
+        {
+            try
+            {
+                if (File.Exists(temporaryPath))
+                {
+                    File.Delete(temporaryPath);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                logger.Warning(nameof(CSharpInProcessPreprocessorRunner), $"Could not remove temporary thumbnail '{temporaryPath}': {ex.Message}");
+            }
         }
     }
+
+    private sealed record ThumbnailJob(Guid FileId, string SourcePath, string DestinationPath, bool IsVideo);
+
+    private sealed record ThumbnailResult(ThumbnailJob Job, ThumbnailAnalysis? Analysis, string? Error);
 
     private static async Task ReuseExistingThumbnailsAsync(
         PhotoArchiveDbContext dbContext,
@@ -262,6 +365,13 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
             {
                 file.ThumbnailPath = thumbnailPath;
                 file.ThumbnailStatus = ThumbnailStatus.Generated;
+                dbContext.OperationLogs.Add(new OperationLog
+                {
+                    OperationType = "Thumbnail",
+                    SourcePath = file.CurrentPath!,
+                    DestinationPath = thumbnailPath,
+                    Result = "Reused"
+                });
                 changed = true;
             }
 
@@ -380,5 +490,11 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
             totalFiles,
             request.ProgressStartedAtUtc,
             totalBytes));
+    }
+
+    private void LogDuration(string phase, Stopwatch timer)
+    {
+        logger.Info(nameof(CSharpInProcessPreprocessorRunner), $"{phase} finished in {timer.Elapsed.TotalSeconds:F2} seconds.");
+        timer.Restart();
     }
 }

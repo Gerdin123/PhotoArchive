@@ -363,6 +363,78 @@ public sealed class InfrastructureSafetyTests
     }
 
     [Fact]
+    public async Task Parallel_archive_executor_waits_for_active_verification_and_preserves_order_on_cancellation()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-parallel-exec-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        var output = Path.Combine(root, "output");
+        var operations = new List<PlannedFileOperation>();
+        var hashes = new FileSystemHashService();
+        using var cancellation = new CancellationTokenSource();
+        var gate = new GatedHashService(hashes);
+        try
+        {
+            for (var index = 0; index < 3; index++)
+            {
+                var name = $"file-{index}.txt";
+                var source = Path.Combine(root, name);
+                await File.WriteAllTextAsync(source, name);
+                operations.Add(new PlannedFileOperation(
+                    source, Path.Combine(output, name), MediaKind.Unsupported,
+                    await hashes.ComputeSha256Async(source), null, DateConfidence.Unknown, "Unknown",
+                    IsDuplicate: false, CanonicalSourcePath: null, DuplicateGroupId: null));
+            }
+
+            var plan = new OutputPlan(new PreprocessingSettings(root, output, Execute: true), DateTimeOffset.UtcNow, operations);
+            var executing = new ArchiveExecutor(gate).ExecuteValidatedPlanAsync(plan, 2, null, cancellation.Token);
+            try
+            {
+                await gate.BothStarted.Task.WaitAsync(TimeSpan.FromSeconds(10));
+                await cancellation.CancelAsync();
+                Assert.False(executing.IsCompleted);
+            }
+            finally
+            {
+                gate.Release.TrySetResult();
+                await executing;
+            }
+
+            var results = await executing;
+            Assert.Equal(operations.Select(operation => operation.SourcePath), results.Select(operation => operation.SourcePath));
+            Assert.Equal(new[] { "Copied", "Copied", "Planned" }, results.Select(operation => operation.ExecutionResult));
+            foreach (var result in results.Take(2))
+            {
+                Assert.Equal(result.Sha256Hash, await hashes.ComputeSha256Async(result.DestinationPath));
+                Assert.Equal(result.Sha256Hash, await hashes.ComputeSha256Async(result.SourcePath));
+            }
+
+            Assert.False(File.Exists(results[2].DestinationPath));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private sealed class GatedHashService(IHashService hashes) : IHashService
+    {
+        private int started;
+        public TaskCompletionSource BothStarted { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<string> ComputeSha256Async(string filePath, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Increment(ref started) == 2)
+            {
+                BothStarted.TrySetResult();
+            }
+
+            await Release.Task.WaitAsync(cancellationToken);
+            return await hashes.ComputeSha256Async(filePath, cancellationToken);
+        }
+    }
+
+    [Fact]
     public async Task ArchiveExecutor_reports_hash_mismatch_after_copy()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-exec-hash-{Guid.NewGuid():N}");

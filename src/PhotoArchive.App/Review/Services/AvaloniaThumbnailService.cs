@@ -78,6 +78,29 @@ public sealed class AvaloniaThumbnailService : IThumbnailService
         return Task.FromResult(AnalyzeBitmap(imagePath, source));
     }
 
+    internal static long EstimateDecodeMemory(string path)
+    {
+        const long overhead = 16 * 1024 * 1024;
+        try
+        {
+            using var stream = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var codec = SKCodec.Create(stream);
+            var info = codec?.Info;
+            if (info is { Width: > 0, Height: > 0 } dimensions)
+            {
+                // Reserve pixels and decoder working space. The native codec can allocate additional memory.
+                return overhead + (long)Math.Min(long.MaxValue / 2d,
+                    (double)dimensions.Width * dimensions.Height * Math.Max(4, dimensions.BytesPerPixel) * 2);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Generation records the actual read error.
+        }
+
+        return overhead;
+    }
+
     private static (SKBitmap Bitmap, SKEncodedOrigin Origin) DecodeRaw(string path)
     {
         try

@@ -24,7 +24,7 @@ dotnet run --project src/PhotoArchive.App/PhotoArchive.App.csproj --no-build
 
 The build restores the NuGet dependencies, including Avalonia and the packaged Windows media libraries. PowerShell and the SDK are sufficient for this build. To work in Visual Studio, update **Visual Studio 2026** using **Visual Studio Installer**, select **.NET desktop development** under **Modify**, then open `PhotoArchive.slnx` and set `PhotoArchive.App` as the startup project. Check the [SDK and Visual Studio compatibility table](https://learn.microsoft.com/en-us/dotnet/core/porting/versioning-sdk-msbuild-vs) if the IDE reports an SDK mismatch.
 
-For a first preprocessing run, select **C# in-process** and use copies of a few sample photos in a disposable input folder. Choose separate output and database paths, then review the dry run before approving it.
+For a first preprocessing run, select **C# in-process (parallel)** and use copies of a few sample photos in a disposable input folder. Choose separate output and database paths, then review the dry run before approving it.
 
 ## 3. Add ExifTool for metadata
 

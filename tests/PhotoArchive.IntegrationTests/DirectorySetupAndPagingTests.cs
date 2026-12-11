@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using PhotoArchive.App.Diagnostics;
 using PhotoArchive.App.Review;
 using PhotoArchive.Core.Domain;
+using PhotoArchive.Infrastructure;
+using PhotoArchive.Infrastructure.Manifest;
 using PhotoArchive.Infrastructure.Persistence;
 using PhotoArchive.Infrastructure.Thumbnails;
 using SkiaSharp;
@@ -271,6 +273,61 @@ public sealed class DirectorySetupAndPagingTests
             {
                 Directory.Delete(root, recursive: true);
             }
+        }
+    }
+
+    [Fact]
+    public async Task In_process_setup_preserves_approved_order_and_audits_mixed_thumbnail_results()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-parallel-setup-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var database = Path.Combine(root, "archive.db");
+        var firstFolder = Directory.CreateDirectory(Path.Combine(input, "year", "month", "a")).FullName;
+        var secondFolder = Directory.CreateDirectory(Path.Combine(input, "year", "month", "b")).FullName;
+        var image = Path.Combine(firstFolder, "IMG_20100102.jpg");
+        var duplicate = Path.Combine(secondFolder, "IMG_20100102.jpg");
+        var corrupt = Path.Combine(secondFolder, "IMG_20100103.jpg");
+        WriteTestImage(image);
+        File.Copy(image, duplicate);
+        await File.WriteAllBytesAsync(corrupt, [0xff, 0xd8, 0xff, 0x01]);
+        try
+        {
+            IReadOnlyList<ManifestFileRecord>? approvedFiles = null;
+            await new DirectorySetupService().OpenOrPreprocessAsync(input, output, database,
+                approvePlan: (preview, _) =>
+                {
+                    approvedFiles = preview.Manifest.Files;
+                    return Task.FromResult(true);
+                });
+            var manifestPath = Assert.Single(Directory.GetFiles(Path.Combine(output, "Manifests"), "*.json"),
+                path => !path.EndsWith(".preview.json", StringComparison.OrdinalIgnoreCase));
+            var manifest = await new PreprocessingManifestReader().ReadAsync(manifestPath);
+            Assert.NotNull(approvedFiles);
+            Assert.Equal(approvedFiles.Select(file => (file.SourcePath, file.PlannedDestination, file.CanonicalSourcePath, file.Sha256Hash)),
+                manifest.Files.Select(file => (file.SourcePath, file.PlannedDestination, file.CanonicalSourcePath, file.Sha256Hash)));
+            Assert.Single(manifest.Files, file => file.IsDuplicate);
+            var hashService = new FileSystemHashService();
+            foreach (var file in manifest.Files)
+            {
+                Assert.Equal("Copied", file.ExecutionResult);
+                Assert.Equal(file.Sha256Hash, await hashService.ComputeSha256Async(file.SourcePath));
+                Assert.Equal(file.Sha256Hash, await hashService.ComputeSha256Async(file.PlannedDestination));
+            }
+
+            var generated = Assert.Single(manifest.Files, file => file.ThumbnailStatus == ThumbnailStatus.Generated);
+            Assert.True(File.Exists(generated.ThumbnailPath));
+            Assert.Equal(ThumbnailStatus.Failed, Assert.Single(manifest.Files, file => file.SourcePath == corrupt).ThumbnailStatus);
+            Assert.Single(Directory.GetFiles(Path.Combine(output, "Thumbnails")));
+            await using var db = PhotoArchiveDbContextFactory.Create(database);
+            var results = await db.OperationLogs.Where(log => log.OperationType == "Thumbnail")
+                .OrderBy(log => log.Result).Select(log => log.Result).ToListAsync();
+            Assert.Equal(new[] { "Failed", "Generated" }, results);
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(root, recursive: true);
         }
     }
 

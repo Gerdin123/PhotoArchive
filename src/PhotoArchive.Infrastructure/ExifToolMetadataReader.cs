@@ -27,10 +27,31 @@ public sealed class ExifToolMetadataReader : IMetadataReader
         try
         {
             using var process = StartExifTool(file.FullPath);
-            var output = await process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var error = await process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken);
+            var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
+            var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
+            try
+            {
+                await Task.WhenAll(stdout, stderr, process.WaitForExitAsync(cancellationToken));
+            }
+            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+            {
+                try
+                {
+                    if (!process.HasExited)
+                    {
+                        process.Kill(entireProcessTree: true);
+                        await process.WaitForExitAsync(CancellationToken.None);
+                    }
+                }
+                catch (InvalidOperationException) when (process.HasExited)
+                {
+                    // The process exited between the check and the kill.
+                }
 
+                throw;
+            }
+
+            var output = await stdout;
             if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(output))
             {
                 return fallbackEvidence;
@@ -40,6 +61,7 @@ public sealed class ExifToolMetadataReader : IMetadataReader
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or JsonException or FormatException)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             return fallbackEvidence;
         }
     }
