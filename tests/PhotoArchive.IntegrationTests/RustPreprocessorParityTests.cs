@@ -97,6 +97,9 @@ public sealed class RustPreprocessorParityTests
             await File.WriteAllTextAsync(Path.Combine(input, "20000101-notes.txt"), "unsupported fixture");
             await File.WriteAllTextAsync(Path.Combine(input, "Thumbs.db"), "excluded");
 
+            var thumbnailArtifact = Path.Combine(input, "IMG_0010THM.JPG");
+            await File.WriteAllTextAsync(thumbnailArtifact, "thumbnail fixture");
+
             var csharp = await CliArgumentTests.RunAsync("--input", input, "--output", csharpOutput);
             Assert.True(csharp.ExitCode == 0, csharp.Error);
             var result = await new DirectorySetupService().OpenOrPreprocessAsync(
@@ -114,6 +117,7 @@ public sealed class RustPreprocessorParityTests
             var csharpManifest = await ReadManifestAsync(csharpOutput);
             var rustManifest = await ReadManifestAsync(rustOutput);
             Assert.True(rustManifest.ExecutionCompleted);
+            Assert.Equal("thumbnail fixture", await File.ReadAllTextAsync(thumbnailArtifact));
             Assert.Equal(csharpManifest.Files.Select(file => GetEvidence(file, csharpOutput)),
                 rustManifest.Files.Select(file => GetEvidence(file, rustOutput)));
 

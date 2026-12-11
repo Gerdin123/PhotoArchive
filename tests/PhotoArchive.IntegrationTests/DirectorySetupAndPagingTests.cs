@@ -1172,6 +1172,8 @@ public sealed class DirectorySetupAndPagingTests
         await File.WriteAllTextAsync(Path.Combine(input, "movie.THM"), "camera thumbnail sidecar");
         await File.WriteAllBytesAsync(Path.Combine(input, "thumb.jpg"), new byte[] { 0xff, 0xd8, 0xff, 0x01 });
         await File.WriteAllBytesAsync(Path.Combine(input, "THM_2812.jpg"), new byte[] { 0xff, 0xd8, 0xff, 0x01 });
+        var thumbnailJpeg = Path.Combine(input, "IMG_2812THM.JPG");
+        await File.WriteAllTextAsync(thumbnailJpeg, "thumbnail fixture");
         var reports = new List<DirectorySetupProgress>();
 
         try
@@ -1186,9 +1188,10 @@ public sealed class DirectorySetupAndPagingTests
                 .Select(file => file.OriginalFileName)
                 .ToListAsync();
             Assert.Equal(["IMG_20100102.jpg"], files);
+            Assert.Equal("thumbnail fixture", await File.ReadAllTextAsync(thumbnailJpeg));
             var scanning = Assert.Single(reports, report => report.Phase == "Scanning");
-            Assert.Equal(5, scanning.FilesFound);
-            Assert.Equal(5, scanning.TotalFiles);
+            Assert.Equal(6, scanning.FilesFound);
+            Assert.Equal(6, scanning.TotalFiles);
             Assert.Equal(100d, scanning.Percentage);
         }
         finally

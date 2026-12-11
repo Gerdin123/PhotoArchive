@@ -2,6 +2,8 @@ namespace PhotoArchive.Core.Preprocessing;
 
 public static class PreprocessingFileFilter
 {
+    public const string ThumbnailJpegSuffix = "thm.jpg";
+
     private static readonly HashSet<string> IgnoredExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".thm"
@@ -24,7 +26,7 @@ public static class PreprocessingFileFilter
             return true;
         }
 
-        if (IgnoredFileNames.Contains(fileName))
+        if (IgnoredFileNames.Contains(fileName) || fileName.EndsWith(ThumbnailJpegSuffix, StringComparison.OrdinalIgnoreCase))
         {
             return true;
         }

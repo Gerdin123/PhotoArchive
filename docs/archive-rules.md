@@ -15,7 +15,7 @@ Read this for preprocessing, output paths, duplicates, collision handling, or ma
 
 Settings, source facts, ordering, and collision rules must produce the same plan on repeated runs. Run timestamps and execution results are audit facts, not a reason to change destinations. Existing destinations must not be overwritten silently on rerun.
 
-Recognized thumbnail/system artifacts are excluded before planning/import, including `Thumbs.db`, `.thm`, `THM_*.jpg`, `thumb.jpg`, and `thumbnail-*`. Keep this filtering explicit in [PreprocessingFileFilter](../src/PhotoArchive.Core/Preprocessing/PreprocessingFileFilter.cs) and parity fixtures; do not generalize it into deletion of other unsupported files.
+Recognized thumbnail/system artifacts are excluded before planning/import, including `Thumbs.db`, `.thm`, `THM_*.jpg`, names ending in `thm.jpg`, `thumb.jpg`, and `thumbnail-*`. Keep this filtering explicit in [PreprocessingFileFilter](../src/PhotoArchive.Core/Preprocessing/PreprocessingFileFilter.cs) and parity fixtures; do not generalize it into deletion of other unsupported files.
 
 ## Exact duplicates
 

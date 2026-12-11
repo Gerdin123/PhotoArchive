@@ -86,6 +86,7 @@ fn should_skip(path: &Path) -> bool {
         .to_ascii_lowercase();
     extension == "thm"
         || name.eq_ignore_ascii_case("thumbs.db")
+        || name.to_ascii_lowercase().ends_with("thm.jpg")
         || ["thumb", "thm", "thumbnail"].iter().any(|prefix| {
             stem == *prefix
                 || stem
@@ -513,9 +514,17 @@ mod tests {
             "THM-IMG.jpg",
             "thumbnail.png",
             "frame.ThM",
+            "IMG_0010THM.JPG",
+            "clip_thm.jpg",
         ] {
             assert!(should_skip(Path::new(name)), "{name}");
         }
-        assert!(!should_skip(Path::new("thumbnailized-photo.jpg")));
+        for name in [
+            "thumbnailized-photo.jpg",
+            "IMG_0010THM.jpeg",
+            "clip_thm.jpg.bak",
+        ] {
+            assert!(!should_skip(Path::new(name)), "{name}");
+        }
     }
 }
