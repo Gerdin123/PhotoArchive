@@ -32,7 +32,7 @@ The [current checkpoint](docs/handoff-next-session.md) records dated verificatio
 
 ## Requirements and development
 
-Use .NET 10 SDK, Avalonia desktop dependencies, and ExifTool on `PATH` for robust EXIF/XMP support. Date reading falls back to filename/filesystem evidence when ExifTool is unavailable. The app uses EF Core/SQLite locally. Windows Rust builds require the MSVC Rust toolchain/build tools; see [Rust preprocessing](docs/rust-preprocessing.md).
+Start with the [Windows developer setup guide](docs/developer-setup.md) to check and install the pinned .NET SDK, build and launch the app from a clone, and set up ExifTool or Rust as needed.
 
 From the repository root:
 
