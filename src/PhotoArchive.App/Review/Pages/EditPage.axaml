@@ -17,6 +17,11 @@
           <Border Grid.Row="1" Classes="card">
             <StackPanel Spacing="5">
               <TextBlock Text="{Binding Photo.DisplayName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{loc:Loc Value={Binding FileActionDescription}}" Classes="secondary" TextWrapping="Wrap" />
+              <WrapPanel>
+                <Button Content="{loc:Loc Text='Delete'}" Classes="danger" Command="{Binding SoftDeleteCommand}" IsVisible="{Binding !IsDeleted}" Margin="0,0,0,6" />
+                <Button Content="{loc:Loc Text='Restore'}" Classes="primary" Command="{Binding RestoreCommand}" IsVisible="{Binding IsDeleted}" Margin="0,0,0,6" />
+              </WrapPanel>
               <WrapPanel Orientation="Horizontal">
                 <TextBlock Text="{loc:Loc Value={Binding DisplayTakenDate}}" Classes="secondary" Margin="0,0,12,4" />
                 <TextBlock Text="{loc:Loc Text='Date confidence'}" Classes="secondary" Margin="0,0,5,4" />
@@ -48,7 +53,7 @@
             <review:ReviewPanel.Body>
               <StackPanel>
                 <StackPanel Classes="editSection" Spacing="8">
-                  <Border Classes="editFeedback" IsVisible="{Binding HasFeedback}"><TextBlock Text="{loc:Loc Value={Binding Feedback}}" TextWrapping="Wrap" /></Border>
+                  <Border Classes="editFeedback" IsVisible="{Binding HasGeneralFeedback}"><TextBlock Text="{loc:Loc Value={Binding Feedback}}" TextWrapping="Wrap" /></Border>
                   <TextBlock Text="{loc:Loc Text='Title'}" Classes="label" />
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                     <TextBox x:Name="TitleTextBox" Text="{Binding TitleText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='Title'}" />
@@ -57,8 +62,9 @@
                   <TextBlock Text="{loc:Loc Text='Taken date'}" Classes="label" />
                   <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                     <TextBox x:Name="DateTextBox" Text="{Binding DateText, Mode=TwoWay}" PlaceholderText="yyyy-MM-dd HH:mm" />
-                    <Button Grid.Column="1" Content="{loc:Loc Text='Save Date'}" Command="{Binding SaveDateCommand}" Classes="compact" IsEnabled="{Binding !IsDeleted}" />
+                    <Button Grid.Column="1" Content="{loc:Loc Text='Save Date'}" Command="{Binding SaveDateCommand}" Classes="primary compact" IsEnabled="{Binding !IsDeleted}" />
                   </Grid>
+                  <TextBlock Text="{loc:Loc Text='Date saved in the archive.'}" IsVisible="{Binding IsDateSaved}" TextWrapping="Wrap" />
                   <Grid ColumnDefinitions="*,Auto">
                     <TextBlock Text="{loc:Loc Text='Tags'}" Classes="label" VerticalAlignment="Center" />
                     <Button Grid.Column="1" x:Name="ManageTagsButton" Content="{loc:Loc Text='Manage tags'}" Classes="compact" Command="{Binding ManageTagsCommand}" />
@@ -79,20 +85,24 @@
                     </ComboBox>
                     <Button Content="{loc:Loc Text='Add Tag'}" Command="{Binding AddTagCommand}" Margin="0,0,0,6" />
                   </WrapPanel>
-                  <Button Content="{loc:Loc Text='Write XMP sidecar'}" Classes="primary" Command="{Binding WriteImageMetadataCommand}" IsEnabled="{Binding CanWriteMetadata}" HorizontalAlignment="Stretch">
-                    <Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource Brush.OnAccent}" /></DataTemplate></Button.ContentTemplate>
-                  </Button>
-                  <Button Content="{loc:Loc Text='Embed EXIF/XMP in JPEG...'}" Command="{Binding RequestEmbeddedWriteCommand}" IsEnabled="{Binding CanWriteEmbeddedMetadata}" />
-                  <TextBlock Text="{loc:Loc Text='Write-back uses saved metadata and requires a managed image copy. Originals stay unchanged.'}" Classes="secondary" TextWrapping="Wrap" />
-                  <Border Classes="card" IsVisible="{Binding IsEmbeddedWriteConfirmationVisible}">
+                  <Expander Header="{loc:Loc Text='Export saved metadata'}" IsExpanded="{Binding IsMetadataExportExpanded, Mode=TwoWay}" HorizontalContentAlignment="Stretch">
                     <StackPanel Spacing="8">
-                      <TextBlock Text="{loc:Loc Text='Write saved title, date, and tags into this managed JPEG? A verified backup will be kept before replacing the copy.'}" TextWrapping="Wrap" />
-                      <WrapPanel>
-                        <Button Content="{loc:Loc Text='Confirm embedded write'}" Command="{Binding ConfirmEmbeddedWriteCommand}" IsEnabled="{Binding CanWriteEmbeddedMetadata}" Margin="0,0,6,6" />
-                        <Button Content="{loc:Loc Text='Cancel'}" Command="{Binding CancelEmbeddedWriteCommand}" />
-                      </WrapPanel>
+                      <TextBlock Text="{loc:Loc Value={Binding SavedDateForExport}}" TextWrapping="Wrap" />
+                      <Button Content="{loc:Loc Text='Write XMP sidecar'}" Command="{Binding WriteImageMetadataCommand}" IsEnabled="{Binding CanWriteMetadata}" HorizontalAlignment="Stretch"></Button>
+                      <Button Content="{loc:Loc Text='Embed EXIF/XMP in JPEG...'}" Command="{Binding RequestEmbeddedWriteCommand}" IsEnabled="{Binding CanWriteEmbeddedMetadata}" />
+                      <TextBlock Text="{loc:Loc Text='Write-back uses saved metadata and requires a managed image copy. Originals stay unchanged.'}" Classes="secondary" TextWrapping="Wrap" />
+                      <Border Classes="card" IsVisible="{Binding IsEmbeddedWriteConfirmationVisible}">
+                        <StackPanel Spacing="8">
+                          <TextBlock Text="{loc:Loc Text='Write saved title, date, and tags into this managed JPEG? A verified backup will be kept before replacing the copy.'}" TextWrapping="Wrap" />
+                          <SelectableTextBlock x:Name="EmbeddedWriteTargetPath" Text="{Binding Photo.CurrentPath}" TextWrapping="Wrap" />
+                          <WrapPanel>
+                            <Button Content="{loc:Loc Text='Confirm embedded write'}" Command="{Binding ConfirmEmbeddedWriteCommand}" IsEnabled="{Binding CanWriteEmbeddedMetadata}" Margin="0,0,6,6" />
+                            <Button Content="{loc:Loc Text='Cancel'}" Command="{Binding CancelEmbeddedWriteCommand}" />
+                          </WrapPanel>
+                        </StackPanel>
+                      </Border>
                     </StackPanel>
-                  </Border>
+                  </Expander>
                 </StackPanel>
                 <StackPanel Classes="editSection" Spacing="8">
                   <TextBlock Text="{loc:Loc Text='Duplicate Group'}" Classes="label" />
@@ -105,9 +115,7 @@
                     <ComboBox.ItemTemplate><DataTemplate><review:PhotoListItem Photo="{Binding}" ToolTip.Tip="{Binding OriginalPath}" /></DataTemplate></ComboBox.ItemTemplate>
                   </ComboBox>
                   <WrapPanel>
-                    <Button Content="{loc:Loc Text='Mark Duplicate'}" Command="{Binding MarkDuplicateCommand}" IsEnabled="{Binding !IsDeleted}" Margin="0,0,8,6" />
-                    <Button Content="{loc:Loc Text='Delete'}" Classes="danger" Command="{Binding SoftDeleteCommand}" IsVisible="{Binding !IsDeleted}" Margin="0,0,0,6" />
-                    <Button Content="{loc:Loc Text='Restore'}" Classes="primary" Command="{Binding RestoreCommand}" IsVisible="{Binding IsDeleted}" Margin="0,0,0,6" />
+                    <Button Content="{loc:Loc Text='Mark as duplicate'}" Command="{Binding MarkDuplicateCommand}" IsEnabled="{Binding !IsDeleted}" Margin="0,0,8,6" />
                   </WrapPanel>
                 </StackPanel>
               </StackPanel>

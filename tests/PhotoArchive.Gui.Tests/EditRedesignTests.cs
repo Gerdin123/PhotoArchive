@@ -30,10 +30,13 @@ public sealed class EditRedesignTests
             Assert.True(model.CanWriteEmbeddedMetadata);
             model.ConfirmEmbeddedWriteCommand.Execute(null); // Cannot bypass the request stage.
             Assert.False(model.IsEmbeddedWriteConfirmationVisible);
+            model.IsMetadataExportExpanded = true;
+            model.DateText = "Unsaved date";
             Click(FindButton(page, "Embed EXIF/XMP in JPEG..."));
             Assert.True(model.IsEmbeddedWriteConfirmationVisible);
             Assert.Equal(before, await File.ReadAllBytesAsync(model.Photo.CurrentPath!));
             Click(FindButton(page, "Cancel"));
+            Assert.Equal("Unsaved date", model.DateText);
             Assert.False(model.IsEmbeddedWriteConfirmationVisible);
             await using (var context = PhotoArchiveDbContextFactory.Create(fixture.DatabasePath))
                 Assert.Empty(await context.OperationLogs.Where(log => log.OperationType == "EmbeddedMetadataWrite").ToListAsync());
@@ -150,7 +153,7 @@ public sealed class EditRedesignTests
             Assert.True(model.HasFeedback);
             page.FindControl<TextBox>("DateTextBox")!.Text = "2021-02-03 04:05";
             Click(FindButton(page, "Save Date"));
-            await WaitForAsync(() => model.Feedback == "Date saved.");
+            await WaitForAsync(() => model.Feedback == "Date saved in the archive.");
             Assert.Equal(2021, model.Photo!.InferredTakenDate!.Value.Year);
             Assert.Equal(2021, (await fixture.Repository.GetDetailsAsync(fixture.PhotoId))!.Photo.InferredTakenDate!.Value.Year);
 
@@ -163,6 +166,9 @@ public sealed class EditRedesignTests
             Assert.Equal(string.Empty, model.TagNameText);
 
             // Existing explicit write action is exercised only against the managed fixture copy.
+            model.IsMetadataExportExpanded = true;
+            page.FindControl<TextBox>("DateTextBox")!.Text = "2024-01-02 03:04";
+            Assert.Contains("2021", model.SavedDateForExport);
             Click(FindButton(page, "Write XMP sidecar"));
             await WaitForAsync(() => model.Feedback == "Saved metadata written to an XMP sidecar.");
             Assert.Equal(originalHash, SHA256.HashData(await File.ReadAllBytesAsync(fixture.OriginalPath)));
@@ -172,7 +178,7 @@ public sealed class EditRedesignTests
             Assert.Empty(model.CurrentTags);
 
             page.FindControl<ComboBox>("CanonicalComboBox")!.SelectedItem = model.CanonicalOptions.Single(photo => photo.Id != fixture.PhotoId);
-            Click(FindButton(page, "Mark Duplicate"));
+            Click(FindButton(page, "Mark as duplicate"));
             await WaitForAsync(() => model.Feedback == "Duplicate marked.");
             Assert.Equal(ArchiveFileStatus.Duplicate, model.Photo!.Status);
             Assert.NotEmpty(model.DuplicateGroup);

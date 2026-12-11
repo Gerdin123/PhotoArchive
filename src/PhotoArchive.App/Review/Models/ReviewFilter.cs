@@ -18,4 +18,9 @@ public sealed record ReviewFilter(
     ReviewMediaTypeFilter MediaType = ReviewMediaTypeFilter.All,
     ReviewSortMode SortMode = ReviewSortMode.DateAscending,
     DateOnly? CalendarFrom = null,
-    DateOnly? CalendarThrough = null);
+    DateOnly? CalendarThrough = null,
+    bool NeedsReviewOnly = false,
+    bool UncertainDateOnly = false,
+    bool MissingMetadataOnly = false,
+    bool UnfinishedOnly = false,
+    bool ThumbnailJpegsOnly = false);

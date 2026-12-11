@@ -6,7 +6,10 @@ public sealed record DirectorySetupSettings(
     string? DatabasePath,
     PreprocessorEngine? PreprocessorEngine = null,
     int ExternalPreprocessorTimeoutMinutes = DirectorySetupSettings.DefaultExternalPreprocessorTimeoutMinutes,
-    string? Language = null)
+    string? Language = null,
+    bool IsArchivePanelExpanded = false,
+    bool IsFilterPanelExpanded = true,
+    int PhotoCardSizePercent = 100)
 {
     public const int DefaultExternalPreprocessorTimeoutMinutes = 30;
     public const decimal MaximumExternalPreprocessorTimeoutMinutes = (uint.MaxValue - 1) / 60_000;

@@ -77,26 +77,34 @@
             </Grid>
           </StackPanel>
 
-          <StackPanel Spacing="5">
-            <TextBlock Classes="label"
-                       Text="{loc:Loc Text='Preprocessor'}" />
-            <ComboBox x:Name="PreprocessorComboBox"
-                      HorizontalAlignment="Left"
-                      MinWidth="280"
-                      ItemsSource="{Binding PreprocessorOptions}"
-                      SelectedIndex="{Binding PreprocessorSelectedIndex, Mode=TwoWay}" >
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
+          <Expander Header="{loc:Loc Text='Advanced setup options'}" HorizontalContentAlignment="Stretch">
+            <StackPanel Spacing="8">
+              <StackPanel Spacing="5">
+                <TextBlock Classes="label"
+                           Text="{loc:Loc Text='Preprocessor'}" />
+                <ComboBox x:Name="PreprocessorComboBox"
+                          HorizontalAlignment="Left"
+                          MinWidth="280"
+                          ItemsSource="{Binding PreprocessorOptions}"
+                          SelectedIndex="{Binding PreprocessorSelectedIndex, Mode=TwoWay}" >
+                  <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
 
-          <CheckBox x:Name="ForceCleanCheckBox"
-                    IsChecked="{Binding ForceClean, Mode=TwoWay}"
-                    Content="{loc:Loc Text='Force-clean: discard the previous PhotoArchive database/output and preprocess again'}" />
-          <TextBlock Classes="warning"
-                     Text="{loc:Loc Text='Force-clean removes only PhotoArchive-managed output folders and the selected SQLite database. Original and cleaned folders must not overlap.'}"
-                     TextWrapping="Wrap" />
-
-          <Button Content="{loc:Loc Text='Start'}"
+              <CheckBox x:Name="ForceCleanCheckBox"
+                        IsChecked="{Binding ForceClean, Mode=TwoWay}"
+                        Content="{loc:Loc Text='Force-clean: discard the previous PhotoArchive database/output and preprocess again'}" />
+              <TextBlock Classes="warning" IsVisible="{Binding ForceClean}"
+                         Text="{loc:Loc Text='Force-clean removes only PhotoArchive-managed output folders and the selected SQLite database. Original and cleaned folders must not overlap.'}"
+                         TextWrapping="Wrap" />
+              <StackPanel IsVisible="{Binding ForceClean}" Spacing="4">
+                <SelectableTextBlock Text="{Binding DatabasePath}" TextWrapping="Wrap" />
+                <SelectableTextBlock Text="{Binding RebuildFolders}" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+          </Expander>
+          <TextBlock Text="{loc:Loc Value={Binding CheckError}}" Classes="error" TextWrapping="Wrap" />
+          <Button Content="{loc:Loc Value={Binding StartAction}}"
                   Classes="primary"
                   Command="{Binding StartCommand}"
                   HorizontalAlignment="Left" />
@@ -107,13 +115,23 @@
         <StackPanel Spacing="12">
           <TextBlock Text="{loc:Loc Value={x:Static review:SetupPlanText.Title}}" FontSize="22" FontWeight="SemiBold" />
           <TextBlock Text="{loc:Loc Value={Binding PlanReviewText}}" TextWrapping="Wrap" />
+          <TextBlock Text="{loc:Loc Text='Waiting for your approval'}" Classes="label" />
           <SelectableTextBlock Text="{Binding PlanManifestPath}" TextWrapping="Wrap" Classes="secondary" />
-          <ListBox ItemsSource="{Binding PlanFiles}" MaxHeight="350">
+          <TextBlock Text="{loc:Loc Value={Binding PlanCopyCount}}" FontWeight="SemiBold" />
+          <TextBlock Text="{loc:Loc Text='Destination folder'}" Classes="label" />
+          <SelectableTextBlock Text="{Binding PlanOutputRoot}" TextWrapping="Wrap" />
+          <ListBox ScrollViewer.HorizontalScrollBarVisibility="Disabled" ItemsSource="{Binding PlanCopyRows}" MaxHeight="350">
             <ListBox.ItemTemplate>
               <DataTemplate>
                 <StackPanel Spacing="3" Margin="0,4">
-                  <TextBlock Text="{Binding SourcePath}" TextWrapping="Wrap" Classes="secondary" />
-                  <TextBlock Text="{Binding PlannedDestination}" TextWrapping="Wrap" />
+                  <TextBlock Text="{loc:Loc Text='Source file'}" Classes="label" />
+                  <SelectableTextBlock Text="{Binding SourcePath}" TextWrapping="Wrap" />
+                  <TextBlock Text="{loc:Loc Text='Planned copy'}" Classes="label" />
+                  <SelectableTextBlock Text="{Binding PlannedDestination}" TextWrapping="Wrap" />
+                  <StackPanel IsVisible="{Binding HasChangedName}">
+                    <TextBlock Text="{loc:Loc Text='Changed file name'}" Classes="secondary" />
+                    <SelectableTextBlock Text="{Binding PlannedName}" TextWrapping="Wrap" />
+                  </StackPanel>
                 </StackPanel>
               </DataTemplate>
             </ListBox.ItemTemplate>

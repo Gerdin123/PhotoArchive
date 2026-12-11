@@ -34,18 +34,16 @@
               </DataTemplate></ComboBox.ItemTemplate>
             </ComboBox>
             <WrapPanel>
-              <Button Content="{loc:Loc Text='Merge tags...'}" Command="{Binding RequestMergeCommand}" Margin="0,0,8,6" />
+              <Button x:Name="MergeActionButton" Content="{loc:Loc Text='Merge tags...'}" Command="{Binding RequestMergeCommand}" Margin="0,0,8,6" />
               <Button Content="{loc:Loc Text='Delete tag...'}" Command="{Binding RequestDeleteCommand}" Classes="danger" />
             </WrapPanel>
           </StackPanel>
           <Border Classes="editFeedback" IsVisible="{Binding IsConfirmationVisible}">
             <StackPanel Spacing="8">
-              <TextBlock Text="{loc:Loc Value={Binding ConfirmationText}}" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding ConfirmationSourceName}" FontWeight="SemiBold" TextWrapping="Wrap" />
-              <TextBlock Text="{Binding ConfirmationDestinationName}" IsVisible="{Binding IsMergeConfirmation}" FontWeight="SemiBold" TextWrapping="Wrap" />
-              <TextBlock Text="{loc:Loc Text='A merge across tag types keeps the destination type.'}" IsVisible="{Binding IsCrossTypeMerge}" TextWrapping="Wrap" />
-              <TextBlock Text="{loc:Loc Value={Binding ConfirmationDestinationType}}" IsVisible="{Binding IsMergeConfirmation}" />
-              <WrapPanel><Button Content="{loc:Loc Text='Confirm tag change'}" Command="{Binding ConfirmChangeCommand}" Margin="0,0,8,6" /><Button Content="{loc:Loc Text='Cancel tag change'}" Command="{Binding CancelChangeCommand}" /></WrapPanel>
+              <TextBlock Text="{loc:Loc Value={Binding ConfirmationText}}" IsVisible="{Binding !IsMergeConfirmation}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding ConfirmationSourceName}" IsVisible="{Binding !IsMergeConfirmation}" FontWeight="SemiBold" TextWrapping="Wrap" />
+              <TextBlock Text="{loc:Loc Value={Binding MergeConsequence}}" IsVisible="{Binding IsMergeConfirmation}" TextWrapping="Wrap" />
+              <WrapPanel><Button Content="{loc:Loc Value={Binding ConfirmChangeLabel}}" Command="{Binding ConfirmChangeCommand}" Margin="0,0,8,6" /><Button Content="{loc:Loc Text='Cancel tag change'}" Command="{Binding CancelChangeCommand}" Click="RestoreMergeFocus" /></WrapPanel>
             </StackPanel>
           </Border>
           <TextBlock Text="{loc:Loc Value={Binding Feedback}}" TextWrapping="Wrap" />

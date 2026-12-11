@@ -82,6 +82,10 @@ public sealed class TagManagerViewModel : ObservableViewModel
     public string Feedback { get => feedback; private set => SetProperty(ref feedback, value); }
     public bool IsBusy { get => isBusy; private set => SetProperty(ref isBusy, value); }
     public bool HasSelection => SelectedTag is not null;
+    public string ConfirmChangeLabel => IsMergeConfirmation ? "Merge tags" : "Confirm tag change";
+    public string MergeConsequence => pending?.Destination is { } destination
+        ? $"{pending.Source.Name} will be replaced by {destination.Name} on all affected photos. The remaining tag keeps the {destination.Type} type."
+        : string.Empty;
     public bool IsConfirmationVisible => pending is not null;
     public bool IsMergeConfirmation => pending?.Destination is not null;
     public bool IsCrossTypeMerge => pending?.Destination is { } destination && destination.Type != pending.Source.Type;
@@ -134,7 +138,7 @@ public sealed class TagManagerViewModel : ObservableViewModel
     private void NotifyConfirmation()
     {
         foreach (var property in new[] { nameof(IsConfirmationVisible), nameof(IsMergeConfirmation), nameof(IsCrossTypeMerge),
-            nameof(ConfirmationText), nameof(ConfirmationSourceName), nameof(ConfirmationDestinationName), nameof(ConfirmationDestinationType) }) OnPropertyChanged(property);
+            nameof(MergeConsequence), nameof(ConfirmChangeLabel), nameof(ConfirmationText), nameof(ConfirmationSourceName), nameof(ConfirmationDestinationName), nameof(ConfirmationDestinationType) }) OnPropertyChanged(property);
     }
     private sealed record TagChangeRequest(TagManagerItem Source, TagManagerItem? Destination);
 }

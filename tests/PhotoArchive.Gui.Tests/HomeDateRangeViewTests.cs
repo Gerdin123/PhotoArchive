@@ -25,14 +25,27 @@ public sealed class HomeDateRangeViewTests
         try
         {
             window.Show();
+            model.IsFilterPanelExpanded = true;
+            model.AreAdvancedFiltersVisible = true;
             home.FindControl<TextBox>("SearchTextBox")!.Text = "jpg";
             home.FindControl<TextBox>("FromDateTextBox")!.Text = "2020-01-02";
             home.FindControl<TextBox>("ThroughDateTextBox")!.Text = "2020-01-02";
-            Click(home.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "Apply")), window);
+            Assert.Equal("Updating in 3 s…", model.Countdown);
             await WaitForAsync(() => model.ActiveFilterItems.Count == 3);
             Assert.Equal(2, model.CurrentPhotos.Count);
+            home.FindControl<TextBox>("FromDateTextBox")!.Text = "2020-02-30";
+            await model.ApplyFiltersAsync();
+            Assert.Equal("Enter a valid calendar date.", model.FromDateError);
+            home.FindControl<TextBox>("FromDateTextBox")!.Text = "2020-02-29";
+            home.FindControl<TextBox>("ThroughDateTextBox")!.Text = "2020-02-29";
+            await model.ApplyFiltersAsync();
+            Assert.False(model.HasDateRangeError);
+            home.FindControl<TextBox>("FromDateTextBox")!.Text = "2020-01-02";
+            home.FindControl<TextBox>("ThroughDateTextBox")!.Text = "2020-01-02";
+            await model.ApplyFiltersAsync();
+            await model.ApplyFiltersAsync();
             home.FindControl<TextBox>("ThroughDateTextBox")!.Text = "2020-01-01";
-            Click(home.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "Apply")), window);
+            Assert.Equal("Updating in 3 s…", model.Countdown);
             await WaitForAsync(() => model.HasDateRangeError);
             Assert.Equal(2, model.CurrentPhotos.Count);
             LanguageStore.Current.SetLanguage("sv");
@@ -52,6 +65,13 @@ public sealed class HomeDateRangeViewTests
             Assert.Equal("jpg", model.SearchText);
             await home.RefreshAsync();
             Assert.Equal("2020-01-02", model.ThroughDateText);
+            model.SearchText = "unmatched-search";
+            Assert.True(model.HasCountdown);
+            model.FilterTab = 1;
+            await WaitForAsync(() => !model.HasCountdown && model.ActiveFilterItems.Count == 0);
+            Assert.Equal(2, model.CurrentPhotos.Count);
+            model.FilterTab = 0;
+            await WaitForAsync(() => model.CurrentPhotos.Count == 0);
         }
         finally { LanguageStore.Current.SetLanguage("en"); window.Close(); }
     }

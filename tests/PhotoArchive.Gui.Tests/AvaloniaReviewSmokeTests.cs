@@ -1,7 +1,9 @@
+using Avalonia;
 using Avalonia.Headless.XUnit;
 using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using PhotoArchive.App;
@@ -15,6 +17,42 @@ namespace PhotoArchive.IntegrationTests;
 [Collection("Avalonia GUI")]
 public sealed class AvaloniaReviewSmokeTests
 {
+    [AvaloniaFact]
+    public void SetupPage_constructs_mockup_sections_and_primary_controls()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-page-{Guid.NewGuid():N}");
+        var setupPage = new SetupPage(
+            Path.Combine(root, "photoarchive.db"),
+            _ => Task.CompletedTask,
+            _ => { },
+            new DirectorySetupSettingsStore(Path.Combine(root, "settings.json")));
+
+        Assert.NotNull(setupPage.FindControl<TextBox>("InputPathTextBox"));
+        Assert.NotNull(setupPage.FindControl<TextBox>("OutputPathTextBox"));
+        Assert.NotNull(setupPage.FindControl<TextBox>("DatabasePathTextBox"));
+        Assert.NotNull(setupPage.FindControl<ComboBox>("PreprocessorComboBox"));
+        Assert.NotNull(setupPage.FindControl<CheckBox>("ForceCleanCheckBox"));
+
+        var text = GetTextBlocks(setupPage).Select(textBlock => textBlock.Text).ToArray();
+        Assert.Contains("1. Select Directories", text);
+        Assert.Contains("2. Progress", text);
+        Assert.Contains(SetupPlanText.Title, text);
+        Assert.Contains("Waiting for your approval", text);
+        Assert.Contains("3. Summary", text);
+        Assert.Contains("Directory Setup Failed", text);
+        Assert.Contains("Total files", text);
+        Assert.Contains("Total bytes", text);
+        Assert.Contains("Elapsed time", text);
+        Assert.Contains("ETA", text);
+
+        var buttons = GetButtons(setupPage).Select(button => button.Content).OfType<string>().ToArray();
+        Assert.Contains("Check archive", buttons);
+        Assert.Contains(SetupPlanText.Approve, buttons);
+        Assert.Contains(SetupPlanText.Cancel, buttons);
+        Assert.Contains("Open Home", buttons);
+        Assert.Contains("Back to Folders", buttons);
+    }
+
     [AvaloniaFact]
     public void Application_uses_light_theme_for_high_contrast_on_light_surfaces()
     {
@@ -190,11 +228,11 @@ public sealed class AvaloniaReviewSmokeTests
             Assert.Equal(tagId, Assert.Single(homeViewModel.SelectedTags).Id);
             Assert.Contains(homeViewModel.AvailableTagOptions, item => item.Tag.Id == tagId);
             Assert.Contains(homeViewModel.ActiveFilterItems, item => item.Label == "Family (Person)");
-            Assert.Equal(["All supported media", "Images only", "Videos only"], mediaTypeComboBox.ItemsSource!.Cast<string>().ToArray());
+            Assert.Equal(["All", "Images only", "Videos only"], mediaTypeComboBox.ItemsSource!.Cast<string>().ToArray());
             Assert.Equal(
                 ["Date ascending", "Date descending", "Name", "Review status", "Date confidence"],
                 sortComboBox.ItemsSource!.Cast<SortPickerItem>().Select(item => item.Label).ToArray());
-            mediaTypeComboBox.SelectedItem = "All supported media";
+            mediaTypeComboBox.SelectedItem = "All";
             sortComboBox.SelectedItem = homeViewModel.SortOptions.Single(item => item.Mode == ReviewSortMode.FileName);
             mediaTypeComboBox.SelectedItem = "Videos only";
             Assert.Equal("Videos only", homeViewModel.SelectedMediaTypeOption);
@@ -258,7 +296,7 @@ public sealed class AvaloniaReviewSmokeTests
                     Id = fileId,
                     OriginalPath = Path.Combine(root, "photo.jpg"),
                     CurrentPath = Path.Combine(root, "photo.jpg"),
-                    OriginalFileName = "photo.jpg",
+                    OriginalFileName = "photoTHM.jpg",
                     Extension = ".jpg",
                     FileSizeBytes = 1,
                     Sha256Hash = "hash",
@@ -269,12 +307,16 @@ public sealed class AvaloniaReviewSmokeTests
                 {
                     ArchiveFileId = fileId,
                     InferredTakenDate = new DateTimeOffset(2020, 1, 2, 3, 4, 0, TimeSpan.Zero),
-                    DateConfidence = DateConfidence.High
+                    DateConfidence = DateConfidence.High,
+                    Width = 160,
+                    Height = 120
                 });
                 await dbContext.SaveChangesAsync();
             }
 
             ReviewPhoto? openedPhoto = null;
+            var store = new DirectorySetupSettingsStore(Path.Combine(root, "settings.json"));
+            var appearance = new ApplicationSettingsViewModel(store);
             var homePage = new HomePage(
                 new PhotoReviewRepository(databasePath),
                 _ => { },
@@ -283,9 +325,103 @@ public sealed class AvaloniaReviewSmokeTests
                 {
                     openedPhoto = photo;
                     return Task.CompletedTask;
-                });
+                }, appearance);
 
             await homePage.InitializeAsync();
+            var scroll = homePage.FindControl<ScrollViewer>("HomeScroll")!;
+            var gallery = homePage.FindControl<Border>("Gallery")!;
+            var pager = homePage.FindControl<Border>("Pager")!;
+            var window = new Window { Width = 720, Height = 940, Content = homePage };
+            window.Show();
+            try
+            {
+                foreach (var width in new[] { 720, 1280 })
+                {
+                    window.Width = width;
+                    Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                    window.UpdateLayout();
+                    appearance.IsArchivePanelExpanded = false;
+                    Assert.IsType<HomePageViewModel>(homePage.DataContext).IsFilterPanelExpanded = false;
+                    window.UpdateLayout();
+                    var collapsedGalleryTop = gallery.TranslatePoint(default, homePage)!.Value.Y;
+                    foreach (var (archive, filters) in new[] { (true, false), (false, true), (true, true) })
+                    {
+                        appearance.IsArchivePanelExpanded = archive;
+                        Assert.IsType<HomePageViewModel>(homePage.DataContext).IsFilterPanelExpanded = filters;
+                        window.UpdateLayout();
+                        Assert.True(gallery.TranslatePoint(default, homePage)!.Value.Y > collapsedGalleryTop);
+                    }
+
+                    appearance.IsArchivePanelExpanded = false;
+                    appearance.IsFilterPanelExpanded = false;
+                    window.UpdateLayout();
+                    var card = Assert.Single(gallery.GetVisualDescendants().OfType<LayoutTransformControl>());
+                    double baseWidth = 0;
+                    foreach (var percent in new[] { 100, 125, 150, 175, 200 })
+                    {
+                        appearance.PhotoCardSizePercent = percent;
+                        appearance.SaveAppearanceCommand.Execute(null);
+                        window.UpdateLayout();
+                        if (percent == 100)
+                            baseWidth = card.Bounds.Width;
+                        Assert.True(baseWidth > 0);
+                        Assert.InRange(Math.Abs(baseWidth * percent / 100d - card.Bounds.Width), 0, 1);
+                    }
+                }
+
+                window.Height = 400;
+                Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var pagerTop = pager.TranslatePoint(default, homePage)!.Value.Y;
+                var archiveHeader = homePage.FindControl<TextBlock>("ArchiveNameTextBlock")!;
+                var filterHeader = homePage.GetVisualDescendants().OfType<Expander>()
+                    .Single(expander => expander.Header is Grid);
+                scroll.ScrollToEnd();
+                window.UpdateLayout();
+                Assert.True(scroll.Offset.Y > 0);
+                Assert.True(archiveHeader.TranslatePoint(default, scroll)!.Value.Y + archiveHeader.Bounds.Height <= 0);
+                Assert.True(filterHeader.TranslatePoint(default, scroll)!.Value.Y + filterHeader.Bounds.Height <= 0);
+                Assert.Equal(pagerTop, pager.TranslatePoint(default, homePage)!.Value.Y);
+                Assert.DoesNotContain(gallery.GetVisualDescendants(), control => control is ScrollViewer);
+                scroll.ScrollToHome();
+                window.UpdateLayout();
+
+                var reloaded = new ApplicationSettingsViewModel(store);
+                Assert.False(reloaded.IsArchivePanelExpanded);
+                Assert.False(reloaded.IsFilterPanelExpanded);
+                Assert.Equal(200, reloaded.PhotoCardSizePercent);
+
+                var homeModel = Assert.IsType<HomePageViewModel>(homePage.DataContext);
+                homeModel.SearchText = "photo";
+                await homeModel.ApplyFiltersAsync();
+                var reset = homePage.FindControl<Button>("CollapsedResetFiltersButton")!;
+                Assert.True(reset.IsVisible);
+                Assert.Same(homeModel.ResetFiltersCommand, reset.Command);
+                var language = PhotoArchive.App.Localization.LanguageStore.Current;
+                var previous = language.Language;
+                try
+                {
+                    language.SetLanguage("sv");
+                    Assert.Equal("Återställ", reset.Content);
+                    language.SetLanguage("en");
+                    Assert.Equal("Reset", reset.Content);
+                }
+                finally { language.SetLanguage(previous); }
+                await homeModel.ResetFiltersAsync();
+                Assert.False(reset.IsVisible);
+
+                homeModel.FilterTab = 1;
+                homeModel.IsFilterPanelExpanded = true;
+                var thumbnailFilter = homePage.FindControl<CheckBox>("ThumbnailJpegsCheckBox")!;
+                thumbnailFilter.IsChecked = true;
+                await homeModel.ApplyFiltersAsync();
+                Assert.True(homeModel.ThumbnailJpegsOnly);
+                Assert.Equal(fileId, Assert.Single(homeModel.CurrentPhotos).Id);
+                Assert.Equal("Thumbnail files (thm.jpg)", Assert.Single(homeModel.ActiveFilterItems).Label);
+                var thumbnailCard = Assert.Single(gallery.GetVisualDescendants().OfType<PhotoThumbnailCard>());
+                Assert.Equal("160 × 120 px", thumbnailCard.FindControl<TextBlock>("ResolutionTextBlock")!.Text);
+            }
+            finally { window.Close(); }
 
             var photoItem = Assert.Single(homePage.PhotoItems);
             photoItem.OpenCommand.Execute(null);
@@ -356,7 +492,7 @@ public sealed class AvaloniaReviewSmokeTests
 
             Assert.IsType<VideoPlayerControl>(GetNamedControl<ContentControl>(editPage, "PreviewContent")?.Content);
             Assert.Contains("Video player", GetTextBlocks(editPage).Select(textBlock => textBlock.Text));
-            Assert.DoesNotContain("Play", GetButtons(editPage).Select(button => button.Content));
+            Assert.Contains("Play", GetButtons(editPage).Select(button => button.Content));
             Assert.DoesNotContain("Pause", GetButtons(editPage).Select(button => button.Content));
             Assert.DoesNotContain("Stop", GetButtons(editPage).Select(button => button.Content));
             Assert.Contains("00:00 / --:--", GetTextBlocks(editPage).Select(textBlock => textBlock.Text));

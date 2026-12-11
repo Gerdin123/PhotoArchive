@@ -145,14 +145,23 @@ public sealed class ViewModelSeparationTests
             var tag = Assert.Single(viewModel.GetAvailableTagOptions());
             viewModel.SearchText = "image";
             viewModel.Year = "2020";
-            viewModel.UncertainOrUnprocessedOnly = true;
+            Assert.Equal(new DirectoryInfo(root).Name, viewModel.ArchiveName);
             viewModel.SelectedTagCandidate = Assert.Single(viewModel.AvailableTagOptions);
             await viewModel.ApplyFiltersAsync();
 
             Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Search: image");
             Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Year: 2020");
             Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Vacation (Event)");
-            Assert.Contains(viewModel.ActiveFilterItems, item => item.Label == "Uncertain dates");
+            viewModel.FilterTab = 1;
+            viewModel.UncertainDateOnly = true;
+            await viewModel.ApplyFiltersAsync();
+            Assert.Equal(videoId, Assert.Single(viewModel.CurrentPhotos).Id);
+            Assert.Equal("Uncertain date", Assert.Single(viewModel.ActiveFilterItems).Label);
+            await viewModel.ResetFiltersAsync();
+            Assert.Equal("image", viewModel.SearchText);
+            viewModel.FilterTab = 0;
+            await viewModel.ApplyFiltersAsync();
+            Assert.Equal(imageId, Assert.Single(viewModel.CurrentPhotos).Id);
 
             await viewModel.ResetFiltersAsync();
 

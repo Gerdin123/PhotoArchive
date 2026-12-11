@@ -56,7 +56,7 @@ public sealed class HomeDateRangeTests
     }
 
     [Theory]
-    [InlineData("2020-02-30", "2020-03-01", "Enter dates as yyyy-MM-dd.")]
+    [InlineData("2020-02-30", "2020-03-01", "Enter a valid calendar date.")]
     [InlineData("01/02/2020", null, "Enter dates as yyyy-MM-dd.")]
     [InlineData("10000-01-01", null, "Enter dates as yyyy-MM-dd.")]
     [InlineData("2020-01-03", "2020-01-02", "The start date must be on or before the end date.")]
@@ -102,6 +102,61 @@ public sealed class HomeDateRangeTests
         var home = new HomePageViewModel(fixture.Repository) { Year = "2020" };
         await home.InitializeAsync();
         Assert.Equal(6, home.CurrentPhotos.Count);
+    }
+
+    [Fact]
+    public async Task Review_flags_select_explicit_status_confidence_and_missing_metadata()
+    {
+        using var fixture = await Fixture.CreateAsync();
+        await using var context = PhotoArchiveDbContextFactory.Create(fixture.Database);
+        var files = await context.ArchiveFiles.ToDictionaryAsync(file => file.OriginalFileName);
+        var metadata = await context.PhotoMetadata.ToDictionaryAsync(item => item.ArchiveFileId);
+        foreach (var item in metadata.Values) item.DateConfidence = DateConfidence.Medium;
+        files["start.jpg"].Status = ArchiveFileStatus.NeedsReview;
+        files["before.jpg"].Status = ArchiveFileStatus.Scanned;
+        files["after.jpg"].Status = ArchiveFileStatus.Planned;
+        metadata[files["start.jpg"].Id].DateConfidence = DateConfidence.Low;
+        metadata[files["end.jpg"].Id].DateConfidence = DateConfidence.Unknown;
+        context.Remove(metadata[files["unknown.jpg"].Id]);
+        await context.SaveChangesAsync();
+
+        async Task<string[]> Names(ReviewFilter filter)
+        {
+            var page = await fixture.Repository.GetPhotoPageAsync(filter, 1, 24);
+            return page.Photos.Select(photo => photo.OriginalFileName).Order().ToArray();
+        }
+        Assert.Equal(["start.jpg"], await Names(new(NeedsReviewOnly: true)));
+        Assert.Equal(["after.jpg", "before.jpg"], await Names(new(UnfinishedOnly: true)));
+        Assert.Equal(["unknown.jpg"], await Names(new(MissingMetadataOnly: true)));
+        Assert.Equal(["end.jpg", "start.jpg", "unknown.jpg"], await Names(new(UncertainDateOnly: true)));
+    }
+
+    [Fact]
+    public async Task Thumbnail_filter_matches_only_the_original_name_suffix_and_returns_stored_resolution()
+    {
+        using var fixture = await Fixture.CreateAsync();
+        await using var context = PhotoArchiveDbContextFactory.Create(fixture.Database);
+        foreach (var name in new[] { "IMG_0010THM.JPG", "trip_thm.jpg", "clip_thm.jpg.bak", "full.jpg" })
+        {
+            var file = new ArchiveFile
+            {
+                OriginalFileName = name,
+                OriginalPath = Path.Combine("original", name),
+                CurrentPath = Path.Combine("cleaned", name == "full.jpg" ? "renamed_thm.jpg" : "copy-" + name),
+                Extension = Path.GetExtension(name),
+                MediaKind = MediaKind.SupportedImage,
+                Status = ArchiveFileStatus.Processed
+            };
+            context.ArchiveFiles.Add(file);
+            if (name == "IMG_0010THM.JPG")
+                context.PhotoMetadata.Add(new PhotoMetadata { ArchiveFileId = file.Id, Width = 160, Height = 120 });
+        }
+        await context.SaveChangesAsync();
+
+        var page = await fixture.Repository.GetPhotoPageAsync(new(ThumbnailJpegsOnly: true), 1, 24);
+        Assert.Equal(2, page.TotalCount);
+        Assert.Equal("160 × 120 px", Assert.Single(page.Photos, item => item.OriginalFileName == "IMG_0010THM.JPG").Resolution);
+        Assert.Empty(Assert.Single(page.Photos, item => item.OriginalFileName == "trip_thm.jpg").Resolution);
     }
 
     private sealed class Fixture : IDisposable

@@ -47,6 +47,19 @@
             </ComboBox>
                 </StackPanel>
                 <StackPanel Spacing="5">
+                  <TextBlock Text="{loc:Loc Text='Appearance'}" Classes="label" />
+                  <TextBlock Text="{loc:Loc Text='Photo card size'}" />
+                  <Slider Minimum="100" Maximum="200" TickFrequency="25"
+                          IsSnapToTickEnabled="True" SmallChange="25" LargeChange="25"
+                          AutomationProperties.Name="{loc:Loc Text='Photo card size'}"
+                          Value="{Binding Settings.PhotoCardSizePercent, Mode=TwoWay}" />
+                  <TextBlock Text="{Binding Settings.PhotoCardSizePercent, StringFormat='{}{0:0} %'}" />
+                  <Button Content="{loc:Loc Text='Save appearance'}"
+                          Command="{Binding Settings.SaveAppearanceCommand}" />
+                  <TextBlock Text="{loc:Loc Value={Binding Settings.AppearanceFeedback}}"
+                             IsVisible="{Binding Settings.HasAppearanceFeedback}" TextWrapping="Wrap" Classes="error" />
+                </StackPanel>
+                <StackPanel Spacing="5">
                   <TextBlock Text="{loc:Loc Value={x:Static review:ApplicationSettingsText.ExternalTimeout}}"
                              Classes="label" TextWrapping="Wrap" />
                   <NumericUpDown Value="{Binding Settings.ExternalTimeoutMinutes, Mode=TwoWay}"

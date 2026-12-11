@@ -14,8 +14,11 @@ public sealed record ReviewPhoto(
     DateTimeOffset? InferredTakenDate,
     DateConfidence DateConfidence,
     string? Title,
-    string Tags)
+    string Tags,
+    int? Width = null,
+    int? Height = null)
 {
+    public string Resolution => Width is > 0 && Height is > 0 ? $"{Width} × {Height} px" : string.Empty;
     public string DisplayDate => InferredTakenDate?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? "Unknown";
     public string DisplayName => string.IsNullOrWhiteSpace(Title) ? OriginalFileName : Title.Trim();
     public string DisplayTitle => $"{DisplayDate}  {DisplayName}";

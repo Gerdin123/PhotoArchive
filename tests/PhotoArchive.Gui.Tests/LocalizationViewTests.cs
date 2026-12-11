@@ -64,8 +64,8 @@ public sealed class LocalizationViewTests
             Dispatcher.UIThread.RunJobs();
 
             Assert.Contains(All<TextBlock>(setup), block => block.Text == "Originalmapp");
-            Assert.Contains(All<Button>(setup), button => Equals(button.Content, "Starta"));
-            Assert.Contains(All<TextBlock>(home), block => block.Text == "Aktiva filter");
+            Assert.Contains(All<Button>(setup), button => Equals(button.Content, "Kontrollera arkiv"));
+            Assert.Contains(All<TextBlock>(home), block => block.Text == "Sök och filter");
             Assert.Contains(All<TextBlock>(home), block => block.Text == "Sida 1 av 1");
             Assert.Contains(All<Button>(edit), button => Equals(button.Content, "Spara titel"));
             Assert.Equal("Home", editModel.MetadataRows.Single(row => row.Label == "Title").Value);

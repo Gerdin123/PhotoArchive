@@ -50,6 +50,9 @@
                  FontSize="11"
                  Foreground="{StaticResource Brush.SecondaryText}"
                  TextWrapping="Wrap" />
+      <TextBlock x:Name="ResolutionTextBlock"
+                 FontSize="11"
+                 Foreground="{StaticResource Brush.SecondaryText}" />
       <TextBlock x:Name="TagsTextBlock"
                  FontSize="11"
                  Foreground="{StaticResource Brush.SecondaryText}"

@@ -8,6 +8,8 @@ Loading does not rewrite a corrupt file. It returns a valid primary, then a vali
 
 The application shares one default settings store across startup, setup, language preferences, and the settings menu. Updates preserve unrelated preferences. Tests can use isolated stores and loggers.
 
+Gallery appearance applies across archives. Earlier settings files default to 100% photo cards, a collapsed archive panel, and an expanded search and filters panel.
+
 The [installation/data contract](installation-and-data.md) keeps these settings and logs in the existing `PhotoArchive` data directory, separate from the `PhotoArchive.Desktop` program installation. Database migrations use their own verified snapshot and recovery records; settings recovery never substitutes for database recovery.
 
 If the normal log directory is unavailable, the file logger tries a temporary log directory. The notice shows the actual recovery log location. If both locations are unavailable, logging falls back to diagnostic tracing, and the recovery notice states that no persistent recovery log could be written. Settings recovery can still open the app with recovered preferences or defaults.

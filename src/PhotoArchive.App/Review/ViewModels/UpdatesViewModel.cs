@@ -41,11 +41,21 @@ public sealed class UpdatesViewModel : ObservableViewModel, IDisposable
         activity.Changed += ActivityChanged;
     }
 
+    public string? TargetVersion => downloaded;
     public string CurrentVersion => ApplicationVersion.Current;
     public string Status { get => status; private set => SetProperty(ref status, value); }
     public bool IsBusy { get => busy; private set { SetProperty(ref busy, value); Refresh(); } }
     public int DownloadProgress { get => progress; private set => SetProperty(ref progress, value); }
-    public bool IsConfirmationVisible { get => confirmation; private set => SetProperty(ref confirmation, value); }
+    public bool IsConfirmationVisible
+    {
+        get => confirmation;
+        private set
+        {
+            if (SetProperty(ref confirmation, value)) OnPropertyChanged(nameof(DialogHeight));
+        }
+    }
+
+    public double DialogHeight => IsConfirmationVisible ? 255 : 550;
     public bool HasActiveArchiveWork => activity.IsBusy;
     public bool CanCheck => !disposed && service.IsInstalled && !IsBusy && downloaded is null && !confirmation;
     public bool CanDownload => CanCheck && available is not null;
@@ -97,6 +107,7 @@ public sealed class UpdatesViewModel : ObservableViewModel, IDisposable
             }), request.Token);
             request.Token.ThrowIfCancellationRequested();
             downloaded = version;
+            OnPropertyChanged(nameof(TargetVersion));
             DownloadProgress = 100;
             Status = $"Update {version} is ready to install.";
         }

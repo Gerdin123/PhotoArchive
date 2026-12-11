@@ -43,6 +43,7 @@ public sealed class LanguageStore : INotifyPropertyChanged
             if (!match.Success) continue;
             var arguments = Enumerable.Range(0, template.ArgumentCount)
                 .Select(index => (object)match.Groups[$"p{index}"].Value).ToArray();
+            if (template.Source == "Remove filter {0}") arguments[0] = Translate(arguments[0].ToString());
             foreach (var index in template.TermIndices)
             {
                 var term = arguments[index].ToString()!;
@@ -66,11 +67,13 @@ public sealed class LanguageStore : INotifyPropertyChanged
     {
         public Template(string source, string translation)
         {
+            Source = source;
             Translation = translation;
             TermIndices = source switch
             {
                 "Status: {0}" or "Kind: {0}" or "Confidence: {0}" or "Date: {0}" or "Unknown date - {0}" or "{0}: {1}%" => [0],
                 "{0} ({1})" => [1],
+                "{0} will be replaced by {1} on all affected photos. The remaining tag keeps the {2} type." => [2],
                 "{0} - {1} confidence - {2}" => [1, 2],
                 "{0} | {1}" => [0, 1],
                 "{0} visible on this page - {1} matching files - sorted by {2}" => [2],
@@ -91,6 +94,7 @@ public sealed class LanguageStore : INotifyPropertyChanged
             Specificity = source.Length - tokens.Sum(token => token.Length);
         }
 
+        public string Source { get; }
         public string Translation { get; }
         public Regex Pattern { get; }
         public int ArgumentCount { get; }

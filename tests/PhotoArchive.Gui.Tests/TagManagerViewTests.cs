@@ -53,9 +53,11 @@ public sealed class TagManagerViewTests
             Assert.Equal(TagType.Event, model.ConfirmationDestinationType);
             Click(Button(manager, "Cancel tag change"), window);
             Assert.False(model.IsConfirmationVisible);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(Button(manager, "Merge tags...").IsFocused);
             Assert.Equal(2, model.Tags.Count);
             Click(Button(manager, "Merge tags..."), window);
-            Click(Button(manager, "Confirm tag change"), window);
+            Click(Button(manager, "Merge tags"), window);
             await WaitForAsync(() => model.Feedback == "Tags merged across the archive.");
             Assert.Equal("Gathering", Assert.Single(edit.CurrentTags).Name);
             Assert.Equal(TagType.Event, Assert.Single(edit.CurrentTags).Tag.Type);

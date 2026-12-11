@@ -1,5 +1,7 @@
 using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
+using Avalonia.Input;
 using Avalonia.LogicalTree;
 using Avalonia.Threading;
 using Microsoft.EntityFrameworkCore;
@@ -35,13 +37,20 @@ public sealed class UpdatesWindowTests
             model.RequestInstall();
             Dispatcher.UIThread.RunJobs();
             Assert.True(model.IsConfirmationVisible);
+            Assert.False(window.GetLogicalDescendants().OfType<ProgressBar>().Single().IsEffectivelyVisible);
+            Assert.Contains(window.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text == model.TargetVersion && text.IsEffectivelyVisible);
             Assert.Contains(window.GetLogicalDescendants().OfType<Button>(), button => Equals(button.Content, "Restart and install"));
             language.SetLanguage("sv");
             Dispatcher.UIThread.RunJobs();
             Assert.Equal("Uppdateringar för PhotoArchive", window.Title);
             Assert.Contains(window.GetLogicalDescendants().OfType<Button>(), button => Equals(button.Content, "Starta om och installera"));
-            model.CancelInstallCommand.Execute(null);
+            var defer = window.GetLogicalDescendants().OfType<Button>().Single(button => Equals(button.Content, "Inte nu"));
+            Assert.True(defer.Focus());
+            window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
+            window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
             Assert.False(model.IsConfirmationVisible);
+            Dispatcher.UIThread.RunJobs();
+            Assert.True(window.FindControl<Button>("InstallUpdateButton")!.IsFocused);
             Assert.True(activity.TryBeginWork(out var work));
             using (work)
             {
@@ -59,7 +68,14 @@ public sealed class UpdatesWindowTests
             await using var context = PhotoArchiveDbContextFactory.Create(fixture.DatabasePath);
             Assert.NotEqual(editor.TitleText, (await context.PhotoMetadata.SingleAsync(row => row.ArchiveFileId == fixture.PhotoId)).Title);
         }
-        finally { window.Close(); owner.Close(); language.SetLanguage(previous); }
+        finally
+        {
+            window.Close();
+            if (page.FindControl<ContentControl>("PreviewContent")?.Content is PhotoInspectionControl image)
+                await image.CloseAsync();
+            owner.Close();
+            language.SetLanguage(previous);
+        }
     }
 
     internal sealed class ReadyService : IApplicationUpdateService

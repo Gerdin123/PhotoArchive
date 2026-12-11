@@ -43,7 +43,7 @@ public sealed class FileLifecycleViewTests
         {
             window.Show();
             var player = Assert.IsType<VideoPlayerControl>(page.FindControl<ContentControl>("PreviewContent")!.Content);
-            Click(player.FindControl<Button>("VideoSurfaceButton")!, window);
+            Click(player.FindControl<Button>("PlaybackButton")!, window);
             await WaitForAsync(() => player.ViewModel.State == VideoPlaybackState.Playing);
             Click(FindButton(page, "Delete"), window);
             await WaitForAsync(() => fixture.Hidden);

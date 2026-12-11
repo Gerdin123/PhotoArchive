@@ -5,9 +5,9 @@
         x:CompileBindings="False"
         Title="{loc:Loc Text='PhotoArchive updates'}"
         Icon="/Assets/photoarchive.ico"
-        Width="520" Height="550" CanResize="False" WindowStartupLocation="CenterOwner">
+        Width="520" Height="{Binding DialogHeight, FallbackValue=550}" CanResize="False" WindowStartupLocation="CenterOwner">
   <Grid RowDefinitions="*,Auto" Margin="28" RowSpacing="16">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
+    <ScrollViewer IsVisible="{Binding !IsConfirmationVisible}" VerticalScrollBarVisibility="Auto">
     <StackPanel Spacing="16">
       <Grid ColumnDefinitions="44,*" ColumnSpacing="12">
         <Image Source="/Assets/photoarchive.png" Width="44" Height="44" />
@@ -28,18 +28,20 @@
       </WrapPanel>
       <TextBlock Text="{loc:Loc Text='Finish or stop archive tasks before installing this update.'}"
                  IsVisible="{Binding HasActiveArchiveWork}" TextWrapping="Wrap" Classes="secondary" />
-      <Button Content="{loc:Loc Text='Install and restart...'}" Command="{Binding RequestInstallCommand}" Classes="primary" />
-      <Border Classes="card" IsVisible="{Binding IsConfirmationVisible}">
+      <Button x:Name="InstallUpdateButton" Content="{loc:Loc Text='Install and restart...'}" Command="{Binding RequestInstallCommand}" Classes="primary" />
+    </StackPanel>
+    </ScrollViewer>
+      <Border Grid.Row="0" VerticalAlignment="Top" Classes="card" IsVisible="{Binding IsConfirmationVisible}">
         <StackPanel Spacing="12">
+          <TextBlock Text="{loc:Loc Text='Version to install'}" FontWeight="SemiBold" />
+          <TextBlock Text="{Binding TargetVersion}" />
           <TextBlock Text="{loc:Loc Text='Save any open edits before restarting. Install the downloaded update now?'}" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" Spacing="8">
             <Button Content="{loc:Loc Text='Restart and install'}" Command="{Binding ConfirmInstallCommand}" Classes="primary" />
-            <Button Content="{loc:Loc Text='Not now'}" Command="{Binding CancelInstallCommand}" />
+            <Button Content="{loc:Loc Text='Not now'}" Command="{Binding CancelInstallCommand}" Click="RestoreInstallFocus" />
           </StackPanel>
         </StackPanel>
       </Border>
-    </StackPanel>
-    </ScrollViewer>
-    <Button Grid.Row="1" Content="{loc:Loc Text='Close'}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" IsCancel="True" />
+    <Button Grid.Row="1" IsVisible="{Binding !IsConfirmationVisible}" Content="{loc:Loc Text='Close'}" Command="{Binding CloseCommand}" HorizontalAlignment="Right" IsCancel="True" />
   </Grid>
 </Window>

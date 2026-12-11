@@ -87,7 +87,7 @@ public sealed class ScreenshotRegressionTests
     [InlineData("setup-thumbnails", 1280, 820)]
     [InlineData("setup-summary", 1280, 820)]
     [InlineData("home-wide", 1280, 940)]
-    [InlineData("home-narrow", 720, 1100)]
+    [InlineData("home-narrow", 720, 820)]
     [InlineData("home-date-range", 1280, 1000)]
     [InlineData("home-date-error", 1280, 1000)]
     [InlineData("edit-wide", 1280, 820)]
@@ -294,7 +294,11 @@ public sealed class ScreenshotRegressionTests
                 }
                 if (scenario == "edit-deleted") await archive.Repository.SoftDeleteAsync(archive.PhotoId);
                 var (page, editModel) = await archive.OpenAsync(includeDeleted: scenario == "edit-deleted");
-                if (scenario == "edit-confirmation") editModel.RequestEmbeddedWriteCommand.Execute(null);
+                if (scenario == "edit-confirmation")
+                {
+                    editModel.RequestEmbeddedWriteCommand.Execute(null);
+                    page.FindControl<SelectableTextBlock>("EmbeddedWriteTargetPath")!.Text = @"X:\PhotoArchive\Cleaned\Photos\2020-2029\20200102 - 1.jpg";
+                }
                 if (scenario.StartsWith("edit-tags", StringComparison.Ordinal))
                 {
                     await editModel.OpenTagManagerAsync();
@@ -315,7 +319,8 @@ public sealed class ScreenshotRegressionTests
                 (await context.PhotoMetadata.SingleAsync(metadata => metadata.ArchiveFileId == neighbor.Id)).DateConfidence = DateConfidence.Low;
                 await context.SaveChangesAsync();
             }
-            var home = new HomePage(archive.Repository, _ => { }, _ => { }, _ => Task.CompletedTask);
+            var appearance = new ApplicationSettingsViewModel(new DirectorySetupSettingsStore(Path.Combine(Root, "settings.json")));
+            var home = new HomePage(archive.Repository, _ => { }, _ => { }, _ => Task.CompletedTask, appearance);
             await home.InitializeAsync();
             var model = Assert.IsType<HomePageViewModel>(home.DataContext);
             model.SearchText = "jpg";
@@ -330,6 +335,7 @@ public sealed class ScreenshotRegressionTests
                 await model.ApplyFiltersAsync();
                 if (scenario == "home-date-error") { model.FromDateText = "2020-02-30"; await model.ApplyFiltersAsync(); }
             }
+            home.FindControl<TextBlock>("ArchiveNameTextBlock")!.Text = "Cleaned";
             home.FindControl<TextBlock>("ArchiveRootTextBlock")!.Text = @"X:\PhotoArchive\Cleaned";
             home.FindControl<TextBlock>("DatabasePathTextBlock")!.Text = @"Database: X:\PhotoArchive\Cleaned\photoarchive.db";
             return home;

@@ -144,6 +144,24 @@ public sealed class PhotoReviewRepository
             _ => files
         };
 
+        if (filter.ThumbnailJpegsOnly)
+        {
+            const string pattern = "%" + PreprocessingFileFilter.ThumbnailJpegSuffix;
+            files = files.Where(file => EF.Functions.Like(file.OriginalFileName, pattern));
+        }
+
+        if (filter.NeedsReviewOnly)
+            files = files.Where(file => file.Status == ArchiveFileStatus.NeedsReview);
+        if (filter.UnfinishedOnly)
+            files = files.Where(file => file.Status == ArchiveFileStatus.Scanned || file.Status == ArchiveFileStatus.Planned);
+        if (filter.MissingMetadataOnly || filter.UncertainDateOnly)
+        {
+            var metadata = dbContext.PhotoMetadata.AsQueryable();
+            if (!filter.MissingMetadataOnly)
+                metadata = metadata.Where(item => item.DateConfidence == DateConfidence.High || item.DateConfidence == DateConfidence.Medium);
+            files = files.Where(file => !metadata.Any(item => item.ArchiveFileId == file.Id));
+        }
+
         if (filter.UncertainOrUnprocessedOnly)
         {
             var allMetadata = dbContext.PhotoMetadata.Select(metadata => metadata.ArchiveFileId);
@@ -728,7 +746,9 @@ public sealed class PhotoReviewRepository
             InferredTakenDate: metadata?.InferredTakenDate,
             DateConfidence: metadata?.DateConfidence ?? DateConfidence.Unknown,
             Title: metadata?.Title,
-            Tags: tags);
+            Tags: tags,
+            Width: metadata?.Width,
+            Height: metadata?.Height);
     }
 
     private static async Task<ReviewPhotoPageSummary> GetPageSummaryAsync(

@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Diagnostics;
 using Microsoft.Data.Sqlite;
 using PhotoArchive.App.Diagnostics;
 using PhotoArchive.Core.Domain;
@@ -126,12 +127,18 @@ public sealed class DirectorySetupService
             await preprocessorRunner.RunAsync(previewRequest);
             var manifest = await new PreprocessingManifestReader().ReadAsync(previewRequest.ManifestPath, cancellationToken);
             var preview = new PreprocessingPreview(previewRequest.ManifestPath, manifest, forceClean);
+            var waitStarted = Stopwatch.GetTimestamp();
             if (!await approvePlan(preview, cancellationToken))
             {
                 throw new OperationCanceledException("Preprocessing plan was declined.", cancellationToken);
             }
 
-            preprocessorRequest = preprocessorRequest with { ApprovedManifestPath = previewRequest.ManifestPath };
+            progressStartedAtUtc += Stopwatch.GetElapsedTime(waitStarted);
+            preprocessorRequest = preprocessorRequest with
+            {
+                ApprovedManifestPath = previewRequest.ManifestPath,
+                ProgressStartedAtUtc = progressStartedAtUtc
+            };
         }
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -193,7 +200,7 @@ public sealed class DirectorySetupService
             cancellationToken);
     }
 
-    private static async Task<int> GetExistingFileCountAsync(string databasePath, CancellationToken cancellationToken)
+    internal static async Task<int> GetExistingFileCountAsync(string databasePath, CancellationToken cancellationToken)
     {
         if (!File.Exists(databasePath))
         {

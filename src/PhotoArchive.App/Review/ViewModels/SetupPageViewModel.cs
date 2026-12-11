@@ -45,6 +45,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private string currentDetail = "Waiting to start...";
     private string currentPercentText = "0%";
     private double currentPercentage;
+    private double approvedProgressFloor;
     private string totalFilesText = UnknownMetric;
     private string totalBytesText = UnknownMetric;
     private string elapsedText = "00:00";
@@ -68,7 +69,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
         this.serviceFactory = serviceFactory;
         this.openedAsync = openedAsync ?? (_ => Task.CompletedTask);
         this.setStatus = setStatus ?? (_ => { });
-        StartCommand = new AsyncRelayCommand(_ => OpenOrPreprocessWithUiStateAsync());
+        StartCommand = new AsyncRelayCommand(_ => CheckOrStartAsync());
         ApprovePlanCommand = new RelayCommand(_ => ResolvePlanApproval(approved: true));
         DeclinePlanCommand = new RelayCommand(_ => ResolvePlanApproval(approved: false));
         CancelPreprocessingCommand = new RelayCommand(_ => CancelPreprocessing());
@@ -127,6 +128,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
             if (SetProperty(ref databasePath, value))
             {
                 OnPropertyChanged(nameof(SummaryDatabasePathValue));
+                OnPathValidationChanged();
             }
         }
     }
@@ -134,7 +136,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public bool ForceClean
     {
         get => forceClean;
-        set => SetProperty(ref forceClean, value);
+        set { if (SetProperty(ref forceClean, value)) OnPathValidationChanged(); }
     }
 
     public PreprocessorEngine PreprocessorEngine
@@ -168,6 +170,58 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     public DirectorySetupResult? CompletedResult { get; private set; }
     public ObservableCollection<SetupProgressItem> ProgressItems { get; }
+    private string? checkedDatabase;
+    private long pathRevision;
+    private bool archiveExists;
+    private string checkError = string.Empty;
+
+    public string StartAction => checkedDatabase is null ? "Check archive"
+        : archiveExists && !ForceClean ? "Open archive" : "Preview copy";
+    public string CheckError { get => checkError; private set => SetProperty(ref checkError, value); }
+    public string RebuildFolders => string.Join(Environment.NewLine, ForceCleanBackup.ManagedDirectories.Select(name => Path.Combine(OutputRoot ?? string.Empty, name)));
+
+    private async Task CheckOrStartAsync()
+    {
+        if (checkedDatabase is not null)
+        {
+            await OpenOrPreprocessWithUiStateAsync();
+            return;
+        }
+        CheckError = string.Empty;
+        if (HasOutputPathError) return;
+        if (string.IsNullOrWhiteSpace(DatabasePath))
+        {
+            CheckError = "Choose a database path.";
+            return;
+        }
+        var database = DatabasePath;
+        var revision = pathRevision;
+        try
+        {
+            var path = Path.GetFullPath(database);
+            var exists = await Task.Run(async () => await DirectorySetupService.GetExistingFileCountAsync(path, CancellationToken.None) > 0);
+            if (revision != pathRevision) return;
+            archiveExists = exists;
+            checkedDatabase = database;
+            OnPropertyChanged(nameof(StartAction));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or Microsoft.Data.Sqlite.SqliteException)
+        {
+            if (revision == pathRevision) CheckError = "The database could not be read. Check the path and permissions or choose another database.";
+        }
+    }
+
+    public IReadOnlyList<PlanCopyRow> PlanCopyRows { get; private set; } = [];
+
+    public sealed record PlanCopyRow(string SourcePath, string PlannedDestination)
+    {
+        public string PlannedName => Path.GetFileName(PlannedDestination);
+        public bool HasChangedName => !string.Equals(Path.GetFileName(SourcePath), PlannedName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public string? PlanOutputRoot => planPreview?.Manifest.OutputRoot;
+    public string PlanCopyCount => $"{PlanFiles?.Count(file => !string.IsNullOrWhiteSpace(file.PlannedDestination)) ?? 0} planned copies";
+
     public ICommand StartCommand { get; }
     public ICommand ApprovePlanCommand { get; }
     public ICommand DeclinePlanCommand { get; }
@@ -186,7 +240,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public string LogDirectoryText => $"Logs: {AppLog.Current.LogDirectory}";
     public IReadOnlyList<string> PreprocessorOptions { get; } =
     [
-        "C# in-process",
+        "C# in-process (parallel)",
         "C# CLI",
         "Rust CLI"
     ];
@@ -472,7 +526,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
             var progress = new Progress<DirectorySetupProgress>(update =>
             {
-                if (ReferenceEquals(activeRun, run) && !run.IsCancellationRequested)
+                if (ReferenceEquals(activeRun, run) && !run.IsCancellationRequested && pendingPlanApproval is null)
                 {
                     ReportProgress(update);
                 }
@@ -532,6 +586,8 @@ public sealed class SetupPageViewModel : ObservableViewModel
         }
 
         pendingPlanApproval = null;
+        if (approved)
+            approvedProgressFloor = CurrentPercentage;
         SetPlanPreview(null);
         IsProgressVisible = approved;
         pending.TrySetResult(approved);
@@ -540,9 +596,13 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private void SetPlanPreview(PreprocessingPreview? preview)
     {
         planPreview = preview;
+        PlanCopyRows = preview?.Manifest.Files.Select(file => new PlanCopyRow(file.SourcePath, file.PlannedDestination)).ToArray() ?? [];
+        OnPropertyChanged(nameof(PlanCopyRows));
         OnPropertyChanged(nameof(IsPlanApprovalVisible));
         OnPropertyChanged(nameof(PlanManifestPath));
         OnPropertyChanged(nameof(PlanFiles));
+        OnPropertyChanged(nameof(PlanOutputRoot));
+        OnPropertyChanged(nameof(PlanCopyCount));
         OnPropertyChanged(nameof(PlanReviewText));
     }
 
@@ -556,6 +616,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     private void ShowProgressStage()
     {
+        approvedProgressFloor = 0;
         CurrentProgressText = "Waiting to start...";
         CurrentPhase = "Waiting";
         CurrentDetail = "Waiting to start...";
@@ -617,7 +678,8 @@ public sealed class SetupPageViewModel : ObservableViewModel
     {
         var totalText = progress.TotalFiles?.ToString() ?? "?";
         var totalFiles = progress.TotalFiles ?? progress.FilesFound;
-        var overallPercentage = CalculateOverallPercentage(progress);
+        // Rechecking the approved sources reports scan and analysis again.
+        var overallPercentage = Math.Max(approvedProgressFloor, CalculateOverallPercentage(progress));
         var overallEta = EstimateOverallRemaining(progress.Elapsed, overallPercentage);
         CurrentPhase = progress.Phase;
         CurrentDetail = progress.Message;
@@ -692,6 +754,11 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     private void OnPathValidationChanged()
     {
+        pathRevision++;
+        checkedDatabase = null;
+        CheckError = string.Empty;
+        OnPropertyChanged(nameof(StartAction));
+        OnPropertyChanged(nameof(RebuildFolders));
         OnPropertyChanged(nameof(HasOutputPathError));
         OnPropertyChanged(nameof(OutputPathErrorDetail));
     }

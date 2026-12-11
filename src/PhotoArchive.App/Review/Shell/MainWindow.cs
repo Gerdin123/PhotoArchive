@@ -98,7 +98,8 @@ public sealed partial class MainWindow : Window, INotifyPropertyChanged
                 repository,
                 SetStatus,
                 photo => selectedPhoto = photo,
-                ShowEditViewAsync);
+                ShowEditViewAsync,
+                Settings);
             ViewHost.Content = homePage;
             await homePage.InitializeAsync();
             return;

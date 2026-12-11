@@ -38,7 +38,8 @@ public sealed class HomePerformanceTests
         try
         {
             await SeedAsync(database, thumbnail);
-            var home = new HomePage(new PhotoReviewRepository(database), _ => { }, _ => { }, _ => Task.CompletedTask);
+            var appearance = new ApplicationSettingsViewModel(new DirectorySetupSettingsStore(Path.Combine(root, "settings.json")));
+            var home = new HomePage(new PhotoReviewRepository(database), _ => { }, _ => { }, _ => Task.CompletedTask, appearance);
             var model = Assert.IsType<HomePageViewModel>(home.DataContext);
             window = new Window { Width = 1280, Height = 1000, Content = home };
             window.Show();

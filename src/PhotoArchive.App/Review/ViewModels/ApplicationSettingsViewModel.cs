@@ -1,4 +1,5 @@
 using System.Windows.Input;
+using Avalonia.Media;
 using PhotoArchive.App.Diagnostics;
 
 namespace PhotoArchive.App.Review;
@@ -8,12 +9,21 @@ public sealed class ApplicationSettingsViewModel : ObservableViewModel
     private readonly DirectorySetupSettingsStore store;
     private decimal? externalTimeoutMinutes;
     private string feedback = string.Empty;
+    private string appearanceFeedback = string.Empty;
+    private double photoCardSizePercent;
+    private DirectorySetupSettings appearance;
 
     public ApplicationSettingsViewModel(DirectorySetupSettingsStore store)
     {
         this.store = store;
-        externalTimeoutMinutes = store.Load().ExternalPreprocessorTimeoutMinutes;
+        appearance = store.Load();
+        externalTimeoutMinutes = appearance.ExternalPreprocessorTimeoutMinutes;
+        photoCardSizePercent = appearance.PhotoCardSizePercent;
+        PhotoCardTransform = new ScaleTransform(photoCardSizePercent / 100, photoCardSizePercent / 100);
         SaveExternalTimeoutCommand = new RelayCommand(_ => SaveExternalTimeout());
+        SaveAppearanceCommand = new RelayCommand(_ => SaveAppearance(
+            settings => settings with { PhotoCardSizePercent = (int)PhotoCardSizePercent },
+            nameof(PhotoCardTransform)));
         DismissRecoveryNoticeCommand = new RelayCommand(_ => store.DismissRecoveryNotice());
         SubscribeToRecovery(store, this);
     }
@@ -37,6 +47,64 @@ public sealed class ApplicationSettingsViewModel : ObservableViewModel
     }
 
     public ICommand SaveExternalTimeoutCommand { get; }
+    public ICommand SaveAppearanceCommand { get; }
+    public bool IsArchivePanelExpanded
+    {
+        get => appearance.IsArchivePanelExpanded;
+        set
+        {
+            if (value != IsArchivePanelExpanded)
+                SaveAppearance(settings => settings with { IsArchivePanelExpanded = value }, nameof(IsArchivePanelExpanded));
+        }
+    }
+
+    public bool IsFilterPanelExpanded
+    {
+        get => appearance.IsFilterPanelExpanded;
+        set
+        {
+            if (value != IsFilterPanelExpanded)
+                SaveAppearance(settings => settings with { IsFilterPanelExpanded = value }, nameof(IsFilterPanelExpanded));
+        }
+    }
+
+    public double PhotoCardSizePercent
+    {
+        get => photoCardSizePercent;
+        set => SetProperty(ref photoCardSizePercent, Math.Clamp(Math.Round(value / 25) * 25, 100, 200));
+    }
+
+    public ScaleTransform PhotoCardTransform { get; private set; }
+    public bool HasAppearanceFeedback => AppearanceFeedback.Length > 0;
+    public string AppearanceFeedback
+    {
+        get => appearanceFeedback;
+        private set
+        {
+            if (SetProperty(ref appearanceFeedback, value))
+                OnPropertyChanged(nameof(HasAppearanceFeedback));
+        }
+    }
+
+    private void SaveAppearance(Func<DirectorySetupSettings, DirectorySetupSettings> update, string property)
+    {
+        try
+        {
+            appearance = store.Update(update);
+            if (property == nameof(PhotoCardTransform))
+            {
+                var scale = appearance.PhotoCardSizePercent / 100d;
+                PhotoCardTransform = new ScaleTransform(scale, scale);
+            }
+            AppearanceFeedback = string.Empty;
+        }
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        {
+            AppLog.Current.Error(nameof(ApplicationSettingsViewModel), "Could not save appearance settings.", error);
+            AppearanceFeedback = "Appearance settings could not be saved. See the application log.";
+        }
+        OnPropertyChanged(property);
+    }
     public ICommand DismissRecoveryNoticeCommand { get; }
     public bool HasRecoveryNotice => store.HasRecoveryNotice;
     public string RecoveryNotice => store.RecoveryNotice;

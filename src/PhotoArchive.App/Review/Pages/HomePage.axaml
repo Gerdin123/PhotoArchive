@@ -4,294 +4,269 @@
              xmlns:review="clr-namespace:PhotoArchive.App.Review"
              x:Class="PhotoArchive.App.Review.HomePage"
              x:CompileBindings="False">
-  <Grid RowDefinitions="Auto,Auto,*,Auto"
+  <Grid RowDefinitions="*,Auto"
         RowSpacing="12"
         Margin="{StaticResource Space.Page}">
-    <Border Grid.Row="0"
-            Classes="card">
-      <WrapPanel Orientation="Horizontal">
-        <StackPanel Spacing="8" Width="420" Margin="0,0,16,8">
-          <StackPanel>
-            <TextBlock Text="{loc:Loc Text='Current archive'}"
-                       Classes="eyebrow" />
-            <TextBlock x:Name="ArchiveRootTextBlock" Text="{Binding ArchiveRootText}"
-                       FontSize="22"
-                       FontWeight="SemiBold"
-                       TextWrapping="Wrap" />
-          </StackPanel>
-          <TextBlock x:Name="DatabasePathTextBlock" Text="{loc:Loc Value={Binding DatabasePathText, StringFormat='Database: {0}'}}"
-                     Classes="secondary"
-                     TextWrapping="Wrap" />
-        </StackPanel>
-
-        <UniformGrid Width="624"
-                     Columns="6"
-                     Rows="1">
-          <Border Classes="metric compact"
-                  Margin="0,0,8,0">
-            <StackPanel>
-              <TextBlock Text="{Binding VisibleCountText}"
-                         Classes="metricValue compact" />
-              <TextBlock Text="{loc:Loc Text='Visible'}"
-                         Classes="secondary" />
+    <ScrollViewer x:Name="HomeScroll" HorizontalScrollBarVisibility="Disabled">
+      <Grid RowDefinitions="Auto,Auto,*" RowSpacing="12" MinHeight="{Binding #HomeScroll.Viewport.Height}">
+        <Border Grid.Row="0"
+                Classes="card">
+          <Expander IsExpanded="{Binding Appearance.IsArchivePanelExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch">
+            <Expander.Header>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="{loc:Loc Text='Current archive'}" FontWeight="SemiBold" />
+                <TextBlock x:Name="ArchiveNameTextBlock" Text="{Binding ArchiveName}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </Expander.Header>
+            <WrapPanel Orientation="Horizontal">
+            <StackPanel Spacing="8" Width="420" Margin="0,0,16,8">
+              <StackPanel>
+                <TextBlock x:Name="ArchiveRootTextBlock" Text="{Binding ArchiveRootText}"
+                           FontSize="22"
+                           FontWeight="SemiBold"
+                           TextWrapping="Wrap" />
+              </StackPanel>
+              <TextBlock x:Name="DatabasePathTextBlock" Text="{loc:Loc Value={Binding DatabasePathText, StringFormat='Database: {0}'}}"
+                         Classes="secondary"
+                         TextWrapping="Wrap" />
             </StackPanel>
-          </Border>
-          <Border Classes="metric compact"
-                  Margin="0,0,8,0">
-            <StackPanel>
-              <TextBlock Text="{Binding ImageCountText}"
-                         Classes="metricValue compact" />
-              <TextBlock Text="{loc:Loc Text='Images'}"
-                         Classes="secondary" />
-            </StackPanel>
-          </Border>
-          <Border Classes="metric compact"
-                  Margin="0,0,8,0">
-            <StackPanel>
-              <TextBlock Text="{Binding VideoCountText}"
-                         Classes="metricValue compact" />
-              <TextBlock Text="{loc:Loc Text='Videos'}"
-                         Classes="secondary" />
-            </StackPanel>
-          </Border>
-          <Border Classes="metric compact"
-                  Margin="0,0,8,0">
-            <StackPanel>
-              <TextBlock Text="{Binding DuplicateCountText}"
-                         Classes="metricValue compact" />
-              <TextBlock Text="{loc:Loc Text='Duplicates'}"
-                         Classes="secondary" />
-            </StackPanel>
-          </Border>
-          <Border Classes="metric compact"
-                  Margin="0,0,8,0">
-            <StackPanel>
-              <TextBlock Text="{Binding UnsupportedCountText}"
-                         Classes="metricValue compact" />
-              <TextBlock Text="{loc:Loc Text='Unsupported'}"
-                         Classes="secondary" />
-            </StackPanel>
-          </Border>
-          <Border Classes="metric compact">
-            <StackPanel>
-              <TextBlock Text="{Binding DeletedCountText}"
-                         Classes="metricValue compact" />
-              <TextBlock Text="{loc:Loc Text='Deleted'}"
-                         Classes="secondary" />
-            </StackPanel>
-          </Border>
-        </UniformGrid>
-      </WrapPanel>
-    </Border>
 
-    <Border Grid.Row="1"
-            Classes="card">
-      <StackPanel Spacing="10">
-        <WrapPanel Orientation="Horizontal">
-          <StackPanel MinWidth="260"
-                      Width="320"
-                      Spacing="4"
-                      Margin="0,0,8,8">
-            <TextBlock Text="{loc:Loc Text='Search'}"
-                       Classes="filterLabel" />
-            <TextBox x:Name="SearchTextBox"
-                     PlaceholderText="{loc:Loc Text='Filename, tag, camera, path'}"
-                     Text="{Binding SearchText, Mode=TwoWay}" />
-          </StackPanel>
+            <UniformGrid Width="624"
+                         Columns="6"
+                         Rows="1">
+              <Border Classes="metric compact"
+                      Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="{Binding VisibleCountText}"
+                             Classes="metricValue compact" />
+                  <TextBlock Text="{loc:Loc Text='Visible'}"
+                             Classes="secondary" />
+                </StackPanel>
+              </Border>
+              <Border Classes="metric compact"
+                      Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="{Binding ImageCountText}"
+                             Classes="metricValue compact" />
+                  <TextBlock Text="{loc:Loc Text='Images'}"
+                             Classes="secondary" />
+                </StackPanel>
+              </Border>
+              <Border Classes="metric compact"
+                      Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="{Binding VideoCountText}"
+                             Classes="metricValue compact" />
+                  <TextBlock Text="{loc:Loc Text='Videos'}"
+                             Classes="secondary" />
+                </StackPanel>
+              </Border>
+              <Border Classes="metric compact"
+                      Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="{Binding DuplicateCountText}"
+                             Classes="metricValue compact" />
+                  <TextBlock Text="{loc:Loc Text='Duplicates'}"
+                             Classes="secondary" />
+                </StackPanel>
+              </Border>
+              <Border Classes="metric compact"
+                      Margin="0,0,8,0">
+                <StackPanel>
+                  <TextBlock Text="{Binding UnsupportedCountText}"
+                             Classes="metricValue compact" />
+                  <TextBlock Text="{loc:Loc Text='Unsupported'}"
+                             Classes="secondary" />
+                </StackPanel>
+              </Border>
+              <Border Classes="metric compact">
+                <StackPanel>
+                  <TextBlock Text="{Binding DeletedCountText}"
+                             Classes="metricValue compact" />
+                  <TextBlock Text="{loc:Loc Text='Deleted'}"
+                             Classes="secondary" />
+                </StackPanel>
+              </Border>
+            </UniformGrid>
+            </WrapPanel>
+          </Expander>
+        </Border>
 
-          <StackPanel Width="126"
-                      Spacing="4"
-                      Margin="0,0,8,8">
-            <TextBlock Text="{loc:Loc Text='Year'}"
-                       Classes="filterLabel" />
-            <review:SuggestionTextBox x:Name="YearTextBox"
-                                      PlaceholderText="{loc:Loc Text='Year'}"
-                                      Text="{Binding Year, Mode=TwoWay}" />
-          </StackPanel>
-
-          <StackPanel Width="140"
-                      Spacing="4"
-                      Margin="0,0,8,8">
-            <TextBlock Text="{loc:Loc Text='Decade'}"
-                       Classes="filterLabel" />
-            <review:SuggestionTextBox x:Name="DecadeTextBox"
-                                      PlaceholderText="{loc:Loc Text='Decade'}"
-                                      Text="{Binding Decade, Mode=TwoWay}" />
-          </StackPanel>
-
-          <StackPanel Width="230"
-                      Spacing="4"
-                      Margin="0,0,8,8">
-            <TextBlock Text="{loc:Loc Text='Tags'}"
-                       Classes="filterLabel" />
-            <ComboBox x:Name="TagFilterComboBox"
-                      PlaceholderText="{loc:Loc Text='Add tag filter'}"
-                      ItemsSource="{Binding AvailableTagOptions}"
-                      SelectedItem="{Binding SelectedTagCandidate, Mode=TwoWay}">
-              <ComboBox.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock Text="{loc:Loc Value={Binding DisplayName}}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
-
-          <StackPanel Width="170"
-                      Spacing="4"
-                      Margin="0,0,8,8">
-            <TextBlock Text="{loc:Loc Text='Media'}"
-                       Classes="filterLabel" />
-            <ComboBox x:Name="MediaTypeComboBox"
-                      ItemsSource="{Binding MediaTypeOptions}"
-                      SelectedItem="{Binding SelectedMediaTypeOption, Mode=TwoWay}" >
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
-
-          <StackPanel Width="150"
-                      Spacing="4"
-                      Margin="0,0,8,8">
-            <TextBlock Text="{loc:Loc Text='Sort'}"
-                       Classes="filterLabel" />
-            <ComboBox x:Name="SortComboBox"
-                      ItemsSource="{Binding SortOptions}"
-                      SelectedItem="{Binding SelectedSortModeOption, Mode=TwoWay}">
-              <ComboBox.ItemTemplate>
-                <DataTemplate>
-                  <TextBlock Text="{loc:Loc Value={Binding Label}}" />
-                </DataTemplate>
-              </ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
-
-          <Button Content="{loc:Loc Text='Apply'}"
-                  Classes="primary"
-                  Command="{Binding ApplyFiltersCommand}"
-                  VerticalAlignment="Bottom"
-                  Margin="0,0,8,8" />
-        </WrapPanel>
-
-        <WrapPanel Orientation="Horizontal">
-          <StackPanel Width="150" Spacing="4" Margin="0,0,8,4">
-            <TextBlock Text="{loc:Loc Text='From date'}" Classes="filterLabel" />
-            <TextBox x:Name="FromDateTextBox" Text="{Binding FromDateText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='yyyy-MM-dd'}" />
-          </StackPanel>
-          <StackPanel Width="150" Spacing="4" Margin="0,0,8,4">
-            <TextBlock Text="{loc:Loc Text='Through date'}" Classes="filterLabel" />
-            <TextBox x:Name="ThroughDateTextBox" Text="{Binding ThroughDateText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='yyyy-MM-dd'}" />
-          </StackPanel>
-          <TextBlock Text="{loc:Loc Text='Dates use this computer’s timezone. The end date is inclusive.'}" Classes="secondary" Width="310" TextWrapping="Wrap" VerticalAlignment="Center" />
-        </WrapPanel>
-        <TextBlock Text="{loc:Loc Value={Binding DateRangeError}}" IsVisible="{Binding HasDateRangeError}" Classes="error" TextWrapping="Wrap" />
-        <Button Content="{loc:Loc Value={Binding AdvancedFiltersButtonText}}"
-                Command="{Binding ToggleAdvancedFiltersCommand}"
-                HorizontalAlignment="Left" />
-
-        <WrapPanel Orientation="Horizontal"
-                   IsVisible="{Binding AreAdvancedFiltersVisible}">
-          <StackPanel Width="170"
-                      Spacing="4"
-                      Margin="0,0,8,8">
-            <TextBlock Text="{loc:Loc Text='Status'}"
-                       Classes="filterLabel" />
-            <ComboBox x:Name="StatusComboBox"
-                      ItemsSource="{Binding StatusOptions}"
-                      SelectedItem="{Binding SelectedStatusOption, Mode=TwoWay}" >
-              <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
-            </ComboBox>
-          </StackPanel>
-          <CheckBox IsChecked="{Binding UncertainOrUnprocessedOnly, Mode=TwoWay}"
-                    Content="{loc:Loc Text='Needs review'}"
-                    Margin="0,22,8,8" />
-          <CheckBox x:Name="NoTagsCheckBox"
-                    IsChecked="{Binding NoTagsOnly, Mode=TwoWay}"
-                    Content="{loc:Loc Text='No tags'}"
-                    Margin="0,22,8,8" />
-          <CheckBox IsChecked="{Binding DuplicatesOnly, Mode=TwoWay}"
-                    Content="{loc:Loc Text='Duplicate only'}"
-                    Margin="0,22,8,8" />
-          <CheckBox IsChecked="{Binding IncludeDuplicates, Mode=TwoWay}"
-                    Content="{loc:Loc Text='Include duplicates'}"
-                    Margin="0,22,8,8" />
-          <CheckBox IsChecked="{Binding IncludeUnsupported, Mode=TwoWay}"
-                    Content="{loc:Loc Text='Include unsupported'}"
-                    Margin="0,22,8,8" />
-          <CheckBox IsChecked="{Binding IncludeDeleted, Mode=TwoWay}"
-                    Content="{loc:Loc Text='Include deleted'}"
-                    Margin="0,22,8,8" />
-        </WrapPanel>
-
-        <WrapPanel Orientation="Horizontal">
-          <TextBlock Text="{loc:Loc Text='Active filters'}"
-                     Classes="secondary"
-                     VerticalAlignment="Center"
-                     Margin="0,0,8,8" />
-          <ItemsControl ItemsSource="{Binding ActiveFilterItems}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Border Classes="chip"
-                        Margin="0,0,6,8">
-                  <StackPanel Orientation="Horizontal"
-                              Spacing="5">
-                    <TextBlock Text="{loc:Loc Value={Binding Label}}" />
-                    <Button Content="x"
-                            Padding="4,0"
-                            MinHeight="22"
-                            Command="{Binding RemoveCommand}" />
+        <Border Grid.Row="1" Classes="card">
+          <StackPanel Spacing="4">
+            <TextBox IsVisible="{Binding IsCompact}" IsEnabled="{Binding !IsReviewTab}" AutomationProperties.Name="{loc:Loc Text='Search'}"
+                     PlaceholderText="{loc:Loc Text='Filename, tag, camera, path'}" Text="{Binding SearchText, Mode=TwoWay}" />
+            <Expander IsExpanded="{Binding IsFilterPanelExpanded, Mode=TwoWay}" HorizontalAlignment="Stretch">
+              <Expander.Header>
+                <Grid ColumnDefinitions="Auto,Auto" ColumnSpacing="12">
+                  <TextBlock Text="{loc:Loc Value={Binding FilterPanelTitle}}" VerticalAlignment="Center" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowCollapsedFilterSummary}">
+                    <TextBlock Text="{loc:Loc Text='Active filters'}" IsVisible="{Binding HasActiveFilters}" VerticalAlignment="Center" />
+                    <Button x:Name="CollapsedResetFiltersButton" Content="{loc:Loc Text='Reset'}" Command="{Binding ResetFiltersCommand}" IsVisible="{Binding HasActiveFilters}" />
                   </StackPanel>
-                </Border>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-          <Button Content="{loc:Loc Text='Reset'}"
-                  Command="{Binding ResetFiltersCommand}"
-                  Margin="0,0,0,8" />
-        </WrapPanel>
-      </StackPanel>
-    </Border>
+                </Grid>
+              </Expander.Header>
+              <StackPanel Spacing="6">
+                <TabStrip SelectedIndex="{Binding FilterTab, Mode=TwoWay}">
+                  <TabStripItem Content="{loc:Loc Text='Search'}" />
+                  <TabStripItem Content="{loc:Loc Text='Review filters'}" />
+                </TabStrip>
+                <StackPanel IsVisible="{Binding !IsReviewTab}">
+                  <WrapPanel Orientation="Horizontal">
+                    <StackPanel IsVisible="{Binding !IsCompact}" MinWidth="260" Width="320" Spacing="4" Margin="0,0,8,8">
+                      <TextBlock Text="{loc:Loc Text='Search'}" Classes="filterLabel" />
+                      <TextBox x:Name="SearchTextBox" PlaceholderText="{loc:Loc Text='Filename, tag, camera, path'}" Text="{Binding SearchText, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Width="126" Spacing="4" Margin="0,0,8,8">
+                      <TextBlock Text="{loc:Loc Text='Year'}" Classes="filterLabel" />
+                      <review:SuggestionTextBox x:Name="YearTextBox" PlaceholderText="{loc:Loc Text='Year'}" Text="{Binding Year, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Width="140" Spacing="4" Margin="0,0,8,8">
+                      <TextBlock Text="{loc:Loc Text='Decade'}" Classes="filterLabel" />
+                      <review:SuggestionTextBox x:Name="DecadeTextBox" PlaceholderText="{loc:Loc Text='Decade'}" Text="{Binding Decade, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Width="230" Spacing="4" Margin="0,0,8,8">
+                      <TextBlock Text="{loc:Loc Text='Tags'}" Classes="filterLabel" />
+                      <ComboBox x:Name="TagFilterComboBox" PlaceholderText="{loc:Loc Text='Add tag filter'}" ItemsSource="{Binding AvailableTagOptions}" SelectedItem="{Binding SelectedTagCandidate, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{loc:Loc Value={Binding DisplayName}}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Width="170" Spacing="4" Margin="0,0,8,8">
+                      <TextBlock Text="{loc:Loc Text='Media'}" Classes="filterLabel" />
+                      <ComboBox x:Name="MediaTypeComboBox" ItemsSource="{Binding MediaTypeOptions}" SelectedItem="{Binding SelectedMediaTypeOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{loc:Loc Value={Binding}}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <StackPanel Width="150" Spacing="4" Margin="0,0,8,8">
+                      <TextBlock Text="{loc:Loc Text='Sort'}" Classes="filterLabel" />
+                      <ComboBox x:Name="SortComboBox" ItemsSource="{Binding SortOptions}" SelectedItem="{Binding SelectedSortModeOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{loc:Loc Value={Binding Label}}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                  </WrapPanel>
+                  <Expander Header="{loc:Loc Text='Date range'}" HorizontalAlignment="Stretch" IsExpanded="{Binding AreAdvancedFiltersVisible, Mode=TwoWay}">
+                    <WrapPanel Orientation="Horizontal">
+                      <StackPanel Width="150" Spacing="4" Margin="0,0,8,4">
+                        <TextBlock Text="{loc:Loc Text='From date'}" Classes="filterLabel" />
+                        <TextBox x:Name="FromDateTextBox" Text="{Binding FromDateText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='yyyy-MM-dd'}" />
+                        <TextBlock Text="{loc:Loc Value={Binding FromDateError}}" IsVisible="{Binding HasFromDateError}" Classes="error" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Width="150" Spacing="4" Margin="0,0,8,4">
+                        <TextBlock Text="{loc:Loc Text='Through date'}" Classes="filterLabel" />
+                        <TextBox x:Name="ThroughDateTextBox" Text="{Binding ThroughDateText, Mode=TwoWay}" PlaceholderText="{loc:Loc Text='yyyy-MM-dd'}" />
+                        <TextBlock Text="{loc:Loc Value={Binding ThroughDateError}}" IsVisible="{Binding HasThroughDateError}" Classes="error" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <TextBlock Text="{loc:Loc Text='Dates use this computer’s timezone. The end date is inclusive.'}" Classes="secondary" Width="310" TextWrapping="Wrap" VerticalAlignment="Center" />
+                    </WrapPanel>
+                  </Expander>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding IsReviewTab}">
+                  <WrapPanel>
+                    <StackPanel Width="170" Spacing="4" Margin="0,0,8,8">
+                      <TextBlock Text="{loc:Loc Text='Status'}" Classes="filterLabel" />
+                      <ComboBox x:Name="StatusComboBox" ItemsSource="{Binding StatusOptions}" SelectedItem="{Binding SelectedStatusOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                          <DataTemplate>
+                            <TextBlock Text="{loc:Loc Value={Binding}}" />
+                          </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                      </ComboBox>
+                    </StackPanel>
+                    <CheckBox IsChecked="{Binding NeedsReviewOnly, Mode=TwoWay}" Content="{loc:Loc Text='Needs review'}" Margin="0,22,8,8" />
+                    <CheckBox x:Name="NoTagsCheckBox" IsChecked="{Binding NoTagsOnly, Mode=TwoWay}" Content="{loc:Loc Text='No tags'}" Margin="0,22,8,8" />
+                    <CheckBox Margin="0,22,8,8" IsChecked="{Binding UncertainDateOnly, Mode=TwoWay}" Content="{loc:Loc Text='Uncertain date'}" />
+                    <CheckBox Margin="0,22,8,8" IsChecked="{Binding MissingMetadataOnly, Mode=TwoWay}" Content="{loc:Loc Text='Missing metadata'}" />
+                    <CheckBox Margin="0,22,8,8" IsChecked="{Binding UnfinishedOnly, Mode=TwoWay}" Content="{loc:Loc Text='Processing incomplete'}" />
+                    <CheckBox x:Name="ThumbnailJpegsCheckBox" Margin="0,22,8,8" IsChecked="{Binding ThumbnailJpegsOnly, Mode=TwoWay}" Content="{loc:Loc Text='Thumbnail files (thm.jpg)'}" />
+                  </WrapPanel>
+                  <Expander Header="{loc:Loc Text='Duplicates and hidden files'}" HorizontalAlignment="Stretch">
+                    <WrapPanel>
+                      <CheckBox IsChecked="{Binding DuplicatesOnly, Mode=TwoWay}" Content="{loc:Loc Text='Duplicate only'}" Margin="0,22,8,8" />
+                      <CheckBox IsChecked="{Binding IncludeDuplicates, Mode=TwoWay}" Content="{loc:Loc Text='Include duplicates'}" Margin="0,22,8,8" />
+                      <CheckBox IsChecked="{Binding IncludeUnsupported, Mode=TwoWay}" Content="{loc:Loc Text='Include unsupported'}" Margin="0,22,8,8" />
+                      <CheckBox IsChecked="{Binding IncludeDeleted, Mode=TwoWay}" Content="{loc:Loc Text='Include deleted'}" Margin="0,22,8,8" />
+                    </WrapPanel>
+                  </Expander>
+                </StackPanel>
+              </StackPanel>
+            </Expander>
+            <TextBlock Text="{loc:Loc Value={Binding Countdown}}" IsVisible="{Binding HasCountdown}" />
+            <WrapPanel IsVisible="{Binding HasActiveFilters}" Orientation="Horizontal">
+              <ItemsControl ItemsSource="{Binding ActiveFilterItems}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Classes="chip" Margin="0,0,6,8">
+                      <StackPanel Orientation="Horizontal" Spacing="5">
+                        <TextBlock Text="{loc:Loc Value={Binding Label}}" />
+                        <Button Content="x" AutomationProperties.Name="{loc:Loc Value={Binding RemoveLabel}}" Padding="4,0" MinHeight="22" Command="{Binding RemoveCommand}" />
+                      </StackPanel>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Button Content="{loc:Loc Text='Reset'}" Command="{Binding ResetFiltersCommand}" Margin="0,0,0,8" IsVisible="{Binding !ShowCollapsedFilterSummary}" />
+            </WrapPanel>
+            <TextBlock Text="{loc:Loc Value={Binding Appearance.AppearanceFeedback}}" Classes="error" IsVisible="{Binding Appearance.HasAppearanceFeedback}" TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
 
-    <Border Grid.Row="2"
-            Classes="gallery">
-      <Grid RowDefinitions="Auto,*">
-        <StackPanel Grid.Row="0"
-                    Margin="0,0,0,10">
-          <TextBlock Text="{loc:Loc Value={Binding PageTitle}}"
-                     FontSize="16"
-                     FontWeight="SemiBold" />
-          <TextBlock Text="{loc:Loc Value={Binding PageSummaryText}}"
-                     Classes="secondary"
-                     TextWrapping="Wrap" />
-        </StackPanel>
+        <Border x:Name="Gallery" Grid.Row="2" Classes="gallery">
+          <StackPanel Spacing="10">
+            <StackPanel>
+              <TextBlock Text="{loc:Loc Value={Binding PageTitle}}"
+                         FontSize="16"
+                         FontWeight="SemiBold" />
+              <TextBlock Text="{loc:Loc Value={Binding PageSummaryText}}"
+                         Classes="secondary"
+                         TextWrapping="Wrap" />
+              <TextBlock Text="{loc:Loc Text='Showing results for the last valid date range.'}"
+                         IsVisible="{Binding HasDateRangeError}" Classes="secondary" TextWrapping="Wrap" />
+            </StackPanel>
 
-        <ScrollViewer Grid.Row="1">
-          <ItemsControl ItemsSource="{Binding PhotoItems}">
-            <ItemsControl.ItemsPanel>
-              <ItemsPanelTemplate>
-                <WrapPanel />
-              </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-              <DataTemplate>
-                <Button Command="{Binding OpenCommand}"
-                        Padding="0"
-                        Margin="0"
-                        Background="Transparent"
-                        BorderThickness="0">
-                  <review:PhotoThumbnailCard Photo="{Binding Photo}" />
-                </Button>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </ScrollViewer>
+            <ItemsControl ItemsSource="{Binding PhotoItems}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Button Command="{Binding OpenCommand}"
+                          Padding="0"
+                          Margin="0"
+                          Background="Transparent"
+                          BorderThickness="0">
+                    <LayoutTransformControl x:Name="ScaledPhotoCard"
+                                            LayoutTransform="{Binding $parent[review:HomePage].DataContext.Appearance.PhotoCardTransform}">
+                      <review:PhotoThumbnailCard Photo="{Binding Photo}" />
+                    </LayoutTransformControl>
+                  </Button>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
       </Grid>
-    </Border>
+    </ScrollViewer>
 
-    <Border Grid.Row="3"
+    <Border x:Name="Pager" Grid.Row="1"
             Classes="card">
       <Grid ColumnDefinitions="Auto,*"
             ColumnSpacing="12">

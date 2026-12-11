@@ -35,6 +35,13 @@ public sealed class VideoPlayerViewModel : ObservableViewModel, IDisposable
     public event EventHandler? PosterRequested;
     public ICommand TogglePlaybackCommand { get; }
     public VideoPlaybackState State => state;
+    public string PlaybackAction => State switch
+    {
+        VideoPlaybackState.Playing => "Pause",
+        VideoPlaybackState.Ended => "Play again",
+        VideoPlaybackState.Failed => "Retry playback",
+        _ => "Play"
+    };
     public string FileName => Path.GetFileName(path);
     public string ErrorMessage => errorMessage;
     public bool HasError => errorMessage.Length > 0;
@@ -42,15 +49,15 @@ public sealed class VideoPlayerViewModel : ObservableViewModel, IDisposable
     public long DurationMilliseconds => position.DurationMilliseconds;
     public long CurrentMilliseconds => position.CurrentMilliseconds;
     public string DurationText => $"{FormatTime(CurrentMilliseconds)} / {(DurationMilliseconds > 0 ? FormatTime(DurationMilliseconds) : "--:--")}";
+    public bool HasStatusText => StatusText.Length > 0;
     public string StatusText => State switch
     {
         VideoPlaybackState.Starting => "Opening video…",
         VideoPlaybackState.Playing => "Playing",
         VideoPlaybackState.Paused => "Paused",
-        VideoPlaybackState.Ended => "Ended - click video to replay",
-        VideoPlaybackState.Failed => "Click the video to retry.",
+        VideoPlaybackState.Ended => "Playback ended",
         VideoPlaybackState.Disposed => string.Empty,
-        _ => "Click video to play or pause"
+        _ => string.Empty
     };
 
     public void TogglePlayback()
@@ -175,7 +182,9 @@ public sealed class VideoPlayerViewModel : ObservableViewModel, IDisposable
     {
         state = value;
         OnPropertyChanged(nameof(State));
+        OnPropertyChanged(nameof(PlaybackAction));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(HasStatusText));
         OnPropertyChanged(nameof(CanSeek));
         ((RelayCommand)TogglePlaybackCommand).RaiseCanExecuteChanged();
     }

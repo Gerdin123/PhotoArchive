@@ -212,6 +212,8 @@ public sealed class DirectorySetupSettingsStore
 
     private static void Validate(DirectorySetupSettings settings)
     {
+        if (settings.PhotoCardSizePercent is < 100 or > 200 || settings.PhotoCardSizePercent % 25 != 0)
+            throw new ArgumentOutOfRangeException(nameof(settings), "The photo card size is invalid.");
         if (!DirectorySetupSettings.IsValidExternalPreprocessorTimeout(settings.ExternalPreprocessorTimeoutMinutes))
             throw new ArgumentOutOfRangeException(nameof(settings), "The settings timeout is invalid.");
         if (settings.Language is not (null or "en" or "sv")) throw new ArgumentException("The settings language is invalid.", nameof(settings));

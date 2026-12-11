@@ -26,7 +26,7 @@ public sealed class VideoPlayerViewModelTests
         session.EmitEnd();
         Assert.Equal(VideoPlaybackState.Ended, model.State);
         Assert.False(model.CanSeek);
-        Assert.Contains("replay", model.StatusText);
+        Assert.Equal("Play again", model.PlaybackAction);
         model.TogglePlayback();
         session.EmitFrame();
         Assert.Equal(VideoPlaybackState.Playing, model.State);

@@ -12,17 +12,18 @@
       <Image x:Name="VideoImage" Stretch="Uniform" />
       <TextBlock x:Name="NoPosterText" Text="{loc:Loc Text='Video preview unavailable'}" Classes="secondary"
                  HorizontalAlignment="Center" VerticalAlignment="Center" />
-      <Button x:Name="VideoSurfaceButton" Background="Transparent" BorderBrush="Transparent" Opacity="0.01"
+      <Button x:Name="VideoSurfaceButton" Focusable="False" Background="Transparent" BorderBrush="Transparent" Opacity="0.01"
               HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
               ToolTip.Tip="{loc:Loc Text='Click video to play or pause'}"
               Command="{Binding TogglePlaybackCommand}" />
     </Grid>
     <StackPanel Grid.Row="2" Spacing="5">
-      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-        <Slider x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" IsEnabled="{Binding CanSeek}" />
-        <TextBlock x:Name="DurationTextBlock" Grid.Column="1" Text="{Binding DurationText}" Classes="secondary" VerticalAlignment="Center" />
+      <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+        <Button x:Name="PlaybackButton" Content="{loc:Loc Value={Binding PlaybackAction}}" Command="{Binding TogglePlaybackCommand}" />
+        <Slider Grid.Column="1" x:Name="SeekSlider" Minimum="0" Maximum="1" Value="0" IsEnabled="{Binding CanSeek}" />
+        <TextBlock x:Name="DurationTextBlock" Grid.Column="2" Text="{Binding DurationText}" Classes="secondary" VerticalAlignment="Center" />
       </Grid>
-      <TextBlock x:Name="StatusTextBlock" Text="{loc:Loc Value={Binding StatusText}}" Classes="secondary" TextWrapping="Wrap" />
+      <TextBlock x:Name="StatusTextBlock" Text="{loc:Loc Value={Binding StatusText}}" Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding HasStatusText}" />
       <TextBlock x:Name="PlaybackErrorTextBlock" Text="{loc:Loc Value={Binding ErrorMessage}}"
                  IsVisible="{Binding HasError}" Classes="error" TextWrapping="Wrap" />
     </StackPanel>

@@ -42,6 +42,8 @@ public sealed partial class PhotoThumbnailCard : UserControl
         Localization.LocalizedText.Set(BadgeTextBlock, string.Empty);
         BadgeBorder.IsVisible = false;
         ResetBadgeClasses();
+        ResolutionTextBlock.Text = Photo?.Resolution;
+        ResolutionTextBlock.IsVisible = !string.IsNullOrEmpty(ResolutionTextBlock.Text);
         TagsTextBlock.Text = string.Empty;
         TagsTextBlock.IsVisible = false;
 

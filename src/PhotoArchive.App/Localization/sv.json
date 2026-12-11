@@ -1,4 +1,12 @@
 {
+  "Appearance": "Utseende",
+  "Photo card size": "Bildkortens storlek",
+  "Save appearance": "Spara utseende",
+  "Appearance settings could not be saved. See the application log.": "Utseendet kunde inte sparas. Se programloggen.",
+  "Search and filters": "Sök och filter",
+  "▸": "▸",
+  "▾": "▾",
+  "Waiting for your approval": "Väntar på ditt godkännande",
   "1. Select Directories": "1. Välj mappar",
   "2. Progress": "2. Förlopp",
   "3. Summary": "3. Sammanfattning",
@@ -144,6 +152,15 @@
   "review status": "granskningsstatus",
   "date confidence": "datumets tillförlitlighet",
   "Any status": "Alla statusar",
+  "All": "Alla",
+  "Review filters": "Granskning",
+  "Uncertain date": "Osäkert datum",
+  "Missing metadata": "Metadata saknas",
+  "Processing incomplete": "Ej färdigbehandlad",
+  "Filter update failed": "Filtreringen misslyckades",
+  "Updating in 1 s…": "Uppdaterar om 1 s…",
+  "Updating in 2 s…": "Uppdaterar om 2 s…",
+  "Updating in 3 s…": "Uppdaterar om 3 s…",
   "All supported media": "Alla medier med formatstöd",
   "Images only": "Endast bilder",
   "Videos only": "Endast videor",
@@ -165,7 +182,7 @@
   "Complete": "Klart",
   "Opened": "Öppnat",
   "Setup": "Konfiguration",
-  "C# in-process": "C# i programmet",
+  "C# in-process (parallel)": "C# i programmet (parallellt)",
   "C# CLI": "C# CLI",
   "Rust CLI": "Rust CLI",
   "Opening directory...": "Öppnar arkiv...",
@@ -414,5 +431,47 @@
   "Finish or stop archive tasks before installing this update.": "Slutför eller stoppa arkivarbetet innan du installerar uppdateringen.",
   "Restarting PhotoArchive to install the update...": "Startar om PhotoArchive för att installera uppdateringen...",
   "The update could not be started. You can retry when your work is saved.": "Det gick inte att starta uppdateringen. Försök igen när ditt arbete är sparat.",
-  "Archive work could not start safely. Restart PhotoArchive or check its installation.": "Arkivarbetet kunde inte starta säkert. Starta om PhotoArchive eller kontrollera installationen."
+  "Archive work could not start safely. Restart PhotoArchive or check its installation.": "Arkivarbetet kunde inte starta säkert. Starta om PhotoArchive eller kontrollera installationen.",
+  "Check archive": "Kontrollera arkiv",
+  "Open archive": "Öppna arkiv",
+  "Preview copy": "Förhandsgranska kopiering",
+  "Choose a database path.": "Välj en sökväg för databasen.",
+  "The database could not be read. Check the path and permissions or choose another database.": "Det gick inte att läsa databasen. Kontrollera sökvägen och behörigheten eller välj en annan databas.",
+  "Advanced setup options": "Avancerade alternativ",
+  "Destination folder": "Målmapp",
+  "Source file": "Källa",
+  "Planned copy": "Planerad kopia",
+  "{0} planned copies": "{0} planerade kopior",
+  "Date saved in the archive.": "Datum sparat i arkivet.",
+  "Restore this file to the archive.": "Återställ den här filen i arkivet.",
+  "A safe managed copy moves to Deleted. The archive entry is hidden.": "En säker hanterad kopia flyttas till Deleted. Arkivposten döljs.",
+  "Hide this entry in the archive. The original stays in place.": "Dölj den här posten i arkivet. Originalet ligger kvar.",
+  "Saved date used for export: {0}": "Sparat datum som används vid export: {0}",
+  "Export saved metadata": "Exportera sparade metadata",
+  "Mark as duplicate": "Markera som dubblett",
+  "Pause": "Pausa",
+  "Play again": "Spela igen",
+  "Retry playback": "Försök igen",
+  "Play": "Spela",
+  "Enter a valid calendar date.": "Ange ett giltigt kalenderdatum.",
+  "Filter ({0})": "Filter ({0})",
+  "Remove filter {0}": "Ta bort filtret {0}",
+  "Date range": "Datumintervall",
+  "Duplicates and hidden files": "Dubbletter och dolda filer",
+  "Showing results for the last valid date range.": "Visar träffar för det senaste giltiga datumintervallet.",
+  "Merge tags": "Slå ihop taggar",
+  "{0} will be replaced by {1} on all affected photos. The remaining tag keeps the {2} type.": "{0} ersätts med {1} på alla berörda bilder. Den kvarvarande taggen behåller typen {2}.",
+  "Version to install": "Version som installeras",
+  "Changed file name": "Ändrat filnamn",
+  "Playback ended": "Uppspelningen är slut"
+
+
+
+
+
+
+
+
+,
+  "Thumbnail files (thm.jpg)": "Miniatyrfiler (thm.jpg)"
 }

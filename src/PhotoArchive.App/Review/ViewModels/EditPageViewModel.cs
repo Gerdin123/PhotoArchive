@@ -52,7 +52,7 @@ public sealed class EditPageViewModel : ObservableViewModel
         WriteImageMetadataCommand = new AsyncRelayCommand(_ => WriteImageMetadataWithStatusAsync());
         RequestEmbeddedWriteCommand = new RelayCommand(_ =>
         {
-            if (CanWriteEmbeddedMetadata) IsEmbeddedWriteConfirmationVisible = true;
+            if (CanWriteEmbeddedMetadata) { IsMetadataExportExpanded = true; IsEmbeddedWriteConfirmationVisible = true; }
         });
         CancelEmbeddedWriteCommand = new RelayCommand(_ => IsEmbeddedWriteConfirmationVisible = false);
         ConfirmEmbeddedWriteCommand = new AsyncRelayCommand(async _ =>
@@ -98,6 +98,8 @@ public sealed class EditPageViewModel : ObservableViewModel
     public bool CanWriteMetadata => !isMetadataWriteBusy && !isFileMutationBusy && Photo is { MediaKind: MediaKind.SupportedImage, CurrentPath: { } path } photo
         && photo.Status != ArchiveFileStatus.Deleted && !string.Equals(path, photo.OriginalPath, StringComparison.OrdinalIgnoreCase);
     public bool CanWriteEmbeddedMetadata => CanWriteMetadata && new[] { ".jpg", ".jpeg" }.Contains(Path.GetExtension(Photo!.CurrentPath), StringComparer.OrdinalIgnoreCase);
+    private bool isMetadataExportExpanded;
+    public bool IsMetadataExportExpanded { get => isMetadataExportExpanded; set => SetProperty(ref isMetadataExportExpanded, value); }
     public bool IsEmbeddedWriteConfirmationVisible
     {
         get => isEmbeddedWriteConfirmationVisible;
@@ -112,6 +114,16 @@ public sealed class EditPageViewModel : ObservableViewModel
     public bool IsMetadataCollapsed => !isMetadataExpanded;
     public bool IsRelatedCollapsed => !isRelatedExpanded;
     public bool HasCollapsedPanels => IsMetadataCollapsed || IsRelatedCollapsed;
+    public bool IsDateSaved => Feedback == "Date saved in the archive.";
+    public bool HasGeneralFeedback => HasFeedback && !IsDateSaved;
+    public string SavedDateForExport => $"Saved date used for export: {DisplayTakenDate}";
+    public bool HasManagedCopy => Photo is { CurrentPath: { Length: > 0 } path } &&
+        !string.Equals(path, Photo.OriginalPath, StringComparison.OrdinalIgnoreCase);
+    public string FileActionDescription => IsDeleted
+        ? "Restore this file to the archive."
+        : HasManagedCopy
+            ? "A safe managed copy moves to Deleted. The archive entry is hidden."
+            : "Hide this entry in the archive. The original stays in place.";
     public string Feedback => feedback;
     public bool HasFeedback => !string.IsNullOrEmpty(feedback);
     public ReviewPhotoDetails? Details { get; private set; }
@@ -136,6 +148,8 @@ public sealed class EditPageViewModel : ObservableViewModel
         feedback = message;
         OnPropertyChanged(nameof(Feedback));
         OnPropertyChanged(nameof(HasFeedback));
+        OnPropertyChanged(nameof(IsDateSaved));
+        OnPropertyChanged(nameof(HasGeneralFeedback));
         setStatus(message);
     }
 
@@ -290,7 +304,8 @@ public sealed class EditPageViewModel : ObservableViewModel
 
     private async Task CorrectDateWithStatusAsync()
     {
-        ReportFeedback(await CorrectDateAsync(DateText));
+        var result = await CorrectDateAsync(DateText);
+        ReportFeedback(result == "Date saved." ? "Date saved in the archive." : result);
     }
 
     private async Task SaveTitleWithStatusAsync()
@@ -385,6 +400,8 @@ public sealed class EditPageViewModel : ObservableViewModel
 
         var current = Details.Photo;
         TitleText = current.Title ?? string.Empty;
+        OnPropertyChanged(nameof(SavedDateForExport));
+        OnPropertyChanged(nameof(FileActionDescription));
         DateText = current.InferredTakenDate?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? string.Empty;
         Replace(CurrentTags, Details.Tags.Select(tag => new TagRowItem(tag, new AsyncRelayCommand(_ => RemoveTagWithStatusAsync(tag)))));
         Replace(NearbyPhotos, Details.NearbyPhotos);

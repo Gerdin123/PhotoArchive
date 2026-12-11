@@ -63,7 +63,7 @@ public sealed class VideoPlaybackTests
             var poster = player.FindControl<Image>("VideoImage")!.Source;
             Assert.NotNull(poster);
             Assert.Null(renderer);
-            ClickSurface(player, window);
+            PressPlayback(player, window);
             await WaitForAsync(() => player.ViewModel.State == VideoPlaybackState.Playing, player);
             Assert.NotNull(renderer);
             await WaitForAsync(() => renderer.AudioTrackCount > 0 && player.ViewModel.CanSeek, player);
@@ -80,6 +80,7 @@ public sealed class VideoPlaybackTests
             LanguageStore.Current.SetLanguage("sv");
             Assert.Equal("Spelar", player.FindControl<TextBlock>("StatusTextBlock")!.Text);
             Assert.Equal(VideoPlaybackState.Playing, player.ViewModel.State);
+            Assert.Equal("Pausa", player.FindControl<Button>("PlaybackButton")!.Content);
             Assert.Same(activeFrame, player.FindControl<Image>("VideoImage")!.Source);
             LanguageStore.Current.SetLanguage("en");
             if (Environment.GetEnvironmentVariable("PHOTOARCHIVE_GUI_CAPTURE_DIRECTORY") is { Length: > 0 } captureDirectory)
@@ -89,15 +90,15 @@ public sealed class VideoPlaybackTests
                 Assert.NotNull(capture);
                 capture.Save(Path.Combine(captureDirectory, $"video-{extension}.png"));
             }
-            ClickSurface(player, window);
+            PressPlayback(player, window);
             Assert.Equal(VideoPlaybackState.Paused, player.ViewModel.State);
             await WaitForAsync(() => !renderer.IsPlaying, player);
             player.FindControl<Slider>("SeekSlider")!.Value = 1200;
             Assert.False(player.ViewModel.HasError);
-            ClickSurface(player, window);
+            PressPlayback(player, window);
             await WaitForAsync(() => player.ViewModel.State == VideoPlaybackState.Ended, player);
-            Assert.Contains("replay", player.ViewModel.StatusText);
-            ClickSurface(player, window);
+            Assert.Equal("Play again", player.FindControl<Button>("PlaybackButton")!.Content);
+            PressPlayback(player, window);
             await WaitForAsync(() => player.ViewModel.State == VideoPlaybackState.Playing && player.ViewModel.CurrentMilliseconds < 1000, player);
             Assert.True(renderer.AudioEnabled);
         }
@@ -127,7 +128,7 @@ public sealed class VideoPlaybackTests
             var poster = player.FindControl<Image>("VideoImage")!.Source;
             for (var attempt = 0; attempt < 2; attempt++)
             {
-                ClickSurface(player, window);
+                PressPlayback(player, window);
                 await WaitForAsync(() => player.ViewModel.HasError, player, expectError: true);
                 Assert.Same(poster, player.FindControl<Image>("VideoImage")!.Source);
                 Assert.True(player.FindControl<TextBlock>("PlaybackErrorTextBlock")!.IsVisible);
@@ -154,12 +155,12 @@ public sealed class VideoPlaybackTests
         {
             window.Show();
             var poster = player.FindControl<Image>("VideoImage")!.Source;
-            ClickSurface(player, window);
+            PressPlayback(player, window);
             Assert.True(player.ViewModel.HasError);
             Assert.Same(poster, player.FindControl<Image>("VideoImage")!.Source);
             LanguageStore.Current.SetLanguage("sv");
             Assert.StartsWith("Videouppspelning", player.FindControl<TextBlock>("PlaybackErrorTextBlock")!.Text);
-            ClickSurface(player, window);
+            PressPlayback(player, window);
             await WaitForAsync(() => player.ViewModel.State == VideoPlaybackState.Playing, player);
             Assert.False(player.ViewModel.HasError);
             Assert.NotSame(poster, player.FindControl<Image>("VideoImage")!.Source);
@@ -187,7 +188,7 @@ public sealed class VideoPlaybackTests
         {
             window.Show();
             Assert.True(player.FindControl<TextBlock>("NoPosterText")!.IsVisible);
-            ClickSurface(player, window);
+            PressPlayback(player, window);
             Assert.True(player.ViewModel.HasError);
             Assert.Contains("missing", player.ViewModel.ErrorMessage);
             Assert.True(player.FindControl<Button>("VideoSurfaceButton")!.IsEnabled);
@@ -195,9 +196,9 @@ public sealed class VideoPlaybackTests
         finally { window.Close(); Directory.Delete(root, true); }
     }
 
-    private static void ClickSurface(VideoPlayerControl player, Window window)
+    private static void PressPlayback(VideoPlayerControl player, Window window)
     {
-        Assert.True(player.FindControl<Button>("VideoSurfaceButton")!.Focus());
+        Assert.True(player.FindControl<Button>("PlaybackButton")!.Focus());
         window.KeyPressQwerty(PhysicalKey.Space, RawInputModifiers.None);
         window.KeyReleaseQwerty(PhysicalKey.Space, RawInputModifiers.None);
     }
