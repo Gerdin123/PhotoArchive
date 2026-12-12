@@ -147,6 +147,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
             if (SetProperty(ref preprocessorEngine, value))
             {
                 OnPropertyChanged(nameof(PreprocessorSelectedIndex));
+                OnPropertyChanged(nameof(StartAction));
                 OnPropertyChanged(nameof(SummaryPreprocessor));
             }
         }
@@ -161,6 +162,8 @@ public sealed class SetupPageViewModel : ObservableViewModel
             {
                 1 => PreprocessorEngine.CSharpCli,
                 2 => PreprocessorEngine.RustCli,
+                3 => PreprocessorEngine.RustGrouped,
+                4 => PreprocessorEngine.RustQueued,
                 _ => PreprocessorEngine.CSharpInProcess
             };
             PreprocessorEngine = engine;
@@ -176,7 +179,9 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private string checkError = string.Empty;
 
     public string StartAction => checkedDatabase is null ? "Check archive"
-        : archiveExists && !ForceClean ? "Open archive" : "Preview copy";
+        : archiveExists && !ForceClean ? "Open archive" : DirectRustRun ? (ForceClean ? "Rebuild archive" : "Start copying") : "Preview copy";
+
+    private bool DirectRustRun => PreprocessorEngine is PreprocessorEngine.RustCli or PreprocessorEngine.RustGrouped or PreprocessorEngine.RustQueued;
     public string CheckError { get => checkError; private set => SetProperty(ref checkError, value); }
     public string RebuildFolders => string.Join(Environment.NewLine, ForceCleanBackup.ManagedDirectories.Select(name => Path.Combine(OutputRoot ?? string.Empty, name)));
 
@@ -242,7 +247,9 @@ public sealed class SetupPageViewModel : ObservableViewModel
     [
         "C# in-process (parallel)",
         "C# CLI",
-        "Rust CLI"
+        "Rust A (original)",
+        "Rust B (8 files per call)",
+        "Rust C (8 files per call, queues)"
     ];
 
     public bool IsSelectionVisible
@@ -541,7 +548,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
                     SetPlanPreview(request.Plan);
                 }
             });
-            var result = await Task.Run(() => OpenOrPreprocessAsync(progress, (preview, cancellationToken) =>
+            var result = await Task.Run(() => OpenOrPreprocessAsync(progress, DirectRustRun ? null : (preview, cancellationToken) =>
             {
                 var response = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
                 approval.Report((preview, response));

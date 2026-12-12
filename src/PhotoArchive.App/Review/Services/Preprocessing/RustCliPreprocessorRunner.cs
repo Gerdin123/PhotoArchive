@@ -5,12 +5,13 @@ namespace PhotoArchive.App.Review;
 
 public sealed class RustCliPreprocessorRunner : ExternalPreprocessorRunnerBase
 {
-    public RustCliPreprocessorRunner(IApplicationLogger logger, TimeSpan timeout)
+    public RustCliPreprocessorRunner(IApplicationLogger logger, TimeSpan timeout, PreprocessorEngine engine = PreprocessorEngine.RustCli)
         : base(logger, timeout)
     {
+        Engine = engine;
     }
 
-    public override PreprocessorEngine Engine => PreprocessorEngine.RustCli;
+    public override PreprocessorEngine Engine { get; }
 
     public override string DisplayName => "Rust CLI preprocessor";
 
@@ -23,7 +24,10 @@ public sealed class RustCliPreprocessorRunner : ExternalPreprocessorRunnerBase
             ?? throw new FileNotFoundException("Rust CLI preprocessor is not available. Build or place Rust-preprocessor beside the app before selecting this option.");
         var assembly = typeof(RustCliPreprocessorRunner).Assembly.Location;
         var appHost = Path.ChangeExtension(assembly, OperatingSystem.IsWindows() ? ".exe" : string.Empty);
-        return CreateStartInfo(executable, BuildArguments(request).Concat(["--image-decoder", File.Exists(appHost) ? appHost : assembly]).ToArray());
+        var arguments = BuildArguments(request).ToList();
+        if (Engine != PreprocessorEngine.RustCli)
+            arguments.AddRange(["--analysis-mode", Engine == PreprocessorEngine.RustGrouped ? "B" : "C"]);
+        return CreateStartInfo(executable, arguments.Concat(["--image-decoder", File.Exists(appHost) ? appHost : assembly]).ToArray());
     }
 
     private static string? FindExecutable()

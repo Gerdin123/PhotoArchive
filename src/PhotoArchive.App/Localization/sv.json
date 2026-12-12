@@ -1,4 +1,9 @@
 {
+  "Rust C (8 files per call, queues)": "Rust C (8 filer per anrop, köer)",
+  "Rust B (8 files per call)": "Rust B (8 filer per anrop)",
+  "Rust A (original)": "Rust A (original)",
+  "Rebuild archive": "Bygg om arkivet",
+  "Start copying": "Starta kopiering",
   "Appearance": "Utseende",
   "Photo card size": "Bildkortens storlek",
   "Save appearance": "Spara utseende",

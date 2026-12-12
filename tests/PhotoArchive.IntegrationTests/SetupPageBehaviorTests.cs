@@ -8,6 +8,33 @@ namespace PhotoArchive.IntegrationTests;
 
 public sealed class SetupPageBehaviorTests
 {
+    [Theory]
+    [InlineData(PreprocessorEngine.RustCli)]
+    [InlineData(PreprocessorEngine.RustGrouped)]
+    [InlineData(PreprocessorEngine.RustQueued)]
+    public async Task Rust_start_completes_without_waiting_for_preview(PreprocessorEngine engine)
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-direct-{Guid.NewGuid():N}");
+        var input = Path.Combine(root, "input");
+        var output = Path.Combine(root, "output");
+        var database = Path.Combine(root, "archive.db");
+        Directory.CreateDirectory(input);
+        try
+        {
+            await File.WriteAllTextAsync(Path.Combine(input, "original.txt"), "preserve");
+            var model = new SetupPageViewModel(database, new DirectorySetupSettingsStore(Path.Combine(root, "settings.json")));
+            model.ApplyManualSelection(input, output, database, false, engine);
+            await model.OpenOrPreprocessWithUiStateAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.Equal(1, model.CompletedResult?.FileCount);
+            Assert.Single(Directory.GetFiles(Path.Combine(output, "Manifests"), "preprocessing-*.json"));
+        }
+        finally
+        {
+            SqliteConnection.ClearAllPools();
+            Directory.Delete(root, true);
+        }
+    }
+
     [Fact]
     public async Task Checking_the_archive_identifies_empty_valid_populated_and_unreadable_databases()
     {

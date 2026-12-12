@@ -4,5 +4,7 @@ public enum PreprocessorEngine
 {
     CSharpInProcess,
     CSharpCli,
-    RustCli
+    RustCli,
+    RustGrouped,
+    RustQueued
 }
