@@ -1,8 +1,10 @@
 mod analysis;
 mod archive;
 mod decoder;
+mod grouped;
 mod installed_operation;
 mod manifest;
+mod resources;
 mod thumbnails;
 
 #[cfg(all(windows, target_env = "msvc", not(target_feature = "crt-static")))]
@@ -18,9 +20,17 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use time::{OffsetDateTime, macros::format_description};
 
-const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input] [--image-decoder <PhotoArchive.App.exe>]";
+const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--analysis-mode A|B|C] [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input] [--image-decoder <PhotoArchive.App.exe>]";
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum AnalysisMode {
+    A,
+    B,
+    C,
+}
 
 struct Options {
+    analysis_mode: AnalysisMode,
     input: PathBuf,
     output: PathBuf,
     execute: bool,
@@ -63,12 +73,22 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
     let mut execute = false;
     let mut allow_output_inside_input = false;
     let mut preview_replacing_output = false;
+    let mut analysis_mode = None;
     let mut arguments = args.into_iter();
     while let Some(argument) = arguments.next() {
         let flag = argument
             .to_str()
             .ok_or_else(|| invalid("Invalid option encoding."))?;
         let option = match flag {
+            "--analysis-mode" if analysis_mode.is_none() => {
+                analysis_mode = Some(match arguments.next().as_deref().and_then(|v| v.to_str()) {
+                    Some("A") => AnalysisMode::A,
+                    Some("B") => AnalysisMode::B,
+                    Some("C") => AnalysisMode::C,
+                    _ => return Err(invalid("--analysis-mode requires A, B or C")),
+                });
+                continue;
+            }
             "--input" => &mut input,
             "--output" => &mut output,
             "--manifest" => &mut manifest_path,
@@ -106,6 +126,7 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
         ));
     }
     Ok(Options {
+        analysis_mode: analysis_mode.unwrap_or(AnalysisMode::A),
         input: input.ok_or_else(|| invalid("--input is required."))?,
         output: output.ok_or_else(|| invalid("--output is required."))?,
         execute,
@@ -175,11 +196,43 @@ fn run(options: Options) -> Result<bool, Box<dyn std::error::Error>> {
     )?;
     let total = paths.len();
     progress("Scanning", total, total, "Input scanned.");
-    let mut files = Vec::with_capacity(total);
-    for (index, path) in paths.into_iter().enumerate() {
-        files.push(analysis::analyze(path)?);
-        progress("Analyzing", index + 1, total, "File analyzed.");
-    }
+    let started = std::time::Instant::now();
+    let files = if options.analysis_mode == AnalysisMode::A {
+        let mut resources = resources::Resources::new();
+        let mut files = Vec::with_capacity(total);
+        let mut paths = paths.into_iter();
+        while files.len() < total {
+            let workers = resources.workers();
+            let batch: Vec<_> = paths.by_ref().take(workers).collect();
+            let results = std::thread::scope(|scope| {
+                let handles: Vec<_> = batch
+                    .into_iter()
+                    .map(|path| scope.spawn(move || analysis::analyze(path)))
+                    .collect();
+                handles
+                    .into_iter()
+                    .map(|handle| handle.join().expect("analysis worker panicked"))
+                    .collect::<Vec<_>>()
+            });
+            for result in results {
+                files.push(result?);
+            }
+            progress("Analyzing", files.len(), total, "Files analyzed.");
+        }
+        files
+    } else {
+        grouped::run(&paths, options.analysis_mode)?
+    };
+    let seconds = started.elapsed().as_secs_f64();
+    progress(
+        "Analyzing",
+        total,
+        total,
+        &format!(
+            "Rust {:?}: {} files in {:.3} s",
+            options.analysis_mode, total, seconds
+        ),
+    );
     progress("Planning", 0, 1, "Building the output plan.");
     let files = archive::plan(files, &options.output);
     let mut manifest = Manifest {
@@ -272,35 +325,90 @@ fn validate_approval(path: &Path, manifest: &Manifest) -> Result<(), Box<dyn std
 fn execute_plan(manifest: &mut Manifest, image_decoder: Option<&Path>) {
     let total = manifest.files.len();
     progress("Copying", 0, total, "Copying and verifying files.");
-    for (index, file) in manifest.files.iter_mut().enumerate() {
-        match archive::copy(file) {
-            Ok(()) => file.execution_result = ExecutionResult::Copied,
-            Err(error) => {
-                file.execution_result = ExecutionResult::Failed;
-                file.error = Some(error.to_string());
+    let mut resources = resources::Resources::new();
+    let workers = resources.workers().min(2);
+    for (batch_index, batch) in manifest.files.chunks_mut(workers).enumerate() {
+        std::thread::scope(|scope| {
+            for file in batch {
+                scope.spawn(move || match archive::copy(file) {
+                    Ok(()) => file.execution_result = ExecutionResult::Copied,
+                    Err(error) => {
+                        file.execution_result = ExecutionResult::Failed;
+                        file.error = Some(error.to_string());
+                    }
+                });
             }
-        }
-        progress("Copying", index + 1, total, "Copy operation finished.");
+        });
+        progress(
+            "Copying",
+            ((batch_index + 1) * workers).min(total),
+            total,
+            "Copy operations finished.",
+        );
     }
     if manifest
         .files
         .iter()
         .all(|file| file.execution_result == ExecutionResult::Copied)
     {
-        let media: Vec<_> = manifest
+        let mut groups =
+            std::collections::BTreeMap::<String, Vec<&mut manifest::FileRecord>>::new();
+        for file in manifest
             .files
             .iter_mut()
             .filter(|file| archive::is_media(file.media_kind))
-            .collect();
-        let count = media.len();
+        {
+            groups
+                .entry(file.sha256_hash.clone())
+                .or_default()
+                .push(file);
+        }
+        let count = groups.values().map(Vec::len).sum();
+        let mut completed = 0;
         progress("Thumbnails", 0, count, "Generating thumbnails.");
-        for (index, file) in media.into_iter().enumerate() {
-            thumbnails::generate(file, &manifest.output_root, image_decoder);
+        let mut groups = groups.into_values();
+        while completed < count {
+            // Reserve enough for the native decoder and its working buffers per concurrent group.
+            let workers = resources
+                .workers()
+                .min((resources.memory() / (1024 * 1024 * 1024)).max(1) as usize);
+            let batch: Vec<_> = groups.by_ref().take(workers).collect();
+            let batch_count: usize = batch.iter().map(Vec::len).sum();
+            if resources.memory() < 1024 * 1024 * 1024 {
+                for group in batch {
+                    for file in group {
+                        file.thumbnail_status = Some(manifest::ThumbnailStatus::Failed);
+                        file.thumbnail_error = Some(
+                            "Available thumbnail memory budget is below the decode reservation."
+                                .to_owned(),
+                        );
+                    }
+                }
+                completed += batch_count;
+                progress(
+                    "Thumbnails",
+                    completed,
+                    count,
+                    "Insufficient decode memory.",
+                );
+                continue;
+            }
+            let output = &manifest.output_root;
+            std::thread::scope(|scope| {
+                for group in batch {
+                    scope.spawn(move || {
+                        for file in group {
+                            thumbnails::generate(file, output, image_decoder);
+                        }
+                    });
+                }
+            });
+            completed += batch_count;
             progress(
                 "Thumbnails",
-                index + 1,
+                completed,
                 count,
-                "Thumbnail operation finished.",
+                "Thumbnail operations finished.",
             );
         }
     }

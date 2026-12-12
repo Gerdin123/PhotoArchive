@@ -134,7 +134,7 @@ pub fn hash(path: &Path) -> io::Result<String> {
     Ok(result)
 }
 
-pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
+fn inspect(path: PathBuf) -> io::Result<AnalyzedFile> {
     let metadata = fs::symlink_metadata(&path)?;
     if !metadata.is_file() || is_link(&metadata) {
         return Err(io::Error::new(
@@ -144,7 +144,7 @@ pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
     }
     let kind = classify(&path);
     let hash = hash(&path)?;
-    let mut evidence = DateEvidence {
+    let evidence = DateEvidence {
         original_file_name: path
             .file_name()
             .unwrap_or_default()
@@ -154,7 +154,6 @@ pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
         file_modified_date: metadata.modified().ok().map(OffsetDateTime::from),
         ..DateEvidence::default()
     };
-    enrich_with_exiftool(&path, &mut evidence);
     let (date, confidence, date_source) = infer(&evidence);
     Ok(AnalyzedFile {
         path,
@@ -168,7 +167,43 @@ pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
     })
 }
 
-fn enrich_with_exiftool(path: &Path, evidence: &mut DateEvidence) {
+pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
+    let mut file = inspect(path)?;
+    if let Some(row) =
+        metadata_rows(std::slice::from_ref(&file.path)).and_then(|rows| rows.into_iter().next())
+    {
+        apply_metadata(&mut file, &row);
+    }
+    Ok(file)
+}
+
+pub fn analyze_group(paths: &[PathBuf]) -> io::Result<Vec<AnalyzedFile>> {
+    let mut files = paths
+        .iter()
+        .cloned()
+        .map(inspect)
+        .collect::<io::Result<Vec<_>>>()?;
+    let rows = metadata_rows(paths).unwrap_or_default();
+    for file in &mut files {
+        let row = rows.iter().find(|row| {
+            row["SourceFile"]
+                .as_str()
+                .is_some_and(|source| Path::new(source) == file.path)
+        });
+        if let Some(row) = row.filter(|row| row.get("Error").is_none()) {
+            apply_metadata(file, row);
+        } else if let Some(row) =
+            metadata_rows(std::slice::from_ref(&file.path)).and_then(|rows| rows.into_iter().next())
+        {
+            apply_metadata(file, &row);
+        }
+    }
+    Ok(files)
+}
+
+fn metadata_rows(paths: &[PathBuf]) -> Option<Vec<Value>> {
+    static SLOTS: crate::resources::Slots = crate::resources::Slots::new(4);
+    let _permit = SLOTS.acquire();
     let executable = std::env::current_exe()
         .ok()
         .and_then(|path| path.parent().map(resolve_exiftool))
@@ -184,7 +219,7 @@ fn enrich_with_exiftool(path: &Path, evidence: &mut DateEvidence) {
             .env("LC_CTYPE", "C")
             .env("LANG", "C");
     }
-    let Ok(output) = command
+    let output = command
         .args([
             "-json",
             "-DateTimeOriginal",
@@ -195,22 +230,24 @@ fn enrich_with_exiftool(path: &Path, evidence: &mut DateEvidence) {
             "-ImageWidth",
             "-ImageHeight",
         ])
-        .arg(path)
+        .args(paths)
         .stdin(Stdio::null())
         .stderr(Stdio::null())
         .output()
-    else {
-        return;
-    };
-    if !output.status.success() {
-        return;
+        .ok()?;
+    if !output.status.success() && (paths.len() == 1 || output.stdout.is_empty()) {
+        return None;
     }
-    let Ok(rows) = serde_json::from_slice::<Vec<Value>>(&output.stdout) else {
-        return;
-    };
-    let Some(row) = rows.first() else {
-        return;
-    };
+    let rows: Vec<Value> = serde_json::from_slice(&output.stdout).ok()?;
+    Some(
+        rows.into_iter()
+            .filter(|row| row.get("Error").is_none())
+            .collect(),
+    )
+}
+
+fn apply_metadata(file: &mut AnalyzedFile, row: &Value) {
+    let evidence = &mut file.evidence;
     evidence.exif_date_time_original = row["DateTimeOriginal"]
         .as_str()
         .and_then(parse_metadata_date);
@@ -220,6 +257,7 @@ fn enrich_with_exiftool(path: &Path, evidence: &mut DateEvidence) {
     evidence.camera_model = json_string(&row["Model"]);
     evidence.width = json_dimension(&row["ImageWidth"]);
     evidence.height = json_dimension(&row["ImageHeight"]);
+    (file.date, file.confidence, file.date_source) = infer(evidence);
 }
 
 fn resolve_exiftool(directory: &Path) -> PathBuf {

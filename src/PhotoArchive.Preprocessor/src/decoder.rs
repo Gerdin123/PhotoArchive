@@ -9,6 +9,9 @@ const MAX_OUTPUT: u64 = 24 + 480 * 480 * 4;
 const DIAGNOSTIC_BYTES: usize = 8192;
 
 pub fn decode(source: &Path, executable: Option<&Path>) -> io::Result<(RgbImage, u32, u32)> {
+    static SLOTS: crate::resources::Slots = crate::resources::Slots::new(1);
+    let _permit = SLOTS.acquire();
+
     let adjacent = std::env::current_exe()?.with_file_name(if cfg!(windows) {
         "PhotoArchive.App.exe"
     } else {
