@@ -39,7 +39,7 @@ public sealed class DirectorySetupAndPagingTests
                 InputRoot: Path.Combine(root, "input"),
                 OutputRoot: Path.Combine(root, "output"),
                 DatabasePath: Path.Combine(root, "output", "photoarchive.db"),
-                PreprocessorEngine: PreprocessorEngine.CSharpCli);
+                PreprocessorEngine: PreprocessorEngine.RustCli);
 
             store.Save(settings);
 
@@ -67,66 +67,6 @@ public sealed class DirectorySetupAndPagingTests
     }
 
     [Fact]
-    public async Task DirectorySetupService_can_preprocess_empty_database_through_csharp_cli()
-    {
-        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-cli-{Guid.NewGuid():N}");
-        var input = Path.Combine(root, "input");
-        var output = Path.Combine(root, "output");
-        var databasePath = Path.Combine(root, "photoarchive.db");
-        var logDirectory = Path.Combine(root, "logs");
-        var reports = new List<DirectorySetupProgress>();
-        Directory.CreateDirectory(input);
-        WriteTestImage(Path.Combine(input, "IMG_20100102.jpg"));
-        await File.WriteAllBytesAsync(Path.Combine(input, "VID_20100102.mp4"), MinimalMp4Header());
-
-        try
-        {
-            var result = await new DirectorySetupService(new FileApplicationLogger(logDirectory)).OpenOrPreprocessAsync(
-                input,
-                output,
-                databasePath,
-                new CapturingProgress(reports),
-                preprocessorEngine: PreprocessorEngine.CSharpCli);
-
-            Assert.True(result.Preprocessed);
-            Assert.Equal(2, result.FileCount);
-            Assert.Contains("C# CLI", result.Message);
-            Assert.NotEmpty(Directory.EnumerateFiles(Path.Combine(output, "Manifests"), "preprocessing-*.json"));
-            Assert.Contains(reports, report => report.Phase == "Preparing" && report.Percentage == 100d && report.EstimatedRemaining == TimeSpan.Zero);
-            Assert.Contains(reports, report => report.Phase == "Scanning" && report.Percentage == 100d);
-            Assert.Contains(reports, report => report.Phase == "Analyzing" && report.Percentage == 100d);
-            Assert.Contains(reports, report => report.Phase == "Copying" && report.Percentage == 100d);
-            Assert.Contains(reports, report => report.Phase == "Importing" && report.Percentage == 100d);
-            Assert.Contains(reports, report => report.Phase == "Thumbnails" && report.Percentage == 100d && report.EstimatedRemaining == TimeSpan.Zero);
-
-            await using var dbContext = PhotoArchiveDbContextFactory.Create(databasePath);
-            var files = await dbContext.ArchiveFiles.OrderBy(file => file.OriginalFileName).ToListAsync();
-            Assert.Equal(["IMG_20100102.jpg", "VID_20100102.mp4"], files.Select(file => file.OriginalFileName).ToArray());
-            Assert.All(files, file =>
-            {
-                Assert.Equal(ArchiveFileStatus.Processed, file.Status);
-                Assert.True(File.Exists(file.CurrentPath));
-                Assert.Equal(ThumbnailStatus.Generated, file.ThumbnailStatus);
-                Assert.NotNull(file.ThumbnailPath);
-                Assert.True(File.Exists(file.ThumbnailPath));
-            });
-            Assert.Equal(2, await dbContext.OperationLogs.CountAsync(log => log.OperationType == "Thumbnail" && log.Result == "Generated"));
-            var logText = string.Join(Environment.NewLine, Directory.EnumerateFiles(logDirectory, "*.log").Select(File.ReadAllText));
-            Assert.Contains("Launching C# CLI preprocessor:", logText);
-            Assert.Contains("--manifest", logText);
-            Assert.DoesNotContain("--db", logText);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            if (Directory.Exists(root))
-            {
-                Directory.Delete(root, recursive: true);
-            }
-        }
-    }
-
-    [Fact]
     public async Task DirectorySetupService_csharp_cli_timeout_fails_visibly()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-cli-timeout-{Guid.NewGuid():N}");
@@ -144,9 +84,9 @@ public sealed class DirectorySetupAndPagingTests
                         input,
                         output,
                         databasePath,
-                        preprocessorEngine: PreprocessorEngine.CSharpCli));
+                        preprocessorEngine: PreprocessorEngine.RustCli));
 
-            Assert.Contains("C# CLI preprocessor did not finish", exception.Message);
+            Assert.Contains("Rust CLI preprocessor did not finish", exception.Message);
             Assert.Contains("fail visibly", exception.Message);
         }
         finally

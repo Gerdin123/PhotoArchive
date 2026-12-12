@@ -155,13 +155,12 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     public int PreprocessorSelectedIndex
     {
-        get => (int)PreprocessorEngine;
+        get => PreprocessorEngine == PreprocessorEngine.RustCli ? 1 : 0;
         set
         {
             var engine = value switch
             {
-                1 => PreprocessorEngine.CSharpCli,
-                2 => PreprocessorEngine.RustCli,
+                1 => PreprocessorEngine.RustCli,
                 _ => PreprocessorEngine.CSharpInProcess
             };
             PreprocessorEngine = engine;
@@ -244,7 +243,6 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public IReadOnlyList<string> PreprocessorOptions { get; } =
     [
         "C# in-process (parallel)",
-        "C# CLI",
         "Rust C (8 files per call, queues)"
     ];
 

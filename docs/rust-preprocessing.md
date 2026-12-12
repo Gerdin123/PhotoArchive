@@ -1,6 +1,6 @@
 # Windows Rust preprocessing
 
-Setup defaults to the packaged Rust executable while retaining both C# engines. All three engines show a dry-run plan and require separate approval before execution. External engines produce the permanent manifest; the app validates and imports it transactionally. Copy failures preserve the final manifest and leave the review database unchanged.
+Setup defaults to the packaged Rust executable. Rust runs queued analysis and proceeds directly to validated copying. In-process C# offers plan approval. External engines produce the permanent manifest; the app validates and imports it transactionally. Copy failures preserve the final manifest and leave the review database unchanged.
 
 ## Image decoding and thumbnails
 

@@ -100,8 +100,9 @@ public sealed class RustPreprocessorParityTests
             var thumbnailArtifact = Path.Combine(input, "IMG_0010THM.JPG");
             await File.WriteAllTextAsync(thumbnailArtifact, "thumbnail fixture");
 
-            var csharp = await CliArgumentTests.RunAsync("--input", input, "--output", csharpOutput);
-            Assert.True(csharp.ExitCode == 0, csharp.Error);
+            await Assert.ThrowsAsync<OperationCanceledException>(() =>
+                new DirectorySetupService().OpenOrPreprocessAsync(input, csharpOutput, Path.Combine(root, "preview.db"),
+                    preprocessorEngine: PreprocessorEngine.CSharpInProcess, approvePlan: (_, _) => Task.FromResult(false)));
             var result = await new DirectorySetupService().OpenOrPreprocessAsync(
                 input, rustOutput, database, preprocessorEngine: PreprocessorEngine.RustCli,
                 approvePlan: (preview, _) =>
@@ -114,7 +115,7 @@ public sealed class RustPreprocessorParityTests
                 });
             Assert.Equal(6, result.FileCount);
             Assert.True(result.Preprocessed);
-            var csharpManifest = await ReadManifestAsync(csharpOutput);
+            var csharpManifest = await new PreprocessingManifestReader().ReadAsync(Assert.Single(Directory.GetFiles(Path.Combine(csharpOutput, "Manifests"), "*.preview.json")));
             var rustManifest = await ReadManifestAsync(rustOutput);
             Assert.True(rustManifest.ExecutionCompleted);
             Assert.Equal("thumbnail fixture", await File.ReadAllTextAsync(thumbnailArtifact));

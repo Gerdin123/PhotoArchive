@@ -23,7 +23,6 @@ public sealed class PreprocessorRunnerFactory
         return engine switch
         {
             PreprocessorEngine.CSharpInProcess => new CSharpInProcessPreprocessorRunner(logger, videoThumbnailService),
-            PreprocessorEngine.CSharpCli => new CSharpCliPreprocessorRunner(logger, externalPreprocessorTimeout),
             PreprocessorEngine.RustCli => new RustCliPreprocessorRunner(logger, externalPreprocessorTimeout),
             _ => throw new InvalidOperationException($"Unsupported preprocessor: {engine}.")
         };

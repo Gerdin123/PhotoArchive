@@ -91,7 +91,7 @@ public sealed class LocalizationTests : IDisposable
     {
         Directory.CreateDirectory(root);
         var settings = new DirectorySetupSettingsStore(Path.Combine(root, "settings.json"));
-        settings.Save(new DirectorySetupSettings("input", "output", "archive.db", PreprocessorEngine.CSharpCli, 42));
+        settings.Save(new DirectorySetupSettings("input", "output", "archive.db", PreprocessorEngine.CSharpInProcess, 42));
         var language = new LanguageStore();
         var setup = new LanguageSettingsViewModel(settings, language);
         var menu = new LanguageSettingsViewModel(settings, language);
@@ -108,7 +108,7 @@ public sealed class LocalizationTests : IDisposable
         Assert.Equal("output", saved.OutputRoot);
         Assert.Equal("archive.db", saved.DatabasePath);
         Assert.Equal(42, saved.ExternalPreprocessorTimeoutMinutes);
-        Assert.Equal(PreprocessorEngine.CSharpCli, saved.PreprocessorEngine);
+        Assert.Equal(PreprocessorEngine.CSharpInProcess, saved.PreprocessorEngine);
         // A later timeout change must also retain the selected language.
         settings.Update(previous => previous with { ExternalPreprocessorTimeoutMinutes = 35 });
         var restarted = new LanguageStore();

@@ -151,7 +151,6 @@ public sealed class DatabaseUpgradeTests : IDisposable
 
     [Theory]
     [InlineData(PreprocessorEngine.RustCli)]
-    [InlineData(PreprocessorEngine.CSharpCli)]
     [InlineData(PreprocessorEngine.CSharpInProcess)]
     public async Task Setup_rejects_an_incompatible_database_before_any_engine_can_copy_files(PreprocessorEngine engine)
     {

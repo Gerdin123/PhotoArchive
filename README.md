@@ -48,7 +48,7 @@ Use [verification guidance](docs/verification.md) to select affected tests and d
 
 For a versioned Windows x64 production folder with bundled .NET/runtime preprocessors and artifact hashes, follow [Production build](docs/production-release.md). Installer and external-tool completion remain separate release tasks.
 
-Dry-run the C# CLI:
+Dry-run the Rust engine through the compatibility CLI:
 
 ```powershell
 dotnet run --project src/PhotoArchive.Cli/PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output"

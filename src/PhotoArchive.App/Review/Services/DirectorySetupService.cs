@@ -176,12 +176,6 @@ public sealed class DirectorySetupService
         await using var processedDbContext = PhotoArchiveDbContextFactory.Create(fullDatabasePath);
         await new DatabaseUpgradeService().EnsureReadyAsync(fullDatabasePath, cancellationToken);
         var processedCount = await processedDbContext.ArchiveFiles.CountAsync(cancellationToken);
-        if (preprocessorRunner.Engine == PreprocessorEngine.CSharpCli)
-        {
-            await GenerateThumbnailsAsync(processedDbContext, fullOutputRoot, progress, processedCount,
-                processedCount, progressStartedAtUtc, cancellationToken);
-        }
-
         logger.Info(nameof(DirectorySetupService), $"Directory preprocessed through {preprocessorRunner.DisplayName} with {processedCount} imported file(s).");
         progress?.Report(DirectorySetupProgress.Create(
             "Complete",

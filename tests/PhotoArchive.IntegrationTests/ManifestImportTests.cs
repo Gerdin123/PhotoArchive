@@ -169,7 +169,6 @@ public sealed class ManifestImportTests : IDisposable
 
     [Theory]
     [InlineData(PreprocessorEngine.CSharpInProcess)]
-    [InlineData(PreprocessorEngine.CSharpCli)]
     public async Task Setup_keeps_manifest_and_leaves_database_unchanged_when_some_copies_fail(PreprocessorEngine engine)
     {
         Directory.CreateDirectory(Input);
@@ -199,9 +198,7 @@ public sealed class ManifestImportTests : IDisposable
 
     [Theory]
     [InlineData(PreprocessorEngine.CSharpInProcess, false)]
-    [InlineData(PreprocessorEngine.CSharpCli, false)]
     [InlineData(PreprocessorEngine.CSharpInProcess, true)]
-    [InlineData(PreprocessorEngine.CSharpCli, true)]
     public async Task Force_clean_preserves_the_existing_archive_when_preview_is_declined_or_becomes_stale(
         PreprocessorEngine engine, bool changeSource)
     {

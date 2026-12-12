@@ -198,7 +198,7 @@ public sealed class ExternalPreprocessorRunnerTests : IDisposable
     private sealed class ScriptRunner(IApplicationLogger logger, TimeSpan timeout, string executable, string[] arguments)
         : ExternalPreprocessorRunnerBase(logger, timeout)
     {
-        public override PreprocessorEngine Engine => PreprocessorEngine.CSharpCli;
+        public override PreprocessorEngine Engine => PreprocessorEngine.RustCli;
         public override string DisplayName => "Fixture preprocessor";
         public int LaunchAttempts { get; private set; }
 

@@ -20,7 +20,7 @@ public sealed class ApplicationSettingsViewModelTests : IDisposable
         var saved = store.Load();
         Assert.Equal(42, saved.ExternalPreprocessorTimeoutMinutes);
         Assert.Equal("fixture-input", saved.InputRoot);
-        Assert.Equal(PreprocessorEngine.CSharpCli, saved.PreprocessorEngine);
+        Assert.Equal(PreprocessorEngine.CSharpInProcess, saved.PreprocessorEngine);
         Assert.Equal(ApplicationSettingsText.TimeoutSaved, viewModel.Feedback);
         Assert.Equal(42m, new ApplicationSettingsViewModel(store).ExternalTimeoutMinutes);
     }

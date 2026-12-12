@@ -9,7 +9,7 @@ PhotoArchive separates deterministic preprocessing from manual review. Preserve 
 | `PhotoArchive.Core` | Domain entities, date inference, duplicate selection, output planning, naming, and safety contracts. No filesystem, ExifTool, SQLite, or decoding adapters. |
 | `PhotoArchive.Infrastructure` | Filesystem/hash services, ExifTool wrappers, EF Core/SQLite, manifest reader/writer/importer, image decoding/thumbnails, settings, and logging. |
 | `PhotoArchive.Preprocessor` | Standalone Rust CLI, deterministic preprocessing, approved-plan execution, thumbnails/posters, permanent manifests and operation logs. Built with Cargo separately from the .NET solution. |
-| `PhotoArchive.Cli` | Retained C# CLI for preprocessing, database import, and explicit XMP write-back. |
+| `PhotoArchive.Cli` | Command-line compatibility entry point for Rust preprocessing, database import, and explicit XMP write-back. |
 | `PhotoArchive.App` | Avalonia XAML views, bindable state/commands, navigation, setup orchestration and platform/media adapters. Business workflows remain in services. |
 | `tests` | Core, App, Integration, and Windows GUI test projects, plus Rust tests in its Cargo project. |
 
@@ -17,7 +17,7 @@ Use small explicit contracts such as `IFileScanner`, `IFileClassifier`, `IHashSe
 
 ## Preprocessing and persistence
 
-Setup retains three `IPreprocessorRunner` implementations: in-process C#, external C# CLI, and external Rust. On Windows, new setup prefers the Rust executable when available and no engine preference is saved. Every engine supports preview approval and revalidation.
+Setup provides two `IPreprocessorRunner` implementations: in-process C# and external Rust with queued analysis. On Windows, new setup prefers the Rust executable when available and no engine preference is saved. Interactive Rust setup validates the plan and proceeds directly to copying.
 
 External engines own deterministic preprocessing and durable manifest production; the app validates their completed manifest before transactional review-database import. The standalone C# CLI still supports explicit database import. See [Rust preprocessing](rust-preprocessing.md) for cancellation/timeouts, the bounded decoder bridge, Windows packaging, and parity checks.
 

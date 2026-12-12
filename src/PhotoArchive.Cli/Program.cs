@@ -1,4 +1,4 @@
-using PhotoArchive.Core.Preprocessing;
+using System.Diagnostics;
 using PhotoArchive.Infrastructure;
 using PhotoArchive.Infrastructure.Manifest;
 using PhotoArchive.Infrastructure.Persistence;
@@ -55,182 +55,53 @@ if (options.WriteMetadata)
     return result.Failed == 0 ? 0 : 4;
 }
 
-var settings = new PreprocessingSettings(
-    InputRoot: Path.GetFullPath(options.InputRoot),
-    OutputRoot: Path.GetFullPath(options.OutputRoot),
-    Execute: options.Execute,
-    AllowOutputInsideInput: options.AllowOutputInsideInput);
-ApplicationStoragePaths.RequireOutsideInstallation(settings.OutputRoot);
-if (!string.IsNullOrWhiteSpace(options.DatabasePath))
+
+// Preserve automation and metadata commands while routing all external preprocessing to Rust.
+ApplicationStoragePaths.RequireOutsideInstallation(options.OutputRoot);
+if (options.DatabasePath is { } database)
 {
-    ApplicationStoragePaths.RequireOutsideInstallation(options.DatabasePath);
-    if (File.Exists(options.DatabasePath)) await new DatabaseUpgradeService().EnsureReadyAsync(options.DatabasePath);
+    ApplicationStoragePaths.RequireOutsideInstallation(database);
+    if (File.Exists(database)) await new DatabaseUpgradeService().EnsureReadyAsync(database);
 }
-
-if (!Directory.Exists(settings.InputRoot))
+var executableName = OperatingSystem.IsWindows() ? "Rust-preprocessor.exe" : "Rust-preprocessor";
+var executable = Path.Combine(AppContext.BaseDirectory, executableName);
+if (!File.Exists(executable))
 {
-    Console.Error.WriteLine($"Input folder does not exist: {settings.InputRoot}");
-    return 1;
-}
-
-var runStartedAtUtc = DateTimeOffset.UtcNow;
-var scanner = new FileSystemScanner();
-var classifier = new SimpleFileClassifier();
-var hashService = new FileSystemHashService();
-var metadataReader = new ExifToolMetadataReader(new FileSystemMetadataReader());
-var dateInference = new DateInferenceService();
-var planner = new OutputPlanner();
-var validator = new OutputPlanValidator();
-var manifestWriter = new PreprocessingManifestWriter();
-var operationLogWriter = new OperationLogWriter();
-var executor = new ArchiveExecutor(hashService);
-
-Console.WriteLine($"Input:  {settings.InputRoot}");
-Console.WriteLine($"Output: {settings.OutputRoot}");
-Console.WriteLine(settings.Execute ? "Mode:   execute" : "Mode:   dry-run");
-
-var files = new List<ScannedFile>();
-var found = 0;
-await foreach (var file in scanner.ScanAsync(settings.InputRoot))
-{
-    found++;
-    if (!PreprocessingFileFilter.ShouldSkip(file)) files.Add(file);
-}
-ReportProgress("Scanning", found, found, $"Found {files.Count} processable file(s). Skipped {found - files.Count}.");
-var skippedFiles = found - files.Count;
-using var resources = new PreprocessingResources();
-var analyzedFiles = await new PreprocessingAnalyzer().AnalyzeAsync(
-    files, classifier, hashService, metadataReader, dateInference, resources,
-    completed => ReportProgress("Analyzing", completed, files.Count, $"Analyzed {completed} of {files.Count}: {files[completed - 1].OriginalFileName}"));
-
-ReportProgress("Planning", 0, 1, "Building deterministic output plan...");
-var run = new PreprocessingRun(settings, runStartedAtUtc, analyzedFiles);
-var plan = planner.CreatePlan(run);
-if (options.ApprovedPlanPath is not null)
-{
-    try
+    for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
     {
-        await PreprocessingPlanApproval.ValidateAsync(options.ApprovedPlanPath, plan);
-    }
-    catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException)
-    {
-        Console.Error.WriteLine(exception.Message);
-        return 2;
+        if (!File.Exists(Path.Combine(directory.FullName, "PhotoArchive.slnx"))) continue;
+        var target = Path.Combine(directory.FullName, "src", "PhotoArchive.Preprocessor", "target");
+        executable = Path.Combine(target, "x86_64-pc-windows-msvc", "release", executableName);
+        if (!File.Exists(executable)) executable = Path.Combine(target, "release", executableName);
+        break;
     }
 }
-
-var validationErrors = validator.Validate(plan, options.PreviewReplacingOutput);
-if (validationErrors.Count > 0)
+if (!File.Exists(executable))
 {
-    Console.Error.WriteLine("Plan validation failed:");
-    foreach (var error in validationErrors)
-    {
-        Console.Error.WriteLine($"- {error}");
-    }
-
+    Console.Error.WriteLine("Build or install Rust-preprocessor before starting preprocessing.");
     return 2;
 }
-ReportProgress("Planning", 1, 1, "Output plan validated.");
-
-ReportProgress("Writing manifest", 0, 1, "Writing pre-copy manifest and operation log...");
-if (options.ManifestPath is not null && File.Exists(options.ManifestPath))
+var manifest = options.ManifestPath ?? Path.Combine(options.OutputRoot, "Manifests", $"preprocessing-{Guid.NewGuid():N}.json");
+var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+foreach (var value in new[] { "--input", options.InputRoot, "--output", options.OutputRoot, "--manifest", manifest })
+    start.ArgumentList.Add(value);
+if (options.Execute) start.ArgumentList.Add("--execute");
+if (options.AllowOutputInsideInput) start.ArgumentList.Add("--allow-output-inside-input");
+if (options.PreviewReplacingOutput) start.ArgumentList.Add("--preview-replacing-output");
+if (options.ApprovedPlanPath is { } approved)
 {
-    Console.Error.WriteLine($"Manifest already exists: {options.ManifestPath}");
-    return 2;
+    start.ArgumentList.Add("--approved-plan");
+    start.ArgumentList.Add(approved);
 }
+using var rust = Process.Start(start) ?? throw new IOException("Unable to start Rust-preprocessor.");
+await Task.WhenAll(ForwardAsync(rust.StandardOutput, Console.Out), ForwardAsync(rust.StandardError, Console.Error),
+    rust.WaitForExitAsync());
+if (rust.ExitCode == 0 && options.DatabasePath is { } databasePath)
+    await new PreprocessingManifestImporter().ImportAsync(manifest, options.InputRoot, options.OutputRoot, databasePath);
+return rust.ExitCode;
 
-var manifestPath = await manifestWriter.WriteAsync(plan, manifestPath: options.ManifestPath);
-var operationLogPath = await operationLogWriter.WriteAsync(plan);
-ReportProgress("Writing manifest", 1, 1, "Pre-copy manifest and operation log written.");
-
-if (settings.Execute)
+static async Task ForwardAsync(StreamReader source, TextWriter destination)
 {
-    ReportProgress("Copying", 0, plan.Operations.Count, "Copying and verifying files...");
-    var executedOperations = await executor.ExecuteValidatedPlanAsync(
-        plan,
-        Math.Min(2, resources.Workers()),
-        operationProgress => ReportProgress(
-            "Copying",
-            operationProgress.CompletedOperations,
-            operationProgress.TotalOperations,
-                $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s)."),
-        CancellationToken.None);
-    plan = plan with { Operations = executedOperations, ExecutionCompleted = executedOperations.All(operation => operation.ExecutionResult != "Planned") };
-    manifestPath = await manifestWriter.WriteAsync(plan, manifestPath: manifestPath);
-    operationLogPath = await operationLogWriter.WriteAsync(plan);
-}
-
-var failedOperations = plan.Operations.Where(operation => operation.ExecutionResult == "Failed").ToList();
-if (failedOperations.Count > 0)
-{
-    PrintRunSummary();
-    Console.Error.WriteLine($"Completed with {failedOperations.Count} failed operation(s). See operation log.");
-    foreach (var failedOperation in failedOperations.Take(10))
-    {
-        Console.Error.WriteLine($"- {failedOperation.SourcePath} -> {failedOperation.DestinationPath}: {failedOperation.ErrorMessage ?? "failed"}");
-    }
-
-    return 3;
-}
-
-if (!string.IsNullOrWhiteSpace(options.DatabasePath))
-{
-    await using var dbContext = PhotoArchiveDbContextFactory.Create(Path.GetFullPath(options.DatabasePath));
-    await new DatabaseUpgradeService().EnsureReadyAsync(Path.GetFullPath(options.DatabasePath));
-    ReportProgress("Importing", 0, 1, "Importing preprocessing results into database...");
-    var importResult = await new PreprocessingPlanImporter().ImportAsync(dbContext, plan);
-    ReportProgress("Importing", 1, 1, "Preprocessing results imported into database.");
-    Console.WriteLine($"Database:      {Path.GetFullPath(options.DatabasePath)}");
-    Console.WriteLine($"DB files:      {importResult.ArchiveFiles}");
-    Console.WriteLine($"DB metadata:   {importResult.MetadataRows}");
-    Console.WriteLine($"DB duplicates: {importResult.DuplicateGroups}");
-    Console.WriteLine($"DB operations: {importResult.OperationLogs}");
-
-    if (settings.Execute)
-    {
-        await new PreprocessingThumbnailService().GenerateAsync(
-            dbContext,
-            settings.OutputRoot,
-            thumbnailProgress => ReportProgress(
-                "Thumbnails",
-                thumbnailProgress.CompletedFiles,
-                thumbnailProgress.TotalFiles,
-                thumbnailProgress.CurrentFileName is null
-                    ? $"Processed thumbnail generation for {thumbnailProgress.TotalFiles} supported media file(s)."
-                    : $"Generated {thumbnailProgress.CompletedFiles} of {thumbnailProgress.TotalFiles} thumbnail(s): {thumbnailProgress.CurrentFileName}"));
-
-        ReportProgress("Writing final manifest", 0, 1, "Writing post-thumbnail manifest and operation log...");
-        manifestPath = await manifestWriter.WriteAsync(plan, dbContext, manifestPath: manifestPath);
-        ReportProgress("Writing final manifest", 1, 1, "Post-thumbnail manifest and operation log written.");
-    }
-}
-else if (settings.Execute)
-{
-    ReportProgress("Writing final manifest", 1, 1, "Post-copy manifest and operation log written.");
-}
-
-PrintRunSummary();
-return 0;
-
-void PrintRunSummary()
-{
-    Console.WriteLine($"Files scanned: {analyzedFiles.Length}");
-    Console.WriteLine($"Files skipped: {skippedFiles}");
-    Console.WriteLine($"Manifest:      {manifestPath}");
-    Console.WriteLine($"Operation log: {operationLogPath}");
-}
-
-static void ReportProgress(string phase, int processed, int total, string message)
-{
-    Console.WriteLine($"PROGRESS|{EscapeProgressField(phase)}|{processed}|{total}|{EscapeProgressField(message)}");
-    Console.Out.Flush();
-}
-
-static string EscapeProgressField(string value)
-{
-    return value
-        .Replace("\\", "\\\\", StringComparison.Ordinal)
-        .Replace("|", "\\|", StringComparison.Ordinal)
-        .Replace("\r", "\\r", StringComparison.Ordinal)
-        .Replace("\n", "\\n", StringComparison.Ordinal);
+    while (await source.ReadLineAsync() is { } line)
+        await destination.WriteLineAsync(line);
 }

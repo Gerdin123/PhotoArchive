@@ -157,7 +157,7 @@ public sealed class SettingsRecoveryTests : IDisposable
         var legacy = store.Load();
         Assert.Equal("fixture-input", legacy.InputRoot);
         Assert.Equal(30, legacy.ExternalPreprocessorTimeoutMinutes);
-        Assert.Equal(PreprocessorEngine.CSharpCli, legacy.PreprocessorEngine);
+        Assert.Equal(PreprocessorEngine.CSharpInProcess, legacy.PreprocessorEngine);
         Assert.False(store.HasRecoveryNotice);
         store.Update(settings => settings with { Language = "sv" });
         Assert.Equal(legacy, new DirectorySetupSettingsStore(BackupPath, logger).Load());
