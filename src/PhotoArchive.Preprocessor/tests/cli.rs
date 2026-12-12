@@ -230,7 +230,7 @@ fn missing_decoder_preserves_the_copy_and_records_a_thumbnail_failure() {
 }
 
 #[test]
-fn grouped_and_queued_match_original_across_groups_and_invalid_files() {
+fn explicit_queued_matches_default_across_groups_and_invalid_files() {
     let fixture = Fixture::new();
     for index in 0..73 {
         let path = fixture.input.join(format!("bild å {index}.png"));
@@ -243,7 +243,8 @@ fn grouped_and_queued_match_original_across_groups_and_invalid_files() {
     let (result, reference) = fixture.run("baseline", &[], None);
     assert_success(result);
     let reference = manifest(&reference);
-    for mode in ["B", "C"] {
+    {
+        let mode = "C";
         let (result, output) = fixture.run(mode, &["--analysis-mode", mode], None);
         assert_success(result);
         assert_eq!(manifest(&output)["Files"], reference["Files"]);

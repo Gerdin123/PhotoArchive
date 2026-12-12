@@ -20,16 +20,9 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use time::{OffsetDateTime, macros::format_description};
 
-const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--analysis-mode B|C] [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input] [--image-decoder <PhotoArchive.App.exe>]";
-
-#[derive(Clone, Copy, PartialEq, Debug)]
-enum AnalysisMode {
-    B,
-    C,
-}
+const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--analysis-mode C] [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input] [--image-decoder <PhotoArchive.App.exe>]";
 
 struct Options {
-    analysis_mode: AnalysisMode,
     input: PathBuf,
     output: PathBuf,
     execute: bool,
@@ -72,19 +65,18 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
     let mut execute = false;
     let mut allow_output_inside_input = false;
     let mut preview_replacing_output = false;
-    let mut analysis_mode = None;
+    let mut explicit_mode = false;
     let mut arguments = args.into_iter();
     while let Some(argument) = arguments.next() {
         let flag = argument
             .to_str()
             .ok_or_else(|| invalid("Invalid option encoding."))?;
         let option = match flag {
-            "--analysis-mode" if analysis_mode.is_none() => {
-                analysis_mode = Some(match arguments.next().as_deref().and_then(|v| v.to_str()) {
-                    Some("B") => AnalysisMode::B,
-                    Some("C") => AnalysisMode::C,
-                    _ => return Err(invalid("--analysis-mode requires B or C")),
-                });
+            "--analysis-mode" if !explicit_mode => {
+                if arguments.next().as_deref() != Some(std::ffi::OsStr::new("C")) {
+                    return Err(invalid("Only analysis mode C is supported."));
+                }
+                explicit_mode = true;
                 continue;
             }
             "--input" => &mut input,
@@ -124,7 +116,6 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
         ));
     }
     Ok(Options {
-        analysis_mode: analysis_mode.unwrap_or(AnalysisMode::C),
         input: input.ok_or_else(|| invalid("--input is required."))?,
         output: output.ok_or_else(|| invalid("--output is required."))?,
         execute,
@@ -195,16 +186,13 @@ fn run(options: Options) -> Result<bool, Box<dyn std::error::Error>> {
     let total = paths.len();
     progress("Scanning", total, total, "Input scanned.");
     let started = std::time::Instant::now();
-    let files = grouped::run(&paths, options.analysis_mode)?;
+    let files = grouped::run(&paths)?;
     let seconds = started.elapsed().as_secs_f64();
     progress(
         "Analyzing",
         total,
         total,
-        &format!(
-            "Rust {:?}: {} files in {:.3} s",
-            options.analysis_mode, total, seconds
-        ),
+        &format!("Rust C: {} files in {:.3} s", total, seconds),
     );
     progress("Planning", 0, 1, "Building the output plan.");
     let files = archive::plan(files, &options.output);

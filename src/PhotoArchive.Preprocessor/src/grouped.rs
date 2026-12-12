@@ -1,5 +1,4 @@
 use crate::{
-    AnalysisMode,
     analysis::{AnalyzedFile, analyze_group},
     progress,
     resources::Resources,
@@ -13,7 +12,7 @@ use std::{
 
 const GROUP: usize = 8;
 
-pub fn run(paths: &[PathBuf], mode: AnalysisMode) -> io::Result<Vec<AnalyzedFile>> {
+pub fn run(paths: &[PathBuf]) -> io::Result<Vec<AnalyzedFile>> {
     let workers = Resources::new().workers().min(4);
     let mut slots: Vec<_> = (0..paths.len().div_ceil(GROUP)).map(|_| None).collect();
     let mut completed = 0;
@@ -22,23 +21,7 @@ pub fn run(paths: &[PathBuf], mode: AnalysisMode) -> io::Result<Vec<AnalyzedFile
         slots[index] = Some(files);
         progress("Analyzing", completed, paths.len(), "Files analyzed.");
     };
-    if mode == AnalysisMode::B {
-        for (wave, paths) in paths.chunks(workers * GROUP).enumerate() {
-            thread::scope(|scope| {
-                let handles: Vec<_> = paths
-                    .chunks(GROUP)
-                    .map(|job| scope.spawn(|| analyze_group(job)))
-                    .collect();
-                for (offset, handle) in handles.into_iter().enumerate() {
-                    collect(
-                        wave * workers + offset,
-                        handle.join().expect("analysis worker panicked")?,
-                    );
-                }
-                Ok::<_, io::Error>(())
-            })?;
-        }
-    } else {
+    {
         thread::scope(|scope| {
             let (send_jobs, jobs) = sync_channel(workers * 2);
             let jobs = Mutex::new(jobs);
