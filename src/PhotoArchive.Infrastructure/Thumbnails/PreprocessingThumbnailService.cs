@@ -36,44 +36,108 @@ public sealed class PreprocessingThumbnailService
             .Where(file => !HasExistingThumbnail(file, thumbnailRoot))
             .ToList();
 
-        for (var index = 0; index < candidates.Count; index++)
+        var supportedFilesById = candidates.ToDictionary(file => file.Id);
+        using var resources = new PreprocessingResources();
+        var next = 0;
+        while (next < candidates.Count)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var file = candidates[index];
-            progress?.Invoke(new ThumbnailGenerationProgress(index, candidates.Count, file.OriginalFileName));
-
-            var thumbnailPath = Path.Combine(thumbnailRoot, $"{file.Id:N}.jpg");
-            try
+            var jobs = new List<(Guid Id, string Source, string Destination, bool Video)>();
+            var budget = resources.MemoryBudget;
+            long reserved = 0;
+            while (next < candidates.Count && jobs.Count < resources.Workers())
             {
-                var analysis = file.MediaKind == MediaKind.SupportedVideo
-                    ? CreateVideoPosterThumbnail(file.CurrentPath!, thumbnailPath)
-                    : CreateImageThumbnail(file.CurrentPath!, thumbnailPath);
-                file.ThumbnailPath = analysis.ThumbnailPath;
-                file.ThumbnailStatus = ThumbnailStatus.Generated;
-                if (metadataByFileId.TryGetValue(file.Id, out var metadata))
+                var candidate = candidates[next];
+                var memory = candidate.MediaKind == MediaKind.SupportedVideo
+                    ? 8L * 1024 * 1024 : EstimateDecodeMemory(candidate.CurrentPath!);
+                if (memory > budget && jobs.Count == 0)
                 {
-                    metadata.AverageColorHex = analysis.AverageColorHex;
-                    metadata.PerceptualHash = analysis.PerceptualHash;
-                    metadata.Width ??= analysis.Width;
-                    metadata.Height ??= analysis.Height;
+                    await RecordThumbnailFailureAsync(dbContext, candidate.Id, candidate.CurrentPath!,
+                        Path.Combine(thumbnailRoot, $"{candidate.Id:N}.jpg"),
+                        "Estimated image decode exceeds the available thumbnail memory budget.", CancellationToken.None);
+                    next++;
+                    continue;
                 }
+                if (memory > budget - reserved) break;
+                jobs.Add((candidate.Id, candidate.CurrentPath!, Path.Combine(thumbnailRoot, $"{candidate.Id:N}.jpg"),
+                    candidate.MediaKind == MediaKind.SupportedVideo));
+                reserved += memory;
+                next++;
+            }
 
-                dbContext.OperationLogs.Add(new OperationLog
+            var results = new (ThumbnailGenerationAnalysis? Analysis, Exception? Error)[jobs.Count];
+            // Finish and audit the bounded batch before observing cancellation.
+            await Parallel.ForEachAsync(Enumerable.Range(0, jobs.Count),
+                new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, jobs.Count) },
+                (index, _) =>
                 {
-                    OperationType = "Thumbnail",
-                    SourcePath = file.CurrentPath!,
-                    DestinationPath = analysis.ThumbnailPath,
-                    Result = "Generated"
+                    var job = jobs[index];
+                    try
+                    {
+                        results[index] = (job.Video
+                            ? CreateVideoPosterThumbnail(job.Source, job.Destination)
+                            : CreateImageThumbnail(job.Source, job.Destination), null);
+                    }
+                    catch (Exception ex)
+                    {
+                        results[index] = (null, ex);
+                    }
+                    return ValueTask.CompletedTask;
                 });
-                await dbContext.SaveChangesAsync(cancellationToken);
-            }
-            catch (Exception ex) when (ex is not OperationCanceledException)
+            for (var index = 0; index < jobs.Count; index++)
             {
-                await RecordThumbnailFailureAsync(dbContext, file.Id, file.CurrentPath!, thumbnailPath, ex.Message, cancellationToken);
+                var job = jobs[index];
+                var file = supportedFilesById[job.Id];
+                var thumbnailPath = job.Destination;
+                try
+                {
+                    if (results[index].Error is { } error) throw error;
+                    var analysis = results[index].Analysis!;
+                    file.ThumbnailPath = analysis.ThumbnailPath;
+                    file.ThumbnailStatus = ThumbnailStatus.Generated;
+                    if (metadataByFileId.TryGetValue(file.Id, out var metadata))
+                    {
+                        metadata.AverageColorHex = analysis.AverageColorHex;
+                        metadata.PerceptualHash = analysis.PerceptualHash;
+                        metadata.Width ??= analysis.Width;
+                        metadata.Height ??= analysis.Height;
+                    }
+
+                    dbContext.OperationLogs.Add(new OperationLog
+                    {
+                        OperationType = "Thumbnail",
+                        SourcePath = file.CurrentPath!,
+                        DestinationPath = analysis.ThumbnailPath,
+                        Result = "Generated"
+                    });
+                    await dbContext.SaveChangesAsync(CancellationToken.None);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    await RecordThumbnailFailureAsync(dbContext, file.Id, file.CurrentPath!, thumbnailPath, ex.Message, CancellationToken.None);
+                }
             }
+            progress?.Invoke(new ThumbnailGenerationProgress(next, candidates.Count, null));
         }
 
         progress?.Invoke(new ThumbnailGenerationProgress(candidates.Count, candidates.Count, null));
+    }
+
+    private static long EstimateDecodeMemory(string path)
+    {
+        const long overhead = 16L * 1024 * 1024;
+        try
+        {
+            using var stream = File.OpenRead(path);
+            using var codec = SKCodec.Create(stream);
+            if (codec is not null)
+                return overhead + (long)codec.Info.Width * codec.Info.Height * Math.Max(4, codec.Info.BytesPerPixel) * 2;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            // Generation records the read failure.
+        }
+        return overhead;
     }
 
     private static async Task ReuseExistingThumbnailsAsync(

@@ -66,36 +66,10 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         Report(request, "Scanning", totalFiles == 0 ? $"No processable files found. Skipped {skippedFiles} thumbnail/system artifact(s)." : $"Found {totalFiles} processable file(s). Skipped {skippedFiles}.", filesFound, filesFound, filesFound, totalBytes);
 
         using var analysisResources = new PreprocessingResources();
-        using var metadataSlots = new SemaphoreSlim(Math.Clamp(analysisResources.ProcessorLimit, 1, 4));
-        var analyzedFiles = new AnalyzedFile[totalFiles];
-        for (var start = 0; start < totalFiles;)
-        {
-            var workers = analysisResources.Workers();
-            var count = Math.Min(Math.Max(32, workers * 2), totalFiles - start);
-            await Parallel.ForEachAsync(
-                Enumerable.Range(start, count),
-                new ParallelOptions { MaxDegreeOfParallelism = workers, CancellationToken = request.CancellationToken },
-                async (index, token) =>
-                {
-                    var file = files[index];
-                    var classification = await classifier.ClassifyAsync(file, token);
-                    var hash = await hashService.ComputeSha256Async(file.FullPath, token);
-                    await metadataSlots.WaitAsync(token);
-                    DateInferenceEvidence evidence;
-                    try
-                    {
-                        evidence = await metadataReader.ReadDateEvidenceAsync(file, token);
-                    }
-                    finally
-                    {
-                        metadataSlots.Release();
-                    }
-
-                    analyzedFiles[index] = new AnalyzedFile(file, classification.MediaKind, hash, evidence, dateInference.Infer(evidence));
-                });
-            start += count;
-            Report(request, "Analyzing", $"Analyzed {start} of {totalFiles}: {files[start - 1].OriginalFileName}", filesFound, start, totalFiles, totalBytes);
-        }
+        var analyzedFiles = await new PreprocessingAnalyzer().AnalyzeAsync(
+            files, classifier, hashService, metadataReader, dateInference, analysisResources,
+            completed => Report(request, "Analyzing", $"Analyzed {completed} of {totalFiles}: {files[completed - 1].OriginalFileName}", filesFound, completed, totalFiles, totalBytes),
+            request.CancellationToken);
         LogDuration("Analyzing", timer);
 
         Report(request, "Planning", "Building deterministic output plan...", filesFound, 0, 1, totalBytes);

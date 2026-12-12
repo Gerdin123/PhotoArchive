@@ -1,9 +1,9 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 
-namespace PhotoArchive.App.Review;
+namespace PhotoArchive.Infrastructure;
 
-internal sealed class PreprocessingResources : IDisposable
+public sealed class PreprocessingResources : IDisposable
 {
     private readonly Process process = Process.GetCurrentProcess();
     private readonly int processorCount = Environment.ProcessorCount;

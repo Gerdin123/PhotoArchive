@@ -38,7 +38,7 @@ public sealed class ArchiveExecutor : IArchiveExecutor
 
         return results;
     }
-    // Only the app uses this with a validated plan. Started copies finish verification before
+    // Callers must validate the plan first. Started copies finish verification before
     // cancellation returns so that the caller can persist the outcome of every file it touched.
     public async Task<IReadOnlyList<PlannedFileOperation>> ExecuteValidatedPlanAsync(
         OutputPlan plan,

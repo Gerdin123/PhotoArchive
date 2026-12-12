@@ -89,38 +89,19 @@ Console.WriteLine($"Input:  {settings.InputRoot}");
 Console.WriteLine($"Output: {settings.OutputRoot}");
 Console.WriteLine(settings.Execute ? "Mode:   execute" : "Mode:   dry-run");
 
-var analyzedFiles = new List<AnalyzedFile>();
-var allFiles = Directory.EnumerateFiles(settings.InputRoot, "*", SearchOption.AllDirectories)
-    .Select(path => new
-    {
-        Path = path,
-        FileName = Path.GetFileName(path),
-        Extension = Path.GetExtension(path)
-    })
-    .ToList();
-var totalFiles = allFiles.Count(file => !PreprocessingFileFilter.ShouldSkip(file.FileName, file.Extension));
-var skippedFiles = allFiles.Count - totalFiles;
-ReportProgress("Scanning", allFiles.Count, allFiles.Count, $"Found {totalFiles} processable file(s). Skipped {skippedFiles}.");
-await foreach (var scannedFile in scanner.ScanAsync(settings.InputRoot))
+var files = new List<ScannedFile>();
+var found = 0;
+await foreach (var file in scanner.ScanAsync(settings.InputRoot))
 {
-    if (PreprocessingFileFilter.ShouldSkip(scannedFile))
-    {
-        continue;
-    }
-
-    var classification = await classifier.ClassifyAsync(scannedFile);
-    var hash = await hashService.ComputeSha256Async(scannedFile.FullPath);
-    var dateEvidence = await metadataReader.ReadDateEvidenceAsync(scannedFile);
-    var inferredDate = dateInference.Infer(dateEvidence);
-
-    analyzedFiles.Add(new AnalyzedFile(
-        ScannedFile: scannedFile,
-        MediaKind: classification.MediaKind,
-        Sha256Hash: hash,
-        DateEvidence: dateEvidence,
-        DateInference: inferredDate));
-    ReportProgress("Analyzing", analyzedFiles.Count, totalFiles, $"Analyzed {analyzedFiles.Count} of {totalFiles}: {scannedFile.OriginalFileName}");
+    found++;
+    if (!PreprocessingFileFilter.ShouldSkip(file)) files.Add(file);
 }
+ReportProgress("Scanning", found, found, $"Found {files.Count} processable file(s). Skipped {found - files.Count}.");
+var skippedFiles = found - files.Count;
+using var resources = new PreprocessingResources();
+var analyzedFiles = await new PreprocessingAnalyzer().AnalyzeAsync(
+    files, classifier, hashService, metadataReader, dateInference, resources,
+    completed => ReportProgress("Analyzing", completed, files.Count, $"Analyzed {completed} of {files.Count}: {files[completed - 1].OriginalFileName}"));
 
 ReportProgress("Planning", 0, 1, "Building deterministic output plan...");
 var run = new PreprocessingRun(settings, runStartedAtUtc, analyzedFiles);
@@ -165,14 +146,16 @@ ReportProgress("Writing manifest", 1, 1, "Pre-copy manifest and operation log wr
 if (settings.Execute)
 {
     ReportProgress("Copying", 0, plan.Operations.Count, "Copying and verifying files...");
-    var executedOperations = await executor.ExecuteAsync(
+    var executedOperations = await executor.ExecuteValidatedPlanAsync(
         plan,
+        Math.Min(2, resources.Workers()),
         operationProgress => ReportProgress(
             "Copying",
             operationProgress.CompletedOperations,
             operationProgress.TotalOperations,
-                $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s)."));
-    plan = plan with { Operations = executedOperations, ExecutionCompleted = true };
+                $"Copied and verified {operationProgress.CompletedOperations} of {operationProgress.TotalOperations} file(s)."),
+        CancellationToken.None);
+    plan = plan with { Operations = executedOperations, ExecutionCompleted = executedOperations.All(operation => operation.ExecutionResult != "Planned") };
     manifestPath = await manifestWriter.WriteAsync(plan, manifestPath: manifestPath);
     operationLogPath = await operationLogWriter.WriteAsync(plan);
 }
@@ -231,7 +214,7 @@ return 0;
 
 void PrintRunSummary()
 {
-    Console.WriteLine($"Files scanned: {analyzedFiles.Count}");
+    Console.WriteLine($"Files scanned: {analyzedFiles.Length}");
     Console.WriteLine($"Files skipped: {skippedFiles}");
     Console.WriteLine($"Manifest:      {manifestPath}");
     Console.WriteLine($"Operation log: {operationLogPath}");
