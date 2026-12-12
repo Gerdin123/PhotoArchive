@@ -68,7 +68,7 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         using var analysisResources = new PreprocessingResources();
         var analyzedFiles = await new PreprocessingAnalyzer().AnalyzeAsync(
             files, classifier, hashService, metadataReader, dateInference, analysisResources,
-            completed => Report(request, "Analyzing", $"Analyzed {completed} of {totalFiles}: {files[completed - 1].OriginalFileName}", filesFound, completed, totalFiles, totalBytes),
+            completed => Report(request, "Analyzing", $"Analyzed {completed} of {totalFiles}", filesFound, completed, totalFiles, totalBytes),
             request.CancellationToken);
         LogDuration("Analyzing", timer);
 

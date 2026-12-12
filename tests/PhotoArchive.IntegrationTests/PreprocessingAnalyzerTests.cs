@@ -6,6 +6,38 @@ namespace PhotoArchive.IntegrationTests;
 public sealed class PreprocessingAnalyzerTests
 {
     [Fact]
+    public async Task Grouped_metadata_matches_single_file_reads_for_mixed_files()
+    {
+        var root = Directory.CreateTempSubdirectory("photoarchive-metadata-");
+        try
+        {
+            var files = new List<ScannedFile>();
+            for (var index = 0; index < 11; index++)
+            {
+                var name = $"bild 日本 {index}.jpg";
+                var path = Path.Combine(root.FullName, name);
+                if (index % 2 == 0)
+                    File.Copy(Path.Combine(AppContext.BaseDirectory, "Fixtures", "inspection-red.heic"), path);
+                else
+                    await File.WriteAllTextAsync(path, "invalid image");
+                files.Add(new ScannedFile(path, name, ".jpg", new FileInfo(path).Length));
+            }
+            var reader = new ExifToolMetadataReader(new FileSystemMetadataReader());
+            var expected = new List<DateInferenceEvidence>();
+            foreach (var file in files)
+                expected.Add(await reader.ReadDateEvidenceAsync(file));
+            using var resources = new PreprocessingResources();
+            var analyzed = await new PreprocessingAnalyzer().AnalyzeAsync(files, new SimpleFileClassifier(),
+                new FileSystemHashService(), reader, new DateInferenceService(), resources);
+            Assert.Equal(expected, analyzed.Select(file => file.DateEvidence));
+        }
+        finally
+        {
+            root.Delete(recursive: true);
+        }
+    }
+
+    [Fact]
     public async Task Analysis_preserves_input_order_and_bounds_metadata_concurrency()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-analysis-{Guid.NewGuid():N}");
