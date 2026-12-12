@@ -26,38 +26,10 @@ public sealed class ExifToolMetadataReader : IMetadataReader
 
         try
         {
-            using var process = StartExifTool(file.FullPath);
-            var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
-            try
-            {
-                await Task.WhenAll(stdout, stderr, process.WaitForExitAsync(cancellationToken));
-            }
-            catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
-            {
-                try
-                {
-                    if (!process.HasExited)
-                    {
-                        process.Kill(entireProcessTree: true);
-                        await process.WaitForExitAsync(CancellationToken.None);
-                    }
-                }
-                catch (InvalidOperationException) when (process.HasExited)
-                {
-                    // The process exited between the check and the kill.
-                }
-
-                throw;
-            }
-
-            var output = await stdout;
-            if (process.ExitCode != 0 || string.IsNullOrWhiteSpace(output))
-            {
-                return fallbackEvidence;
-            }
-
-            return ParseEvidence(file.OriginalFileName, output, fallbackEvidence);
+            var (code, json) = await RunAsync([file], cancellationToken);
+            if (code != 0 || string.IsNullOrWhiteSpace(json)) return fallbackEvidence;
+            using var document = JsonDocument.Parse(json);
+            return ParseEvidence(file.OriginalFileName, document.RootElement.EnumerateArray().FirstOrDefault(), fallbackEvidence);
         }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException or JsonException or FormatException)
         {
@@ -66,7 +38,75 @@ public sealed class ExifToolMetadataReader : IMetadataReader
         }
     }
 
-    private Process StartExifTool(string path)
+    internal async Task<DateInferenceEvidence[]> ReadGroupAsync(ScannedFile[] files, CancellationToken token)
+    {
+        var evidence = new DateInferenceEvidence[files.Length];
+        for (var i = 0; i < files.Length; i++)
+            evidence[i] = await fallbackReader.ReadDateEvidenceAsync(files[i], token);
+
+        var matched = new bool[files.Length];
+        try
+        {
+            var (code, json) = await RunAsync(files, token);
+            using var document = JsonDocument.Parse(json);
+            var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+            foreach (var row in document.RootElement.EnumerateArray())
+            {
+                var source = TryReadString(row, "SourceFile");
+                if (source is null || row.TryGetProperty("Error", out _) || (code != 0 && files.Length == 1)) continue;
+                var index = Array.FindIndex(files, file => string.Equals(
+                    file.FullPath, source.Replace(Path.AltDirectorySeparatorChar, Path.DirectorySeparatorChar), comparison));
+                if (index < 0) continue;
+                evidence[index] = ParseEvidence(files[index].OriginalFileName, row, evidence[index]);
+                matched[index] = true;
+            }
+        }
+        catch (Win32Exception)
+        {
+            token.ThrowIfCancellationRequested();
+            return evidence;
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            token.ThrowIfCancellationRequested();
+        }
+        for (var i = 0; files.Length > 1 && i < files.Length; i++)
+            if (!matched[i]) evidence[i] = await ReadDateEvidenceAsync(files[i], token);
+        return evidence;
+    }
+
+    private async Task<(int ExitCode, string Json)> RunAsync(ScannedFile[] files, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var process = StartExifTool(files);
+        var stdout = process.StandardOutput.ReadToEndAsync(cancellationToken);
+        var stderr = process.StandardError.ReadToEndAsync(cancellationToken);
+        try
+        {
+            await Task.WhenAll(stdout, stderr, process.WaitForExitAsync(cancellationToken));
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            try
+            {
+                if (!process.HasExited)
+                {
+                    process.Kill(entireProcessTree: true);
+                    await process.WaitForExitAsync(CancellationToken.None);
+                }
+            }
+            catch (InvalidOperationException) when (process.HasExited)
+            {
+                // The process exited between the check and the kill.
+            }
+
+            throw;
+        }
+
+        return (process.ExitCode, await stdout);
+    }
+
+    private Process StartExifTool(ScannedFile[] files)
     {
         var startInfo = ExifToolProcess.CreateStartInfo(executable);
 
@@ -78,18 +118,16 @@ public sealed class ExifToolMetadataReader : IMetadataReader
         startInfo.ArgumentList.Add("-Model");
         startInfo.ArgumentList.Add("-ImageWidth");
         startInfo.ArgumentList.Add("-ImageHeight");
-        startInfo.ArgumentList.Add(path);
+        foreach (var file in files) startInfo.ArgumentList.Add(file.FullPath);
 
         return Process.Start(startInfo) ?? throw new InvalidOperationException("Unable to start ExifTool.");
     }
 
     private static DateInferenceEvidence ParseEvidence(
         string originalFileName,
-        string json,
+        JsonElement first,
         DateInferenceEvidence fallbackEvidence)
     {
-        using var document = JsonDocument.Parse(json);
-        var first = document.RootElement.EnumerateArray().FirstOrDefault();
 
         return new DateInferenceEvidence(
             OriginalFileName: originalFileName,
