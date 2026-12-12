@@ -6,12 +6,11 @@ Choose checks from the change's observable behavior and dependency boundaries. R
 
 | Change | Checks |
 | --- | --- |
-| Docs, agent instructions, skill text only | `git diff --check`; validate changed local links and skill frontmatter; inspect for contradictory guidance. No .NET/Rust/media suite unless executable behavior changed. |
+| Docs, agent instructions, skill text only | `git diff --check`; validate changed local links and skill frontmatter; inspect for contradictory guidance. No .NET/media suite unless executable behavior changed. |
 | Domain dates, naming, duplicate selection, collision rules | Core tests, affected integration tests, normalized golden output plans. Include reruns, unsupported/unknown dates and affected-day resequencing. |
 | Filesystem, SQLite, manifests, metadata | Affected integration tests on fixture copies: originals/hashes, collision refusal, failure/recovery, transactions, repeat import, provenance/audit. Add Core/App checks when their contracts change. |
 | Viewmodels, settings, language | App tests and relevant integration tests; GUI interactions for visible binding/language changes. Cover fallback, persistence, unsaved state, and partial/corrupt writes when affected. |
 | XAML, media surfaces, native playback | Relevant GUI interaction/screenshot tests and App state tests. For LibVLC lifecycle/decoding changes run real Windows playback tests, not only controlled screenshot frames. |
-| Rust, C#/Rust handoff, shared planning/schema | Rust fmt/clippy/tests, C# manifest tests and shared parity fixtures; full .NET suite if importer/shared review behavior changes. |
 | Dependencies, shared build settings, release packaging | Restore/build/test affected runtimes, refresh dependency advisories, and package smoke checks when distribution changes. |
 
 The test projects are `PhotoArchive.Core.Tests`, `PhotoArchive.App.Tests`, `PhotoArchive.IntegrationTests`, and `PhotoArchive.Gui.Tests`. GUI/native coverage needs Windows and the pinned rendering/media dependencies. Read [GUI regression tests](gui-regression-tests.md) before updating snapshots; inspect every changed image and then compare without the update flag.
@@ -34,7 +33,7 @@ Focused examples:
 
 ```powershell
 dotnet test tests/PhotoArchive.Core.Tests/PhotoArchive.Core.Tests.csproj -m:1
-dotnet test tests/PhotoArchive.IntegrationTests/PhotoArchive.IntegrationTests.csproj -m:1 --filter 'FullyQualifiedName~ManifestImportTests|FullyQualifiedName~RustPreprocessorParityTests'
+dotnet test tests/PhotoArchive.IntegrationTests/PhotoArchive.IntegrationTests.csproj -m:1 --filter 'FullyQualifiedName~ManifestImportTests'
 ```
 
 For cross-layer changes or release verification:
@@ -48,9 +47,8 @@ Only use `--no-build` after a successful matching build with unchanged inputs/co
 
 Compiler/analyzer warnings are errors through `Directory.Build.props`; fix causes rather than weakening it. Review skipped or platform-dependent coverage explicitly. Never describe a skip, blocked tool, or missing fixture as a passing verification.
 
-## Rust, packages, and performance
+## Packages, and performance
 
-Use the fmt/clippy/test and Windows publish/smoke commands in [Rust preprocessing](rust-preprocessing.md). Shared manifest or planning changes require `RustPreprocessorParityTests` against the current Rust executable; rebuild it after relevant source/lockfile changes.
 
 For NuGet dependency changes:
 
@@ -61,9 +59,8 @@ dotnet list PhotoArchive.slnx package --vulnerable --include-transitive
 
 Installer/distribution/legal-material changes also use `scripts/tests/release-contract-tests.ps1`, `scripts/tests/distribution-contract-tests.ps1` and `scripts/tests/license-contract-tests.ps1` as applicable. A new dependency needs recorded licenses/notices and native source review under [redistribution readiness](redistribution.md). Use the disposable [installed-update harness](installer-updates.md) for actual setup/restart/uninstall behavior; local-file feed checks do not certify public GitHub delivery.
 
-For Cargo dependency changes, query a current advisory service/scanner against the resolved `Cargo.lock` packages, including transitive dependencies, and record the scanner/date. Do not introduce known vulnerable packages or suppress advisories by default. Network failure means the advisory check is incomplete, not clean. Narrow documented exceptions require a defensible reason and relevant coverage.
 
-Run the [50,000-file Home benchmark](home-performance.md) for Home query/paging/rendering performance changes; it is not required for unrelated edits. Run [Windows package smoke checks](rust-preprocessing.md#self-contained-package-verification) for runtime/decoder/CLI packaging changes.
+Run the [50,000-file Home benchmark](home-performance.md) for Home query/paging/rendering performance changes; it is not required for unrelated edits. Run [Windows package smoke checks](windows-preprocessing.md#self-contained-package-verification) for runtime/decoder/CLI packaging changes.
 
 ## Logs and completion
 

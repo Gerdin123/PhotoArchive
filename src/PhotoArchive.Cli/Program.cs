@@ -1,4 +1,5 @@
-using System.Diagnostics;
+using PhotoArchive.App.Review;
+using PhotoArchive.App.Diagnostics;
 using PhotoArchive.Infrastructure;
 using PhotoArchive.Infrastructure.Manifest;
 using PhotoArchive.Infrastructure.Persistence;
@@ -56,52 +57,47 @@ if (options.WriteMetadata)
 }
 
 
-// Preserve automation and metadata commands while routing all external preprocessing to Rust.
-ApplicationStoragePaths.RequireOutsideInstallation(options.OutputRoot);
-if (options.DatabasePath is { } database)
+if (Path.GetRelativePath(options.InputRoot, options.OutputRoot) == ".")
 {
-    ApplicationStoragePaths.RequireOutsideInstallation(database);
-    if (File.Exists(database)) await new DatabaseUpgradeService().EnsureReadyAsync(database);
-}
-var executableName = OperatingSystem.IsWindows() ? "Rust-preprocessor.exe" : "Rust-preprocessor";
-var executable = Path.Combine(AppContext.BaseDirectory, executableName);
-if (!File.Exists(executable))
-{
-    for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
-    {
-        if (!File.Exists(Path.Combine(directory.FullName, "PhotoArchive.slnx"))) continue;
-        var target = Path.Combine(directory.FullName, "src", "PhotoArchive.Preprocessor", "target");
-        executable = Path.Combine(target, "x86_64-pc-windows-msvc", "release", executableName);
-        if (!File.Exists(executable)) executable = Path.Combine(target, "release", executableName);
-        break;
-    }
-}
-if (!File.Exists(executable))
-{
-    Console.Error.WriteLine("Build or install Rust-preprocessor before starting preprocessing.");
+    Console.Error.WriteLine("Input and output must use different directories.");
     return 2;
 }
-var manifest = options.ManifestPath ?? Path.Combine(options.OutputRoot, "Manifests", $"preprocessing-{Guid.NewGuid():N}.json");
-var start = new ProcessStartInfo(executable) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
-foreach (var value in new[] { "--input", options.InputRoot, "--output", options.OutputRoot, "--manifest", manifest })
-    start.ArgumentList.Add(value);
-if (options.Execute) start.ArgumentList.Add("--execute");
-if (options.AllowOutputInsideInput) start.ArgumentList.Add("--allow-output-inside-input");
-if (options.PreviewReplacingOutput) start.ArgumentList.Add("--preview-replacing-output");
-if (options.ApprovedPlanPath is { } approved)
+var scratch = options.DatabasePath is null ? Directory.CreateTempSubdirectory("photoarchive-cli-") : null;
+try
 {
-    start.ArgumentList.Add("--approved-plan");
-    start.ArgumentList.Add(approved);
+    var request = new PreprocessorRunRequest(options.InputRoot, options.OutputRoot,
+        options.DatabasePath ?? Path.Combine(scratch!.FullName, "review.db"), new ConsoleProgress(),
+        DateTimeOffset.UtcNow, CancellationToken.None)
+    {
+        Execute = options.Execute,
+        PreviewReplacingOutput = options.PreviewReplacingOutput,
+        AllowOutputInsideInput = options.AllowOutputInsideInput,
+        ApprovedManifestPath = options.ApprovedPlanPath
+    };
+    if (options.ManifestPath is { } path) request = request with { ManifestPath = path };
+    if (File.Exists(request.ManifestPath)) throw new IOException("Manifest already exists.");
+    await new CSharpInProcessPreprocessorRunner(AppLog.Current, new PlaceholderVideoThumbnailService()).RunAsync(request);
+    Console.WriteLine($"Manifest: {request.ManifestPath}");
+    return 0;
 }
-using var rust = Process.Start(start) ?? throw new IOException("Unable to start Rust-preprocessor.");
-await Task.WhenAll(ForwardAsync(rust.StandardOutput, Console.Out), ForwardAsync(rust.StandardError, Console.Error),
-    rust.WaitForExitAsync());
-if (rust.ExitCode == 0 && options.DatabasePath is { } databasePath)
-    await new PreprocessingManifestImporter().ImportAsync(manifest, options.InputRoot, options.OutputRoot, databasePath);
-return rust.ExitCode;
-
-static async Task ForwardAsync(StreamReader source, TextWriter destination)
+catch (Exception error) when (error is IOException or InvalidOperationException or UnauthorizedAccessException)
 {
-    while (await source.ReadLineAsync() is { } line)
-        await destination.WriteLineAsync(line);
+    Console.Error.WriteLine(error.Message);
+    return error.Message.StartsWith("Completed with ", StringComparison.Ordinal) ? 3 : 2;
+}
+finally
+{
+    if (scratch is not null)
+    {
+        var builder = new Microsoft.Data.Sqlite.SqliteConnectionStringBuilder { DataSource = Path.Combine(scratch.FullName, "review.db"), Mode = Microsoft.Data.Sqlite.SqliteOpenMode.ReadWriteCreate, Pooling = true };
+        using var connection = new Microsoft.Data.Sqlite.SqliteConnection(builder.ConnectionString);
+        Microsoft.Data.Sqlite.SqliteConnection.ClearPool(connection);
+        scratch.Delete(recursive: true);
+    }
+}
+
+sealed class ConsoleProgress : IProgress<DirectorySetupProgress>
+{
+    public void Report(DirectorySetupProgress progress) =>
+        Console.WriteLine($"PROGRESS|{progress.Phase}|{progress.FilesProcessed}|{progress.TotalFiles}|{progress.Message}");
 }

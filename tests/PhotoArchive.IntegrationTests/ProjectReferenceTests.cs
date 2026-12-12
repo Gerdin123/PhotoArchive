@@ -18,8 +18,7 @@ public sealed class ProjectReferenceTests
     {
         var factory = new PreprocessorRunnerFactory(
             new NullApplicationLogger(),
-            new PlaceholderVideoThumbnailService(),
-            TimeSpan.FromMinutes(1));
+            new PlaceholderVideoThumbnailService());
 
         var runners = Enum.GetValues<PreprocessorEngine>()
             .Select(factory.Create)
@@ -31,7 +30,6 @@ public sealed class ProjectReferenceTests
             runners.Select(runner => runner.Engine).OrderBy(engine => engine).ToArray());
         Assert.Equal(runners.Length, runners.Select(runner => runner.GetType()).Distinct().Count());
         Assert.Contains(runners, runner => runner.GetType() == typeof(CSharpInProcessPreprocessorRunner));
-        Assert.Contains(runners, runner => runner.GetType() == typeof(RustCliPreprocessorRunner));
     }
 
     private sealed class NullApplicationLogger : IApplicationLogger

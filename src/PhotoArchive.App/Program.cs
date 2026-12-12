@@ -36,12 +36,6 @@ internal static class Program
             Environment.ExitCode = ImageInspectionWorker.Run();
             return;
         }
-        if (args is [ThumbnailDecodeWorker.Argument])
-        {
-            Environment.ExitCode = ThumbnailDecodeWorker.Run();
-            return;
-        }
-
         Velopack.VelopackApp.Build().SetAutoApplyOnStartup(false).Run();
 
         var completeUpdate = Array.IndexOf(args, "--verify-update-completed");

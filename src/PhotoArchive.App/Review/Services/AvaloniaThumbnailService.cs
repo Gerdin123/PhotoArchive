@@ -24,7 +24,9 @@ public sealed class AvaloniaThumbnailService : IThumbnailService
         return analysis.ThumbnailPath;
     }
 
-    public Task<ThumbnailAnalysis> CreateThumbnailWithAnalysisAsync(
+    private static readonly SemaphoreSlim DecoderSlot = new(1);
+
+    public async Task<ThumbnailAnalysis> CreateThumbnailWithAnalysisAsync(
         string sourcePath,
         string outputPath,
         CancellationToken cancellationToken = default)
@@ -35,21 +37,60 @@ public sealed class AvaloniaThumbnailService : IThumbnailService
             throw new FileNotFoundException("Source image does not exist.", sourcePath);
         }
 
-        var (decoded, origin) = DecodeRaw(sourcePath);
+        SKBitmap decoded;
+        SKEncodedOrigin origin;
+        try
+        {
+            (decoded, origin) = DecodeRaw(sourcePath);
+        }
+        catch (NotSupportedException)
+        {
+            await DecoderSlot.WaitAsync(cancellationToken);
+            try
+            {
+                using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+                timeout.CancelAfter(TimeSpan.FromSeconds(60));
+                await using var session = await ImageInspectionSession.OpenAsync(sourcePath, timeout.Token);
+                var size = CalculateThumbnailSize(session.Width, session.Height, ThumbnailMaxEdge);
+                var region = new ImagePixelRegion(0, 0, session.Width, session.Height);
+                var frame = await session.ReadAsync(new ImageInspectionRequest(region, size.Width, size.Height), timeout.Token);
+                using var pixels = new SKBitmap(size.Width, size.Height, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+                System.Runtime.InteropServices.Marshal.Copy(frame.BgraPixels, 0, pixels.GetPixels(), frame.BgraPixels.Length);
+                return SaveThumbnail(outputPath, pixels, session.Width, session.Height);
+            }
+            catch (EndOfStreamException ex)
+            {
+                throw new NotSupportedException("The image decoder could not read this file.", ex);
+            }
+            catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+            {
+                throw new TimeoutException("Timed out decoding the thumbnail.");
+            }
+            finally
+            {
+                DecoderSlot.Release();
+            }
+        }
         using (decoded)
         {
-        if (decoded.Width <= 0 || decoded.Height <= 0)
-        {
-            throw new NotSupportedException("The image has invalid dimensions.");
-        }
+            if (decoded.Width <= 0 || decoded.Height <= 0)
+            {
+                throw new NotSupportedException("The image has invalid dimensions.");
+            }
 
-        var orientedDimensions = GetOrientedDimensions(origin, decoded.Width, decoded.Height);
-        var thumbnailSize = CalculateThumbnailSize(orientedDimensions.Width, orientedDimensions.Height, ThumbnailMaxEdge);
-        var rawThumbnailSize = SwapsAxes(origin)
-            ? (Width: thumbnailSize.Height, Height: thumbnailSize.Width)
-            : thumbnailSize;
-        using var rawThumbnail = Resize(decoded, rawThumbnailSize.Width, rawThumbnailSize.Height);
-        using var thumbnail = ApplyOrigin(rawThumbnail, origin);
+            var orientedDimensions = GetOrientedDimensions(origin, decoded.Width, decoded.Height);
+            var thumbnailSize = CalculateThumbnailSize(orientedDimensions.Width, orientedDimensions.Height, ThumbnailMaxEdge);
+            var rawThumbnailSize = SwapsAxes(origin)
+                ? (Width: thumbnailSize.Height, Height: thumbnailSize.Width)
+                : thumbnailSize;
+            using var rawThumbnail = Resize(decoded, rawThumbnailSize.Width, rawThumbnailSize.Height);
+            using var thumbnail = ApplyOrigin(rawThumbnail, origin);
+            return SaveThumbnail(outputPath, thumbnail, orientedDimensions.Width, orientedDimensions.Height);
+        }
+    }
+
+    private static ThumbnailAnalysis SaveThumbnail(string outputPath, SKBitmap thumbnail, int width, int height)
+    {
         var outputDirectory = Path.GetDirectoryName(outputPath);
         if (!string.IsNullOrWhiteSpace(outputDirectory))
         {
@@ -64,9 +105,7 @@ public sealed class AvaloniaThumbnailService : IThumbnailService
             data.SaveTo(stream);
         }
 
-        var analysis = AnalyzeBitmap(outputPath, thumbnail, orientedDimensions.Width, orientedDimensions.Height);
-        return Task.FromResult(analysis);
-        }
+        return AnalyzeBitmap(outputPath, thumbnail, width, height);
     }
 
     public Task<ThumbnailAnalysis> AnalyzeExistingImageAsync(

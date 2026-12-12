@@ -97,8 +97,6 @@ try {
     & (Join-Path $PSScriptRoot 'package-windows-installer.ps1') -PackagePath $firstPackage -OutputDirectory $firstSetup -AllowDirty *> (Join-Path $logDirectory 'pack-before.log')
     try {
         $restores += Set-TestVersion 'eng/Version.props' '(?s)(<Version>)[^<]+(</Version>)'
-        $restores += Set-TestVersion 'src/PhotoArchive.Preprocessor/Cargo.toml' '(?m)(^version\s*=\s*")[^"]+(")'
-        $restores += Set-TestVersion 'src/PhotoArchive.Preprocessor/Cargo.lock' '(?m)(^name = "photoarchive-preprocessor"\r?\nversion = ")[^"]+(")'
         $secondPackage=Join-Path $output 'beta-after/win-x64'; $secondSetup=Join-Path $output 'beta-after/setup'
         & (Join-Path $PSScriptRoot 'publish-windows-release.ps1') -OutputDirectory $secondPackage -AllowDirty *> (Join-Path $logDirectory 'publish-after.log')
         & (Join-Path $PSScriptRoot 'package-windows-installer.ps1') -PackagePath $secondPackage -OutputDirectory $secondSetup -AllowDirty *> (Join-Path $logDirectory 'pack-after.log')

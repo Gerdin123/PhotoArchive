@@ -35,7 +35,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private string? outputRoot;
     private string? databasePath;
     private bool forceClean;
-    private PreprocessorEngine preprocessorEngine = RustCliPreprocessorRunner.DefaultEngine;
+    private PreprocessorEngine preprocessorEngine = PreprocessorEngine.CSharpInProcess;
     private bool isSelectionVisible = true;
     private bool isProgressVisible;
     private bool isSummaryVisible;
@@ -146,25 +146,9 @@ public sealed class SetupPageViewModel : ObservableViewModel
         {
             if (SetProperty(ref preprocessorEngine, value))
             {
-                OnPropertyChanged(nameof(PreprocessorSelectedIndex));
                 OnPropertyChanged(nameof(StartAction));
                 OnPropertyChanged(nameof(SummaryPreprocessor));
             }
-        }
-    }
-
-    public int PreprocessorSelectedIndex
-    {
-        get => PreprocessorEngine == PreprocessorEngine.RustCli ? 1 : 0;
-        set
-        {
-            var engine = value switch
-            {
-                1 => PreprocessorEngine.RustCli,
-                _ => PreprocessorEngine.CSharpInProcess
-            };
-            PreprocessorEngine = engine;
-            OnPropertyChanged();
         }
     }
 
@@ -239,12 +223,6 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public ICommand ChooseDatabasePathCommand { get; set; }
 
     public string LogDirectoryText => $"Logs: {AppLog.Current.LogDirectory}";
-    public IReadOnlyList<string> PreprocessorOptions { get; } =
-    [
-        "C# in-process (parallel)",
-        "Rust C (8 files per call, queues)"
-    ];
-
     public bool IsSelectionVisible
     {
         get => isSelectionVisible;
@@ -412,7 +390,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public string SummaryVideos => (Summary?.Videos ?? 0).ToString();
     public string SummaryDuplicateCount => (Summary?.Duplicates ?? 0).ToString();
     public string SummaryUnsupportedCount => (Summary?.UnsupportedFiles ?? 0).ToString();
-    public string SummaryPreprocessor => PreprocessorOptions[PreprocessorSelectedIndex];
+    public string SummaryPreprocessor => "C# in-process (parallel)";
     public string SummaryOriginalFolderPath => InputRoot ?? string.Empty;
     public string SummaryOutputFolderPath => Summary?.OutputRoot ?? string.Empty;
     public string SummaryDatabasePathValue => Summary?.DatabasePath ?? string.Empty;
@@ -482,7 +460,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        var settings = settingsStore.Update(previous => previous with
+        settingsStore.Update(previous => previous with
         {
             InputRoot = InputRoot,
             OutputRoot = OutputRoot,
@@ -491,8 +469,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
         });
 
         AppLog.Current.Info(nameof(SetupPage), $"Open/preprocess requested for input '{InputRoot}', output '{OutputRoot}', database '{DatabasePath}', preprocessor '{PreprocessorEngine}'.");
-        var service = serviceFactory?.Invoke() ?? new DirectorySetupService(
-            externalPreprocessorTimeout: TimeSpan.FromMinutes(settings.ExternalPreprocessorTimeoutMinutes));
+        var service = serviceFactory?.Invoke() ?? new DirectorySetupService();
         var result = await service.OpenOrPreprocessAsync(
             InputRoot ?? string.Empty,
             OutputRoot ?? string.Empty,
@@ -696,7 +673,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
             InputRoot = settings.InputRoot;
             OutputRoot = settings.OutputRoot;
             DatabasePath = settings.DatabasePath ?? databasePath;
-            PreprocessorEngine = settings.PreprocessorEngine ?? RustCliPreprocessorRunner.DefaultEngine;
+            PreprocessorEngine = settings.PreprocessorEngine ?? PreprocessorEngine.CSharpInProcess;
             return;
         }
 

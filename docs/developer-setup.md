@@ -36,18 +36,3 @@ Install ExifTool when you want EXIF/XMP extraction and metadata export. Without 
 4. Run `Get-Command exiftool -All` to see which executable is selected, then run `exiftool -ver` to check its version.
 
 To update ExifTool when the repository pin changes, extract the new ZIP to a fresh directory, point your user `Path` at that directory, and repeat the checks. For the release package's bundled tool and Unicode-path handling, see [Production build](production-release.md) and [ExifTool Windows compatibility](exiftool-windows-compatibility.md).
-
-## 4. Add Rust if you need the Rust preprocessor
-
-In **Visual Studio Installer**, add **Desktop development with C++** with the MSVC x64/x86 build tools and a Windows SDK. Install the stable Windows x64 MSVC toolchain with [rustup](https://www.rust-lang.org/tools/install). If rustup is already installed, update the toolchain with `rustup update stable-x86_64-pc-windows-msvc`.
-
-In a new PowerShell window at the repository root, verify and build the toolchain target:
-
-```powershell
-rustup show
-rustc +stable-x86_64-pc-windows-msvc --version
-cargo +stable-x86_64-pc-windows-msvc --version
-cargo +stable-x86_64-pc-windows-msvc build --release --locked --target x86_64-pc-windows-msvc --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml
-```
-
-If the linker is missing, check the C++ workload and Windows SDK in Visual Studio Installer. Restart PhotoArchive after building so it can discover the Rust CLI in the repository's Cargo output. See [Rust preprocessing](rust-preprocessing.md) for running the preprocessor directly and [Verification](verification.md) for choosing tests.

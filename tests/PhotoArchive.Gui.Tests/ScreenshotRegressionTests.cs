@@ -344,7 +344,7 @@ public sealed class ScreenshotRegressionTests
         private SetupPage CreateSetup(string scenario)
         {
             var store = new DirectorySetupSettingsStore(Path.Combine(Root, "settings.json"));
-            store.Save(new DirectorySetupSettings(@"X:\PhotoArchive\Original", @"X:\PhotoArchive\Cleaned", @"X:\PhotoArchive\Cleaned\photoarchive.db", PreprocessorEngine.RustCli));
+            store.Save(new DirectorySetupSettings(@"X:\PhotoArchive\Original", @"X:\PhotoArchive\Cleaned", @"X:\PhotoArchive\Cleaned\photoarchive.db", PreprocessorEngine.CSharpInProcess));
             var setup = new SetupPage(@"X:\PhotoArchive\Cleaned\photoarchive.db", _ => Task.CompletedTask, _ => { }, store);
             var model = Assert.IsType<SetupPageViewModel>(setup.DataContext);
             setup.FindControl<TextBlock>("LogDirectoryTextBlock")!.Text = @"Logs: X:\PhotoArchive\Logs";
@@ -365,7 +365,7 @@ public sealed class ScreenshotRegressionTests
             else if (scenario == "setup-summary")
             {
                 Invoke(model, "ShowSummaryStage", new DirectorySetupResult(true, 10, 7, 1, 1, 1, 4 * 1024 * 1024, TimeSpan.FromSeconds(20),
-                    @"X:\PhotoArchive\Cleaned\photoarchive.db", @"X:\PhotoArchive\Cleaned", "Directory preprocessed and opened with Rust CLI preprocessor."));
+                    @"X:\PhotoArchive\Cleaned\photoarchive.db", @"X:\PhotoArchive\Cleaned", "Directory preprocessed and opened with C# in-process preprocessor."));
             }
             else
             {

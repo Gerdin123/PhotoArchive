@@ -30,7 +30,6 @@ public sealed class AvaloniaReviewSmokeTests
         Assert.NotNull(setupPage.FindControl<TextBox>("InputPathTextBox"));
         Assert.NotNull(setupPage.FindControl<TextBox>("OutputPathTextBox"));
         Assert.NotNull(setupPage.FindControl<TextBox>("DatabasePathTextBox"));
-        Assert.NotNull(setupPage.FindControl<ComboBox>("PreprocessorComboBox"));
         Assert.NotNull(setupPage.FindControl<CheckBox>("ForceCleanCheckBox"));
 
         var text = GetTextBlocks(setupPage).Select(textBlock => textBlock.Text).ToArray();

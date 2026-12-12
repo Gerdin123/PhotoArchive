@@ -26,10 +26,6 @@ function Get-PhotoArchiveReleaseSettings {
     if ($values.AssemblyVersion -ne $assembly -or $values.FileVersion -ne $assembly) {
         throw 'AssemblyVersion and FileVersion must match the release numeric version.'
     }
-    $cargo = Get-Content -LiteralPath (Join-Path $RepositoryPath 'src/PhotoArchive.Preprocessor/Cargo.toml') -Raw
-    $package = [regex]::Match($cargo, '(?ms)^\[package\]\s*(.*?)(?=^\[|\z)').Groups[1].Value
-    $rustVersion = [regex]::Match($package, '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
-    if ($rustVersion -ne $version) { throw 'Cargo package version must match eng/Version.props.' }
     $tools = Get-Content -LiteralPath (Join-Path $RepositoryPath '.config/dotnet-tools.json') -Raw | ConvertFrom-Json
     if ($tools.tools.vpk.version -notmatch '^\d+\.\d+\.\d+$') { throw 'Pin a stable, exact vpk tool version.' }
     [xml]$app = Get-Content -LiteralPath (Join-Path $RepositoryPath 'src/PhotoArchive.App/PhotoArchive.App.csproj') -Raw

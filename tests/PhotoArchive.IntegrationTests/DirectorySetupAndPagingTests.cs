@@ -39,7 +39,7 @@ public sealed class DirectorySetupAndPagingTests
                 InputRoot: Path.Combine(root, "input"),
                 OutputRoot: Path.Combine(root, "output"),
                 DatabasePath: Path.Combine(root, "output", "photoarchive.db"),
-                PreprocessorEngine: PreprocessorEngine.RustCli);
+                PreprocessorEngine: PreprocessorEngine.CSharpInProcess);
 
             store.Save(settings);
 
@@ -59,82 +59,6 @@ public sealed class DirectorySetupAndPagingTests
         }
         finally
         {
-            if (Directory.Exists(root))
-            {
-                Directory.Delete(root, recursive: true);
-            }
-        }
-    }
-
-    [Fact]
-    public async Task DirectorySetupService_csharp_cli_timeout_fails_visibly()
-    {
-        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-cli-timeout-{Guid.NewGuid():N}");
-        var input = Path.Combine(root, "input");
-        var output = Path.Combine(root, "output");
-        var databasePath = Path.Combine(root, "photoarchive.db");
-        Directory.CreateDirectory(input);
-        await File.WriteAllBytesAsync(Path.Combine(input, "IMG_20100102.jpg"), new byte[] { 0xff, 0xd8, 0xff, 0x01 });
-
-        try
-        {
-            var exception = await Assert.ThrowsAsync<TimeoutException>(() =>
-                new DirectorySetupService(externalPreprocessorTimeout: TimeSpan.Zero)
-                    .OpenOrPreprocessAsync(
-                        input,
-                        output,
-                        databasePath,
-                        preprocessorEngine: PreprocessorEngine.RustCli));
-
-            Assert.Contains("Rust CLI preprocessor did not finish", exception.Message);
-            Assert.Contains("fail visibly", exception.Message);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
-            if (Directory.Exists(root))
-            {
-                Directory.Delete(root, recursive: true);
-            }
-        }
-    }
-
-    [Fact]
-    public async Task DirectorySetupService_reuses_existing_database_with_rust_selected()
-    {
-        var root = Path.Combine(Path.GetTempPath(), $"photoarchive-setup-rust-missing-{Guid.NewGuid():N}");
-        var input = Path.Combine(root, "input");
-        var output = Path.Combine(root, "output");
-        var databasePath = Path.Combine(root, "photoarchive.db");
-        Directory.CreateDirectory(input);
-
-        try
-        {
-            await using (var dbContext = PhotoArchiveDbContextFactory.Create(databasePath))
-            {
-                await dbContext.Database.MigrateAsync();
-                dbContext.ArchiveFiles.Add(new ArchiveFile
-                {
-                    OriginalPath = Path.Combine(input, "old.jpg"),
-                    CurrentPath = Path.Combine(output, "Photos", "old.jpg"),
-                    OriginalFileName = "old.jpg",
-                    Extension = ".jpg",
-                    FileSizeBytes = 1,
-                    Sha256Hash = "old",
-                    MediaKind = MediaKind.SupportedImage,
-                    Status = ArchiveFileStatus.Processed
-                });
-                await dbContext.SaveChangesAsync();
-            }
-
-            var result = await new DirectorySetupService().OpenOrPreprocessAsync(
-                input, output, databasePath, preprocessorEngine: PreprocessorEngine.RustCli);
-            Assert.False(result.Preprocessed);
-            Assert.Equal(1, result.FileCount);
-        }
-        finally
-        {
-            SqliteConnection.ClearAllPools();
             if (Directory.Exists(root))
             {
                 Directory.Delete(root, recursive: true);

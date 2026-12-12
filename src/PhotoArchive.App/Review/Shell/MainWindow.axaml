@@ -59,18 +59,6 @@
                   <TextBlock Text="{loc:Loc Value={Binding Settings.AppearanceFeedback}}"
                              IsVisible="{Binding Settings.HasAppearanceFeedback}" TextWrapping="Wrap" Classes="error" />
                 </StackPanel>
-                <StackPanel Spacing="5">
-                  <TextBlock Text="{loc:Loc Value={x:Static review:ApplicationSettingsText.ExternalTimeout}}"
-                             Classes="label" TextWrapping="Wrap" />
-                  <NumericUpDown Value="{Binding Settings.ExternalTimeoutMinutes, Mode=TwoWay}"
-                                 Minimum="1"
-                                 Maximum="{x:Static review:DirectorySetupSettings.MaximumExternalPreprocessorTimeoutMinutes}"
-                                 Increment="1"
-                                 FormatString="0" />
-                  <Button Content="{loc:Loc Value={x:Static review:ApplicationSettingsText.Save}}"
-                          Command="{Binding Settings.SaveExternalTimeoutCommand}" />
-                  <TextBlock Text="{loc:Loc Value={Binding Settings.Feedback}}" TextWrapping="Wrap" Classes="secondary" />
-                </StackPanel>
               </StackPanel>
             </Flyout>
           </Button.Flyout>

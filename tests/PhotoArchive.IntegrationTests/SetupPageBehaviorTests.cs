@@ -9,7 +9,7 @@ namespace PhotoArchive.IntegrationTests;
 public sealed class SetupPageBehaviorTests
 {
     [Fact]
-    public async Task Rust_start_completes_without_waiting_for_preview()
+    public async Task Setup_completes_without_waiting_for_preview()
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-direct-{Guid.NewGuid():N}");
         var input = Path.Combine(root, "input");
@@ -20,7 +20,7 @@ public sealed class SetupPageBehaviorTests
         {
             await File.WriteAllTextAsync(Path.Combine(input, "original.txt"), "preserve");
             var model = new SetupPageViewModel(database, new DirectorySetupSettingsStore(Path.Combine(root, "settings.json")));
-            model.ApplyManualSelection(input, output, database, false, PreprocessorEngine.RustCli);
+            model.ApplyManualSelection(input, output, database, false, PreprocessorEngine.CSharpInProcess);
             await model.OpenOrPreprocessWithUiStateAsync().WaitAsync(TimeSpan.FromSeconds(30));
             Assert.Equal(1, model.CompletedResult?.FileCount);
             Assert.Single(Directory.GetFiles(Path.Combine(output, "Manifests"), "preprocessing-*.json"));

@@ -22,6 +22,7 @@ public sealed record PreprocessorRunRequest(
     public string ManifestPath { get; init; } = Path.Combine(
         OutputRoot, "Manifests", $"preprocessing-{ProgressStartedAtUtc:yyyyMMdd-HHmmss}-{Guid.NewGuid():N}.json");
     public bool Execute { get; init; } = true;
+    public bool AllowOutputInsideInput { get; init; }
     public bool PreviewReplacingOutput { get; init; }
     public string? ApprovedManifestPath { get; init; }
 }

@@ -12,20 +12,15 @@ namespace PhotoArchive.App.Review;
 
 public sealed class DirectorySetupService
 {
-    private static readonly TimeSpan DefaultExternalPreprocessorTimeout =
-        TimeSpan.FromMinutes(DirectorySetupSettings.DefaultExternalPreprocessorTimeoutMinutes);
     private readonly IApplicationLogger logger;
     private readonly IVideoThumbnailService videoThumbnailService;
-    private readonly TimeSpan externalPreprocessorTimeout;
 
     public DirectorySetupService(
         IApplicationLogger? logger = null,
-        IVideoThumbnailService? videoThumbnailService = null,
-        TimeSpan? externalPreprocessorTimeout = null)
+        IVideoThumbnailService? videoThumbnailService = null)
     {
         this.logger = logger ?? AppLog.Current;
         this.videoThumbnailService = videoThumbnailService ?? new PlaceholderVideoThumbnailService();
-        this.externalPreprocessorTimeout = externalPreprocessorTimeout ?? DefaultExternalPreprocessorTimeout;
     }
 
     public async Task<DirectorySetupResult> OpenOrPreprocessAsync(
@@ -67,7 +62,7 @@ public sealed class DirectorySetupService
             progress,
             progressStartedAtUtc,
             cancellationToken);
-        var preprocessorRunner = new PreprocessorRunnerFactory(logger, videoThumbnailService, externalPreprocessorTimeout)
+        var preprocessorRunner = new PreprocessorRunnerFactory(logger, videoThumbnailService)
             .Create(preprocessorEngine);
         progress?.Report(DirectorySetupProgress.Create(
             "Preparing",
@@ -157,7 +152,7 @@ public sealed class DirectorySetupService
         {
             result = await ExecuteAndOpenAsync(preprocessorRunner, preprocessorRequest);
         }
-        catch (Exception exception) when (exception is not PreprocessorShutdownException)
+        catch (Exception exception)
         {
             replacement?.RestoreAfterFailure(exception);
             throw;

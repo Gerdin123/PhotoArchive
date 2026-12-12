@@ -10,11 +10,10 @@ function Expect-Failure([scriptblock]$Action, [string]$Pattern) {
     throw "Expected failure matching: $Pattern"
 }
 try {
-    foreach ($folder in @('eng','.config','src/PhotoArchive.Preprocessor','src/PhotoArchive.App','artifacts/releases/new-package')) {
+    foreach ($folder in @('eng','.config','src/PhotoArchive.App','artifacts/releases/new-package')) {
         $null = New-Item -ItemType Directory -Path (Join-Path $root $folder) -Force
     }
     '<Project><PropertyGroup><Product>PhotoArchive</Product><Company>PhotoArchive</Company><PhotoArchivePackageId>PhotoArchive.Desktop</PhotoArchivePackageId><PhotoArchiveDataDirectoryName>PhotoArchive</PhotoArchiveDataDirectoryName><PhotoArchiveUpdateRepositoryUrl>https://github.com/Gerdin123/PhotoArchive</PhotoArchiveUpdateRepositoryUrl><Version>1.0.0-beta.1</Version><AssemblyVersion>1.0.0.0</AssemblyVersion><FileVersion>1.0.0.0</FileVersion></PropertyGroup></Project>' | Set-Content (Join-Path $root 'eng/Version.props')
-    "[package]`nname = `"test`"`nversion = `"1.0.0-beta.1`"" | Set-Content (Join-Path $root 'src/PhotoArchive.Preprocessor/Cargo.toml')
     '{"tools":{"vpk":{"version":"1.2.161"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
     '<Project><ItemGroup><PackageReference Include="Velopack" Version="1.2.161" /></ItemGroup></Project>' | Set-Content (Join-Path $root 'src/PhotoArchive.App/PhotoArchive.App.csproj')
     if ((Get-PhotoArchiveReleaseSettings $root).Version -ne '1.0.0-beta.1') { throw 'Valid release rejected.' }
@@ -44,8 +43,6 @@ try {
     '{"tools":{"vpk":{"version":"1.*"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
     Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Pin a stable*'
     '{"tools":{"vpk":{"version":"1.2.161"}}}' | Set-Content (Join-Path $root '.config/dotnet-tools.json')
-    "[package]`nversion = `"0.1.0`"" | Set-Content (Join-Path $root 'src/PhotoArchive.Preprocessor/Cargo.toml')
-    Expect-Failure { Get-PhotoArchiveReleaseSettings $root } 'Cargo package version*'
     Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'src/overwrite' } 'Release output must*'
     Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/../../../escape' } 'Release output must*'
     Expect-Failure { Resolve-PhotoArchiveArtifactDirectory $root 'artifacts/releases/new-package' } 'Release output already exists*'

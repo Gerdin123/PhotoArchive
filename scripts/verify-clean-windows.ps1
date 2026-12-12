@@ -12,7 +12,7 @@ foreach ($file in $manifest.Files) {
     $path=Join-Path $kit $file.Path
     if ((Get-Item -LiteralPath $path).Length -ne $file.Bytes -or (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $file.Sha256) { throw ('Kit file changed: '+$file.Path) }
 }
-$tools=@('dotnet','rustc','cargo','exiftool','vpk' | Where-Object { Get-Command $_ -CommandType Application -ErrorAction SilentlyContinue })
+$tools=@('dotnet','exiftool','vpk' | Where-Object { Get-Command $_ -CommandType Application -ErrorAction SilentlyContinue })
 $sdks=Join-Path $env:ProgramFiles 'dotnet/sdk'
 if (($tools.Count -gt 0 -or (Test-Path -LiteralPath $sdks)) -and -not $AllowDeveloperMachine) { throw 'Developer tools were found. Use a clean Windows account/VM; -AllowDeveloperMachine labels a rehearsal only.' }
 $registrationPath='Software\Microsoft\Windows\CurrentVersion\Uninstall\PhotoArchive.Desktop'
@@ -144,13 +144,13 @@ try {
         $runtime=Invoke-Diagnostic $app @('--verify-runtime',(Join-Path $kit ('fixtures/playback.'+$ext))) ('runtime-'+$ext) | ConvertFrom-Json
         if (-not $runtime.Success -or -not $runtime.VideoDecoded -or $runtime.AudioTracks -lt 1 -or $runtime.ExifTool -ne '13.66') { throw 'Native media checks failed.' }
     }
-    $rustArchive=Join-Path $work 'rust-archive'; $preview=Join-Path $rustArchive 'Manifests/preprocessing-preview.json'; $executed=Join-Path $rustArchive 'Manifests/preprocessing-executed.json'
-    $rust=Join-Path $installed 'current/Rust-preprocessor.exe'
-    $null=Invoke-Diagnostic $rust @('--input',$fixtureInput,'--output',$rustArchive,'--manifest',$preview) 'rust-preview'
-    $null=Invoke-Diagnostic $rust @('--input',$fixtureInput,'--output',$rustArchive,'--manifest',$executed,'--execute','--approved-plan',$preview) 'rust-execute'
+    $previewArchive=Join-Path $work 'preview-archive'; $preview=Join-Path $previewArchive 'Manifests/preprocessing-preview.json'; $executed=Join-Path $previewArchive 'Manifests/preprocessing-executed.json'
+    $cli=Join-Path $installed 'current/PhotoArchive.Cli.exe'
+    $null=Invoke-Diagnostic $cli @('--input',$fixtureInput,'--output',$previewArchive,'--manifest',$preview) 'cli-preview'
+    $null=Invoke-Diagnostic $cli @('--input',$fixtureInput,'--output',$previewArchive,'--manifest',$executed,'--execute','--approved-plan',$preview) 'cli-execute'
     $plan=Get-Content -LiteralPath $executed -Raw -Encoding UTF8 | ConvertFrom-Json
-    if ($plan.AppVersion -ne $manifest.AfterVersion -or -not $plan.ExecutionCompleted -or $plan.Files[0].ThumbnailStatus -ne 'Generated') { throw 'Rust/native HEIF checks failed.' }
-    if ((Get-FileHash -LiteralPath $plan.Files[0].PlannedDestination -Algorithm SHA256).Hash -ne $originalHash) { throw 'Rust archive copy hash differs.' }
+    if ($plan.AppVersion -ne $manifest.AfterVersion -or -not $plan.ExecutionCompleted -or $plan.Files[0].ThumbnailStatus -ne 'Generated') { throw 'C#/native HEIF checks failed.' }
+    if ((Get-FileHash -LiteralPath $plan.Files[0].PlannedDestination -Algorithm SHA256).Hash -ne $originalHash) { throw 'C# archive copy hash differs.' }
     if (-not $SkipManualChecks) {
         $start=New-Object Diagnostics.ProcessStartInfo; $start.FileName=$app; $start.UseShellExecute=$false; $start.Arguments='--db '+(Quote-Argument $database)
         $gui=[Diagnostics.Process]::Start($start)
@@ -175,7 +175,7 @@ try {
     [ordered]@{Success=$true;BeforeVersion=$manifest.BeforeVersion;AfterVersion=$manifest.AfterVersion;DeveloperRehearsal=[bool]$AllowDeveloperMachine;
         CleanEnvironmentClaim=(-not $AllowDeveloperMachine -and $tools.Count -eq 0);DetectedTools=$tools;Windows=[Environment]::OSVersion.VersionString;
         PowerShell=$PSVersionTable.PSVersion.ToString();RestrictedPath=$true;CorruptDownloadRejected=$true;ActiveWorkDeferred=$true;CachedStartupDeferred=$true;
-        NativeWorkflows=$true;NativeMp4Avi=$true;RustHeif=$true;UpdateRestart=$true;Reinstall=$true;UninstallPreservedData=$true;
+        NativeWorkflows=$true;NativeMp4Avi=$true;ManagedHeif=$true;UpdateRestart=$true;Reinstall=$true;UninstallPreservedData=$true;
         ManualFirstInstallConfirmed=$firstManual;ManualGuiConfirmed=$manual;ActualSettingsFilesChecked=$realSettings.Count;FixtureHashes=$beforeHashes;PublicGitHubFeedVerified=$false;ForcedProcessInterruptionVerified=$false} |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath (Join-Path $work 'result.json') -Encoding UTF8
     Write-Output ('Verification passed; retain results: '+$work)

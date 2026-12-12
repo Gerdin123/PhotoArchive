@@ -47,7 +47,7 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
             var candidates = new List<ScannedFile>();
             var found = 0;
             long bytes = 0;
-            await foreach (var file in scanner.ScanAsync(request.InputRoot, request.CancellationToken))
+            await foreach (var file in scanner.ScanAsync(request.InputRoot, request.AllowOutputInsideInput ? Path.TrimEndingDirectorySeparator(Path.GetFullPath(request.OutputRoot)) : null, request.CancellationToken))
             {
                 found++;
                 if (!PreprocessingFileFilter.ShouldSkip(file))
@@ -76,7 +76,7 @@ public sealed class CSharpInProcessPreprocessorRunner : IPreprocessorRunner
         var settings = new PreprocessingSettings(
             InputRoot: request.InputRoot,
             OutputRoot: request.OutputRoot,
-            Execute: request.Execute);
+            Execute: request.Execute, AllowOutputInsideInput: request.AllowOutputInsideInput);
         var plan = new OutputPlanner().CreatePlan(new PreprocessingRun(settings, DateTimeOffset.UtcNow, analyzedFiles));
         if (request.ApprovedManifestPath is not null)
         {

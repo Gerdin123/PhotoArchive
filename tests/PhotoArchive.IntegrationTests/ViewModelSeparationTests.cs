@@ -271,11 +271,11 @@ public sealed class ViewModelSeparationTests
                 typedOutput,
                 viewModel.DatabasePath,
                 forceClean: false,
-                PreprocessorEngine.RustCli);
+                PreprocessorEngine.CSharpInProcess);
 
             Assert.Equal(Path.GetFullPath(typedOutput), viewModel.OutputRoot);
             Assert.Equal(Path.Combine(Path.GetFullPath(typedOutput), DirectorySetupDefaults.DatabaseFileName), viewModel.DatabasePath);
-            Assert.Equal(PreprocessorEngine.RustCli, viewModel.PreprocessorEngine);
+            Assert.Equal(PreprocessorEngine.CSharpInProcess, viewModel.PreprocessorEngine);
         }
         finally
         {

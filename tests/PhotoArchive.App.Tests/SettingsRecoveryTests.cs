@@ -12,7 +12,23 @@ public sealed class SettingsRecoveryTests : IDisposable
     private string SettingsPath => Path.Combine(root, "settings.json");
     private string BackupPath => SettingsPath + ".bak";
     private DirectorySetupSettings Sample => new(Path.Combine(root, "original"), Path.Combine(root, "managed"),
-        Path.Combine(root, "managed", "archive.db"), PreprocessorEngine.RustCli, 42, "sv");
+        Path.Combine(root, "managed", "archive.db"), PreprocessorEngine.CSharpInProcess, 42, "sv");
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    public void Retired_Rust_preferences_open_with_the_CSharp_engine(int previousValue)
+    {
+        var store = new DirectorySetupSettingsStore(SettingsPath, logger);
+        store.Save(Sample);
+        var document = JsonNode.Parse(File.ReadAllText(SettingsPath))!;
+        document["Settings"]!["PreprocessorEngine"] = previousValue;
+        File.WriteAllText(SettingsPath, document.ToJsonString());
+        var reopened = new DirectorySetupSettingsStore(SettingsPath, logger);
+        Assert.Equal(Sample, reopened.Load());
+        Assert.False(reopened.HasRecoveryNotice);
+    }
 
     [Fact]
     public void First_launch_uses_defaults_without_a_recovery_notice()

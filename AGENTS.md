@@ -26,9 +26,9 @@ PhotoArchive is a local-first photo archive: deterministic preprocessing followe
 
 ## Architecture and UI boundaries
 
-- C#/.NET 10, Avalonia, EF Core/SQLite, Rust preprocessing, ExifTool, and structured Serilog logging are the established stack.
+- C#/.NET 10, Avalonia, EF Core/SQLite, ExifTool, and structured Serilog logging are the established stack.
 - Keep domain rules in `PhotoArchive.Core`; filesystem, SQLite, ExifTool, and decoding adapters in `PhotoArchive.Infrastructure`. Use small services with explicit interfaces; keep metadata extraction, date inference, hashing/duplicate selection, planning, and execution separate.
-- External preprocessors own preprocessing and durable manifest output. The app validates/imports manifests transactionally; retain in-process C# alongside the queued Rust engine. Preserve schema compatibility and C#/Rust parity.
+- The app and CLI use the same in-process C# engine. Preserve manifest schema compatibility and transactional import.
 - Use EF Core migrations for schema changes and keep mappings explicit. Preserve provenance, manual corrections, and audit history on re-import.
 - Define Avalonia visual trees in `.axaml`, with state/actions in viewmodels/application services. Code-behind is limited to platform/view adapters. Views must remain replaceable.
 - Translate `/design` mockups into native XAML; no runtime HTML or WebView unless explicitly requested. Use shared styles and reusable controls; no runtime sample data.
@@ -44,7 +44,7 @@ Read the relevant rows, not the entire table's documents. These linked contracts
 | Layer/service boundaries, entities | [Architecture](docs/architecture.md) |
 | Naming, duplicates, collisions, manifest/import | [Archive rules](docs/archive-rules.md) |
 | Date inference or metadata writes | [Metadata policy](docs/metadata-policy.md) |
-| Rust runner, decoding bridge, Windows packaging | [Rust preprocessing](docs/rust-preprocessing.md) |
+| Command-line preprocessing, decoding, Windows packaging | [Windows preprocessing](docs/windows-preprocessing.md) |
 | Versioned production folder or release artifact | [Production build](docs/production-release.md) |
 | Avalonia layout, review behavior, playback | [UI guidelines](docs/ui-guidelines.md) |
 | Localization or settings persistence | [Localization](docs/localization.md), [settings recovery](docs/settings-recovery.md) |

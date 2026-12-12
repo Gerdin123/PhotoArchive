@@ -5,14 +5,14 @@ PhotoArchive is a local-first photo archive tool: deterministic preprocessing cr
 ## Current capabilities
 
 - Recursive classification, SHA-256 exact duplicates, metadata/date inference, deterministic output paths, dry-run approval, verified copies, and permanent manifests/logs.
-- Windows Rust preprocessing plus retained in-process/external C# engines. External engines hand a versioned manifest to the app for transactional SQLite import.
+- The app and CLI share the parallel C# preprocessing engine and its versioned manifests.
 - Paged SQLite gallery with search, date/year/decade, media, tag, duplicate, uncertainty, and review filters.
 - Full-resolution oriented image inspection with bounded decoding, pan/zoom, fit and 1:1, including TIFF and HEIC/HEIF.
 - In-app MP4/AVI playback with audio, poster, seek, replay, and failure/retry behavior. Bulk preprocessing generates deterministic posters without native video decoding.
 - Date correction/resequencing, duplicate marking, tag management, reversible managed-copy deletion/restore, and related-photo review aids.
 - English/Swedish runtime switching and settings backup/recovery.
 - Explicit XMP sidecar export, plus separately confirmed embedded EXIF/XMP export into backed-up managed JPEG copies from Edit.
-- Windows interaction/screenshot regression coverage and packaged Rust/C# smoke checks.
+- Windows interaction/screenshot regression coverage and packaged C# smoke checks.
 
 The [current checkpoint](docs/handoff-next-session.md) records dated verification evidence. It is not a replacement for running checks after changes.
 
@@ -24,7 +24,6 @@ The [current checkpoint](docs/handoff-next-session.md) records dated verificatio
 | `src/PhotoArchive.Infrastructure` | Filesystem, ExifTool, SQLite, manifests, decoding and settings |
 | `src/PhotoArchive.App` | Avalonia desktop review UI |
 | `src/PhotoArchive.Cli` | Retained C# CLI |
-| `src/PhotoArchive.Preprocessor` | Rust CLI, built separately with Cargo |
 | `tests` | Core, App, Integration and GUI .NET projects |
 | `docs` | Maintained product/architecture/verification contracts |
 | `reports` | Curated benchmark and verification evidence, separate from disposable build output |
@@ -32,14 +31,13 @@ The [current checkpoint](docs/handoff-next-session.md) records dated verificatio
 
 ## Requirements and development
 
-Start with the [Windows developer setup guide](docs/developer-setup.md) to check and install the pinned .NET SDK, build and launch the app from a clone, and set up ExifTool or Rust as needed.
+Start with the [Windows developer setup guide](docs/developer-setup.md) to check and install the pinned .NET SDK, build and launch the app from a clone, and set up ExifTool as needed.
 
 From the repository root:
 
 ```powershell
 dotnet build PhotoArchive.slnx -m:1
 dotnet test PhotoArchive.slnx -m:1 --no-build
-cargo test --manifest-path src/PhotoArchive.Preprocessor/Cargo.toml --locked
 ```
 
 Use [verification guidance](docs/verification.md) to select affected tests and dependency/package checks. [GUI regression instructions](docs/gui-regression-tests.md) explain Windows snapshots and baseline review; [Home performance](docs/home-performance.md) describes the 50,000-file benchmark.
@@ -48,7 +46,7 @@ Use [verification guidance](docs/verification.md) to select affected tests and d
 
 For a versioned Windows x64 production folder with bundled .NET/runtime preprocessors and artifact hashes, follow [Production build](docs/production-release.md). Installer and external-tool completion remain separate release tasks.
 
-Dry-run the Rust engine through the compatibility CLI:
+Dry-run the preprocessing engine from the CLI:
 
 ```powershell
 dotnet run --project src/PhotoArchive.Cli/PhotoArchive.Cli.csproj -- --input "E:\Photos\Input" --output "E:\Photos\Output"
@@ -74,7 +72,7 @@ dotnet run --project src/PhotoArchive.Cli/PhotoArchive.Cli.csproj -- --write-met
 
 The CLI does not offer embedded writes. Edit's managed-JPEG option has a separate confirmation and backup/recovery workflow. See [metadata policy](docs/metadata-policy.md).
 
-For Rust commands, approved-plan execution, decoder limits and Windows publishing/smoke checks, see [Rust preprocessing](docs/rust-preprocessing.md). See [archive rules](docs/archive-rules.md) for output naming, strict calendar decades, duplicates, unsupported files and the manifest contract.
+For command-line usage, approved-plan execution, decoder limits and Windows publishing/smoke checks, see [Windows preprocessing](docs/windows-preprocessing.md). See [archive rules](docs/archive-rules.md) for output naming, strict calendar decades, duplicates, unsupported files and the manifest contract.
 
 ## Project guidance
 

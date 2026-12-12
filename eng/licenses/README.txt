@@ -2,13 +2,11 @@ PhotoArchive third-party materials
 
 This directory records the exact resolved package versions and copies available
 upstream license/copyright/notice files without changing their text. NuGet
-metadata preserves authors/copyright/source revision. The conservative Cargo
-closure includes build-time packages in addition to linked code. A license
+metadata preserves authors/copyright/source revision. A license
 expression alone does not establish redistribution completeness.
 
 ExifTool 13.66 and its Strawberry Perl license archive remain beside the bundled
-ExifTool distribution under tools/exiftool. Rust standard library copyright
-material is copied from the exact compiler toolchain used for the build.
+ExifTool distribution under tools/exiftool.
 
 LibVLC and LibVLCSharp are separate, dynamically loaded LGPL components. Their
 license texts are included. Corresponding source/build materials, native module

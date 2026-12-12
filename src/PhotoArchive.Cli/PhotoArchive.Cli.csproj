@@ -1,6 +1,7 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <ItemGroup>
+    <ProjectReference Include="..\PhotoArchive.App\PhotoArchive.App.csproj" />
     <InternalsVisibleTo Include="PhotoArchive.IntegrationTests" />
     <ProjectReference Include="..\PhotoArchive.Core\PhotoArchive.Core.csproj" />
     <ProjectReference Include="..\PhotoArchive.Infrastructure\PhotoArchive.Infrastructure.csproj" />

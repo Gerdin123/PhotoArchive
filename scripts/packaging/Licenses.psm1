@@ -72,28 +72,10 @@ function Copy-PhotoArchiveLicenseBundle {
         Copy-Item -LiteralPath $spec[0].FullName -Destination (Join-Path $target 'package.nuspec')
         $inventory += [ordered]@{Ecosystem='NuGet';Name=$id;Version=$version;License=$license.InnerText;Repository=if($repo){$repo.GetAttribute('url')}else{$null};Revision=if($repo){$repo.GetAttribute('commit')}else{$null};Directory=$subdirectory;Files=$legal}
     }
-    $json=& cargo metadata --locked --format-version 1 --filter-platform x86_64-pc-windows-msvc --manifest-path (Join-Path $RepositoryPath 'src/PhotoArchive.Preprocessor/Cargo.toml')
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot inspect locked Rust licenses.' }
-    $cargo=($json -join "`n") | ConvertFrom-Json
-    $resolved=@($cargo.resolve.nodes | ForEach-Object id)
-    foreach ($package in @($cargo.packages | Where-Object { $_.source -and $_.id -in $resolved } | Sort-Object name,version)) {
-        $source=Split-Path -Parent $package.manifest_path
-        $relative='cargo/'+$package.name+'/'+$package.version
-        $extra=if($package.license_file){@($package.license_file)}else{@()}
-        $legal=@(Copy-PhotoArchiveLegalFiles $source (Join-Path $destination $relative) $extra)
-        if ($legal.Count -eq 0 -or -not $package.license) { throw ('Missing Rust license material: '+$package.name) }
-        $inventory += [ordered]@{Ecosystem='Cargo';Name=$package.name;Version=$package.version;License=$package.license;Repository=$package.repository;Directory=$relative;Files=$legal}
-    }
-    $sysroot=(& rustc --print sysroot).Trim()
-    if ($LASTEXITCODE -ne 0) { throw 'Cannot identify Rust standard library notices.' }
-    $rustNotices=Join-Path $sysroot 'share/doc/rust/COPYRIGHT-library.html'
-    if (-not (Test-Path -LiteralPath $rustNotices)) { throw 'Rust standard library copyright material is missing.' }
-    $null=New-Item -ItemType Directory -Path (Join-Path $destination 'rust-standard-library')
-    Copy-Item -LiteralPath $rustNotices -Destination (Join-Path $destination 'rust-standard-library/COPYRIGHT-library.html')
     Copy-Item -LiteralPath (Join-Path $catalogRoot 'upstream.json') -Destination (Join-Path $destination 'upstream-provenance.json')
     Copy-Item -LiteralPath (Join-Path $catalogRoot 'README.txt') -Destination (Join-Path $destination 'README.txt')
     [ordered]@{SchemaVersion=1;CollectionComplete=$true;RedistributionReviewComplete=$false;Packages=$inventory;
-        RustToolchain=(& rustc --version);ExternalTools='ExifTool/Perl licenses remain beside tools/exiftool; see its provenance.json';
+        ExternalTools='ExifTool/Perl licenses remain beside tools/exiftool; see its provenance.json';
         PendingReview=@('Exact LibVLC native build/contribution source and module license mapping','Velopack native installer/updater transitive notices and source mapping','Native codec source/replacement and static MSVC runtime redistribution review')} |
         ConvertTo-Json -Depth 9 | Set-Content -LiteralPath (Join-Path $destination 'inventory.json') -Encoding utf8
 }

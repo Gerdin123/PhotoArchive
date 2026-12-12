@@ -23,8 +23,6 @@ try {
     if ($dirty -and -not $AllowDirty) { throw 'Commit source changes first, or explicitly use -AllowDirty for a test artifact.' }
     $sdk = (& dotnet --version).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Pinned .NET SDK is unavailable.' }
-    $rust = (& rustc --version).Trim()
-    if ($LASTEXITCODE -ne 0) { throw 'Rust compiler is unavailable.' }
     & dotnet tool restore
     if ($LASTEXITCODE -ne 0) { throw 'Cannot restore the pinned packaging tool.' }
     $null = & dotnet tool run vpk -- --help
@@ -37,7 +35,7 @@ try {
     Install-PhotoArchiveExifTool -Dependency $dependency -PackagePath $destination -ArchivePath $ExifToolArchivePath
     Copy-PhotoArchiveLicenseBundle -RepositoryPath $repository -PackagePath $destination
     $legalInventory=Get-Content -LiteralPath (Join-Path $destination 'licenses/inventory.json') -Raw | ConvertFrom-Json
-    foreach ($name in @('PhotoArchive.App.exe','PhotoArchive.Cli.exe','Rust-preprocessor.exe','coreclr.dll','hostfxr.dll')) {
+    foreach ($name in @('PhotoArchive.App.exe','PhotoArchive.Cli.exe','coreclr.dll','hostfxr.dll')) {
         if (-not (Test-Path -LiteralPath (Join-Path $destination $name))) { throw "Missing release dependency: $name" }
     }
     foreach ($name in @('PhotoArchive.App.dll','PhotoArchive.Cli.dll','PhotoArchive.Core.dll','PhotoArchive.Infrastructure.dll')) {
@@ -58,7 +56,7 @@ try {
         PackageId=$settings.PackageId; UserDataDirectoryName=$settings.UserDataDirectoryName
         UpdateRepository=$settings.UpdateRepository; UpdateChannel=$settings.Channel; UpdaterSdkVersion=$settings.PackagingToolVersion
         SourceCommit=$commit; SourceDirty=$dirty; Configuration='Release'; RuntimeIdentifier='win-x64'
-        SelfContained=$true; PackagingToolVersion=$settings.PackagingToolVersion; DotnetSdk=$sdk; RustCompiler=$rust
+        SelfContained=$true; PackagingToolVersion=$settings.PackagingToolVersion; DotnetSdk=$sdk
         BuiltUtc=[DateTimeOffset]::UtcNow.ToString('O'); PackageSmokePassed=$true
         DependencyPackagingComplete=$true; Notes='Bundled runtime smoke passed; clean-machine certification remains REL-08.'
         Files=$inventory

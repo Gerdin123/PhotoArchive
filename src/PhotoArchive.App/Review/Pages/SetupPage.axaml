@@ -79,17 +79,7 @@
 
           <Expander Header="{loc:Loc Text='Advanced setup options'}" HorizontalContentAlignment="Stretch">
             <StackPanel Spacing="8">
-              <StackPanel Spacing="5">
-                <TextBlock Classes="label"
-                           Text="{loc:Loc Text='Preprocessor'}" />
-                <ComboBox x:Name="PreprocessorComboBox"
-                          HorizontalAlignment="Left"
-                          MinWidth="280"
-                          ItemsSource="{Binding PreprocessorOptions}"
-                          SelectedIndex="{Binding PreprocessorSelectedIndex, Mode=TwoWay}" >
-                  <ComboBox.ItemTemplate><DataTemplate><TextBlock Text="{loc:Loc Value={Binding}}" /></DataTemplate></ComboBox.ItemTemplate>
-                </ComboBox>
-              </StackPanel>
+
 
               <CheckBox x:Name="ForceCleanCheckBox"
                         IsChecked="{Binding ForceClean, Mode=TwoWay}"
