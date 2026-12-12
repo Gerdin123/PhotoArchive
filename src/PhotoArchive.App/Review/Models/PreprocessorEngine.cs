@@ -5,6 +5,5 @@ public enum PreprocessorEngine
     CSharpInProcess,
     CSharpCli,
     RustCli,
-    RustGrouped,
-    RustQueued
+    RustGrouped
 }

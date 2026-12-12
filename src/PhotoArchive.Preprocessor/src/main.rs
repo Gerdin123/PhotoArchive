@@ -20,11 +20,10 @@ use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use time::{OffsetDateTime, macros::format_description};
 
-const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--analysis-mode A|B|C] [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input] [--image-decoder <PhotoArchive.App.exe>]";
+const USAGE: &str = "Usage: Rust-preprocessor --input <folder> --output <folder> [--analysis-mode B|C] [--execute] [--approved-plan <manifest>] [--manifest <path>] [--allow-output-inside-input] [--image-decoder <PhotoArchive.App.exe>]";
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum AnalysisMode {
-    A,
     B,
     C,
 }
@@ -82,10 +81,9 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
         let option = match flag {
             "--analysis-mode" if analysis_mode.is_none() => {
                 analysis_mode = Some(match arguments.next().as_deref().and_then(|v| v.to_str()) {
-                    Some("A") => AnalysisMode::A,
                     Some("B") => AnalysisMode::B,
                     Some("C") => AnalysisMode::C,
-                    _ => return Err(invalid("--analysis-mode requires A, B or C")),
+                    _ => return Err(invalid("--analysis-mode requires B or C")),
                 });
                 continue;
             }
@@ -126,7 +124,7 @@ fn parse(args: Vec<std::ffi::OsString>) -> io::Result<Options> {
         ));
     }
     Ok(Options {
-        analysis_mode: analysis_mode.unwrap_or(AnalysisMode::A),
+        analysis_mode: analysis_mode.unwrap_or(AnalysisMode::C),
         input: input.ok_or_else(|| invalid("--input is required."))?,
         output: output.ok_or_else(|| invalid("--output is required."))?,
         execute,
@@ -197,32 +195,7 @@ fn run(options: Options) -> Result<bool, Box<dyn std::error::Error>> {
     let total = paths.len();
     progress("Scanning", total, total, "Input scanned.");
     let started = std::time::Instant::now();
-    let files = if options.analysis_mode == AnalysisMode::A {
-        let mut resources = resources::Resources::new();
-        let mut files = Vec::with_capacity(total);
-        let mut paths = paths.into_iter();
-        while files.len() < total {
-            let workers = resources.workers();
-            let batch: Vec<_> = paths.by_ref().take(workers).collect();
-            let results = std::thread::scope(|scope| {
-                let handles: Vec<_> = batch
-                    .into_iter()
-                    .map(|path| scope.spawn(move || analysis::analyze(path)))
-                    .collect();
-                handles
-                    .into_iter()
-                    .map(|handle| handle.join().expect("analysis worker panicked"))
-                    .collect::<Vec<_>>()
-            });
-            for result in results {
-                files.push(result?);
-            }
-            progress("Analyzing", files.len(), total, "Files analyzed.");
-        }
-        files
-    } else {
-        grouped::run(&paths, options.analysis_mode)?
-    };
+    let files = grouped::run(&paths, options.analysis_mode)?;
     let seconds = started.elapsed().as_secs_f64();
     progress(
         "Analyzing",

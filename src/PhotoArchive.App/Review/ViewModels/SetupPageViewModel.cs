@@ -155,15 +155,14 @@ public sealed class SetupPageViewModel : ObservableViewModel
 
     public int PreprocessorSelectedIndex
     {
-        get => (int)PreprocessorEngine;
+        get => PreprocessorEngine == PreprocessorEngine.RustGrouped ? 2 : PreprocessorEngine == PreprocessorEngine.RustCli ? 3 : (int)PreprocessorEngine;
         set
         {
             var engine = value switch
             {
                 1 => PreprocessorEngine.CSharpCli,
-                2 => PreprocessorEngine.RustCli,
-                3 => PreprocessorEngine.RustGrouped,
-                4 => PreprocessorEngine.RustQueued,
+                2 => PreprocessorEngine.RustGrouped,
+                3 => PreprocessorEngine.RustCli,
                 _ => PreprocessorEngine.CSharpInProcess
             };
             PreprocessorEngine = engine;
@@ -181,7 +180,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
     public string StartAction => checkedDatabase is null ? "Check archive"
         : archiveExists && !ForceClean ? "Open archive" : DirectRustRun ? (ForceClean ? "Rebuild archive" : "Start copying") : "Preview copy";
 
-    private bool DirectRustRun => PreprocessorEngine is PreprocessorEngine.RustCli or PreprocessorEngine.RustGrouped or PreprocessorEngine.RustQueued;
+    private bool DirectRustRun => PreprocessorEngine is PreprocessorEngine.RustCli or PreprocessorEngine.RustGrouped;
     public string CheckError { get => checkError; private set => SetProperty(ref checkError, value); }
     public string RebuildFolders => string.Join(Environment.NewLine, ForceCleanBackup.ManagedDirectories.Select(name => Path.Combine(OutputRoot ?? string.Empty, name)));
 
@@ -247,7 +246,6 @@ public sealed class SetupPageViewModel : ObservableViewModel
     [
         "C# in-process (parallel)",
         "C# CLI",
-        "Rust A (original)",
         "Rust B (8 files per call)",
         "Rust C (8 files per call, queues)"
     ];

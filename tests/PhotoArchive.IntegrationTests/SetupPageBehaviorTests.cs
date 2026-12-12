@@ -11,7 +11,6 @@ public sealed class SetupPageBehaviorTests
     [Theory]
     [InlineData(PreprocessorEngine.RustCli)]
     [InlineData(PreprocessorEngine.RustGrouped)]
-    [InlineData(PreprocessorEngine.RustQueued)]
     public async Task Rust_start_completes_without_waiting_for_preview(PreprocessorEngine engine)
     {
         var root = Path.Combine(Path.GetTempPath(), $"photoarchive-direct-{Guid.NewGuid():N}");

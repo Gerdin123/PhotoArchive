@@ -179,6 +179,7 @@ public sealed class DirectorySetupSettingsStore
                 throw new InvalidDataException("The file contains no recognized settings.");
             }
             var settings = payload.Deserialize<DirectorySetupSettings>(JsonOptions) ?? throw new InvalidDataException("Settings payload is null.");
+            if ((int?)settings.PreprocessorEngine == 4) settings = settings with { PreprocessorEngine = PhotoArchive.App.Review.PreprocessorEngine.RustCli };
             if (!versioned)
             {
                 // Earlier releases omitted optional preferences and normalized invalid timeout values.

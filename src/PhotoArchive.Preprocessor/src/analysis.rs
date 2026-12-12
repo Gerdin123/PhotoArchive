@@ -167,16 +167,6 @@ fn inspect(path: PathBuf) -> io::Result<AnalyzedFile> {
     })
 }
 
-pub fn analyze(path: PathBuf) -> io::Result<AnalyzedFile> {
-    let mut file = inspect(path)?;
-    if let Some(row) =
-        metadata_rows(std::slice::from_ref(&file.path)).and_then(|rows| rows.into_iter().next())
-    {
-        apply_metadata(&mut file, &row);
-    }
-    Ok(file)
-}
-
 pub fn analyze_group(paths: &[PathBuf]) -> io::Result<Vec<AnalyzedFile>> {
     let mut files = paths
         .iter()
