@@ -15,7 +15,7 @@ PhotoArchive is a local-first photo archive: deterministic preprocessing followe
 
 - Preserve originals by default. Prefer copy, verify SHA-256, then optionally remove a source only through an explicitly authorized workflow. Test file/metadata mutations on disposable fixture copies.
 - App file mutations must produce an `OperationLog` entry and be reversible or traceable through a permanent manifest/audit. Date metadata changes must also create `ManualCorrection` records.
-- Plan and validate preprocessing before execution; require dry-run/preview approval before changing archive files. Write the manifest before execution and retain final results/errors permanently.
+- Plan and validate preprocessing before execution; the start or rebuild action authorizes interactive preprocessing. Revalidate any explicitly supplied approved plan. Write the manifest before execution and retain final results/errors permanently.
 - Reject unsafe input/output overlap, check disk space, detect collisions before writing, and never silently overwrite. Resolve permitted collisions deterministically and record the decision.
 - Exact duplicates use SHA-256 content hashes. Similarity is a manual review aid and must never cause automatic deletion.
 - Treat EXIF/XMP dates as evidence. Preserve uncertainty and confidence; filesystem/import dates are not high-confidence capture dates.

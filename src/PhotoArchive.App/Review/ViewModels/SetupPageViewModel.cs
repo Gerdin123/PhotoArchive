@@ -176,9 +176,8 @@ public sealed class SetupPageViewModel : ObservableViewModel
     private string checkError = string.Empty;
 
     public string StartAction => checkedDatabase is null ? "Check archive"
-        : archiveExists && !ForceClean ? "Open archive" : DirectRustRun ? (ForceClean ? "Rebuild archive" : "Start copying") : "Preview copy";
+        : archiveExists && !ForceClean ? "Open archive" : ForceClean ? "Rebuild archive" : "Start copying";
 
-    private bool DirectRustRun => PreprocessorEngine is PreprocessorEngine.RustCli;
     public string CheckError { get => checkError; private set => SetProperty(ref checkError, value); }
     public string RebuildFolders => string.Join(Environment.NewLine, ForceCleanBackup.ManagedDirectories.Select(name => Path.Combine(OutputRoot ?? string.Empty, name)));
 
@@ -532,22 +531,7 @@ public sealed class SetupPageViewModel : ObservableViewModel
                     ReportProgress(update);
                 }
             });
-            IProgress<(PreprocessingPreview Plan, TaskCompletionSource<bool> Response)> approval =
-                new Progress<(PreprocessingPreview Plan, TaskCompletionSource<bool> Response)>(request =>
-            {
-                if (ReferenceEquals(activeRun, run) && !run.IsCancellationRequested)
-                {
-                    pendingPlanApproval = request.Response;
-                    IsProgressVisible = false;
-                    SetPlanPreview(request.Plan);
-                }
-            });
-            var result = await Task.Run(() => OpenOrPreprocessAsync(progress, DirectRustRun ? null : (preview, cancellationToken) =>
-            {
-                var response = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-                approval.Report((preview, response));
-                return response.Task.WaitAsync(cancellationToken);
-            }, run.Token), run.Token);
+            var result = await Task.Run(() => OpenOrPreprocessAsync(progress, cancellationToken: run.Token), run.Token);
 
             setStatus($"{result.Message} {result.FileCount} file(s).");
             ShowSummaryStage(result);

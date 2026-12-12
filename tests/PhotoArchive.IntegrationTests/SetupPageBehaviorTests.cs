@@ -46,7 +46,7 @@ public sealed class SetupPageBehaviorTests
             model.ApplyManualSelection(input, output, database, false, PreprocessorEngine.CSharpInProcess);
             Assert.Equal("Check archive", model.StartAction);
             await CheckAsync();
-            Assert.Equal("Preview copy", model.StartAction);
+            Assert.Equal("Start copying", model.StartAction);
             Assert.False(File.Exists(database));
 
             await using (var context = PhotoArchiveDbContextFactory.Create(database))
@@ -103,16 +103,7 @@ public sealed class SetupPageBehaviorTests
             store.Save(new DirectorySetupSettings(null, null, null, ExternalPreprocessorTimeoutMinutes: 12));
             var viewModel = new SetupPageViewModel(database, store);
             viewModel.ApplyManualSelection(input, output, database, forceClean: false, PreprocessorEngine.CSharpInProcess);
-            var previewReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            viewModel.PropertyChanged += (_, change) =>
-            {
-                if (change.PropertyName == nameof(viewModel.IsPlanApprovalVisible) && viewModel.IsPlanApprovalVisible)
-                {
-                    previewReady.TrySetResult();
-                }
-            };
             var run = viewModel.OpenOrPreprocessWithUiStateAsync();
-            await previewReady.Task.WaitAsync(TimeSpan.FromSeconds(15));
             Assert.True(viewModel.CanCancelPreprocessing);
 
             viewModel.CancelPreprocessingCommand.Execute(null);
@@ -157,45 +148,11 @@ public sealed class SetupPageBehaviorTests
                 setStatus: statuses.Add);
             viewModel.ApplyManualSelection(input, output, databasePath, forceClean: false, PreprocessorEngine.CSharpInProcess);
 
-            var previewReady = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            viewModel.PropertyChanged += (_, change) =>
-            {
-                if (change.PropertyName == nameof(viewModel.IsPlanApprovalVisible) && viewModel.IsPlanApprovalVisible)
-                {
-                    previewReady.TrySetResult();
-                }
-            };
-            var wallTime = System.Diagnostics.Stopwatch.StartNew();
-            var run = viewModel.OpenOrPreprocessWithUiStateAsync();
-            await previewReady.Task.WaitAsync(TimeSpan.FromSeconds(15));
-            Assert.False(run.IsCompleted);
-            Assert.Equal(2, viewModel.PlanFiles!.Count);
-            Assert.False(File.Exists(databasePath));
-            Assert.False(Directory.Exists(Path.Combine(output, "Photos")));
-            var elapsed = viewModel.ElapsedText;
-            var eta = viewModel.EtaText;
-            var waiting = System.Diagnostics.Stopwatch.StartNew();
-            await Task.Delay(TimeSpan.FromSeconds(1));
-            Assert.Equal(elapsed, viewModel.ElapsedText);
-            Assert.Equal(eta, viewModel.EtaText);
-            waiting.Stop();
-            var approvedPercentage = viewModel.CurrentPercentage;
-            var afterApproval = new List<double>();
-            viewModel.PropertyChanged += (_, change) =>
-            {
-                if (change.PropertyName == nameof(viewModel.CurrentPercentage))
-                    afterApproval.Add(viewModel.CurrentPercentage);
-            };
-            viewModel.ApprovePlanCommand.Execute(null);
-            await run.WaitAsync(TimeSpan.FromSeconds(15));
-
+            await viewModel.OpenOrPreprocessWithUiStateAsync().WaitAsync(TimeSpan.FromSeconds(30));
+            Assert.Single(Directory.GetFiles(Path.Combine(output, "Manifests"), "*.json"));
             Assert.True(viewModel.IsSummaryVisible);
             Assert.False(viewModel.IsErrorVisible);
             Assert.NotNull(viewModel.CompletedResult);
-            Assert.True(wallTime.Elapsed - viewModel.CompletedResult.Elapsed >= waiting.Elapsed - TimeSpan.FromMilliseconds(100),
-                "The completion duration should exclude the approval wait.");
-            Assert.NotEmpty(afterApproval);
-            Assert.All(afterApproval, percentage => Assert.True(percentage >= approvedPercentage));
             Assert.Equal("2", viewModel.SummaryTotalFiles);
             Assert.Equal("1", viewModel.SummaryImages);
             Assert.Equal("1", viewModel.SummaryVideos);
